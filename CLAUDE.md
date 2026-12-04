@@ -2,6 +2,10 @@
 
 Read and follow [`AGENTS.md`](AGENTS.md). It holds the shared engineering rules, and those rules take precedence over anything below.
 
+## Required project context
+
+Read `docs/DECISIONS.md` and `docs/ENGINEERING_GOVERNANCE.md` before every assignment. Read `docs/PRODUCT_VISION.md` and relevant domain documents when needed; roadmap ambitions are not implementation authorization. Approved decision entries supersede historical audit proposals. If instructions conflict, stop and ask the owner.
+
 ## Claude Code specifics
 
 - **Before starting any work**, read `docs/PROJECT_STATUS.md` to confirm the current milestone and whether it has been approved. Do not start a milestone that has not been explicitly approved.
@@ -16,3 +20,5 @@ Read and follow [`AGENTS.md`](AGENTS.md). It holds the shared engineering rules,
 - Screen and route list: `docs/SCREEN_INVENTORY.md`
 - Known defects in the reference: `docs/KNOWN_ISSUES.md`
 - Migration plan (pending approval): `docs/NEXTJS_MIGRATION_ASSESSMENT.md`
+
+- Use `docs/IMPROVEMENT_REGISTER.md` for defects and proposed changes. Report routine technical decisions, assumptions, changed files, test evidence and limitations. Stop after the assigned task; do not begin the next milestone.
