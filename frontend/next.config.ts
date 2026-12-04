@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { resolveAppEnvironment, type AppEnvironment } from "./src/config/app-environment.ts";
+import { isShellPreviewEnabled, PREVIEW_PAGE_EXTENSION } from "./src/config/preview.ts";
 import { isStudioEnabled, STUDIO_PAGE_EXTENSION } from "./src/config/studio.ts";
 
 /**
@@ -16,15 +17,22 @@ function configEnvironment(): AppEnvironment | null {
 }
 
 /**
- * Route files named `*.studio.tsx` exist only in development builds (D-018).
- * Staging and production builds never compile the studio route or its code.
+ * Route files named `*.studio.tsx` (Design System Studio, D-018) and
+ * `*.preview.tsx` (unprotected application shell previews, Package 1 / D-006)
+ * exist only in development builds. Staging and production builds never
+ * compile those routes or their code.
  */
 export function pageExtensionsFor(appEnvironment: AppEnvironment | null): string[] {
-  return isStudioEnabled(appEnvironment) ? ["tsx", "ts", STUDIO_PAGE_EXTENSION] : ["tsx", "ts"];
+  return [
+    "tsx",
+    "ts",
+    ...(isStudioEnabled(appEnvironment) ? [STUDIO_PAGE_EXTENSION] : []),
+    ...(isShellPreviewEnabled(appEnvironment) ? [PREVIEW_PAGE_EXTENSION] : []),
+  ];
 }
 
 /**
- * Foundation configuration (Milestones 1.1–1.3).
+ * Foundation configuration (Milestones 1.1–1.3, Package 1).
  *
  * Kept deliberately minimal. Rendering options such as `cacheComponents`
  * are not enabled here: per D-004 they are chosen per module in later

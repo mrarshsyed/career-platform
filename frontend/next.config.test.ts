@@ -20,8 +20,8 @@ describe("next.config", () => {
     expect(nextConfig.turbopack?.root).toBe(import.meta.dirname);
   });
 
-  it("registers the studio page extension only for development builds (D-018)", () => {
-    expect(pageExtensionsFor("development")).toEqual(["tsx", "ts", "studio.tsx"]);
+  it("registers the studio and shell preview extensions only for development builds (D-018, D-006)", () => {
+    expect(pageExtensionsFor("development")).toEqual(["tsx", "ts", "studio.tsx", "preview.tsx"]);
     expect(pageExtensionsFor("staging")).toEqual(["tsx", "ts"]);
     expect(pageExtensionsFor("production")).toEqual(["tsx", "ts"]);
     expect(pageExtensionsFor(null)).toEqual(["tsx", "ts"]);
@@ -29,5 +29,6 @@ describe("next.config", () => {
 
   it("includes the studio in this test run's development configuration", () => {
     expect(nextConfig.pageExtensions).toContain("studio.tsx");
+    expect(nextConfig.pageExtensions).toContain("preview.tsx");
   });
 });
