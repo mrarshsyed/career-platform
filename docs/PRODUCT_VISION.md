@@ -1,0 +1,7 @@
+# Product vision
+Status: established direction from owner discussions; detailed implementation requires milestone approval.
+Build a lifelong AI-powered Career Operating System, not a job board, ATS, social network or LinkedIn clone. Help people understand where they stand, improve skills, discover relevant opportunities, win roles and continue growing after employment. The lifecycle is Understand Me → Guide Me → Improve Me → Find Opportunities → Help Me Win → Help Me Grow → Repeat.
+The Career Digital Twin is an evolving, correctable representation of experience, capabilities, evidence, preferences and direction. The AI Career Agent helps users act on that information under explicit permissions. A CV is an output of the profile, not the entire product.
+Candidate experience is the primary value proposition. Employers gain access to relevant, consented, verified talent. Candidate freemium and paid employer access are the intended commercial direction; exact prices and entitlements are undecided. Future Recruix integration is a direction, not current scope.
+Greenfield production engineering: preserve Figma as visual reference, do not reuse earlier developer implementation. Next.js with TypeScript is confirmed; backend, brand and infrastructure decisions remain open.
+No feature in this vision is authorized for implementation merely by appearing here. Only explicitly approved milestone specifications authorize work.
