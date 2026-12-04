@@ -5,12 +5,15 @@ Lifelong AI career intelligence, not a social network or generic job board. Unde
 ## Authority
 Read ../DECISIONS.md first. D-060 supersedes future D-011 sequencing. Existing Figma is immutable visual reference; simulated interactions are not production requirements or completed functionality. Preserve approved visual intent. No unapproved implementation, merge or deployment. Priorities below are proposed launch boundaries, not commitments to dates.
 ## Module register
-P0 candidate: public site/jobs, identity, verification/recovery, progressive onboarding, secure CV upload/parse/manual profile, Digital Twin, profile strength, dashboard, career analysis, gaps, recommendations, contextual agent, job matching, manual applications/tracking, basic capability passport, privacy/settings.
+P0 candidate: public site/jobs, identity, verification/recovery, progressive onboarding, secure CV upload/parse/manual profile and proposed basic CV generation for manual onboarding, Digital Twin, profile strength, dashboard, career analysis, gaps, recommendations, contextual agent, job matching, manual applications/tracking, basic capability passport, privacy/settings.
 P0 employer: registration, organization verification, tenant/team roles, dashboard, jobs and AI JD drafting, matching, applicants, standard pipeline, status and communication.
 P0 admin/platform: privileged MFA, account/tenant/job moderation, master data, AI gateway/config/usage, free entitlements, email templates/queues, audit, basic analytics, consent, retention/deletion, security and operations.
-P1: CV optimization/version generation, advanced scores, auto-apply, evidence vault, assessments, interview preparation and scheduling, offers/preboarding, growth roadmap, salary/offer intelligence, consent-based discovery, hiring agent, workflows, billing/credits, acquisition studio, advanced reports, WhatsApp, Recruix integration.
+P1: advanced CV optimization/version generation, advanced scores, auto-apply, evidence vault, assessments, interview preparation and scheduling, offers/preboarding, growth roadmap, salary/offer intelligence, consent-based discovery, hiring agent, workflows, billing/credits, acquisition studio, advanced reports, WhatsApp, Recruix integration.
 P2: advanced voice/video simulation, validated adaptive assessments, career simulator/risk radar, promotion intelligence, market intelligence, learning marketplace, agent collaboration, predictive analytics, international expansion and external ecosystem.
 ## Related specifications
+- [Feature register](FEATURE_REGISTER.md)
+- [Screen traceability](SCREEN_TRACEABILITY.md)
+- [Business rules](BUSINESS_RULES.md)
 - ../modules/CORE_FUNCTIONAL_REQUIREMENTS.md
 - ../architecture/SYSTEM_ARCHITECTURE.md
 - ../security/SECURITY_RELEASE_GATES.md
