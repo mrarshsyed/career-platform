@@ -4,10 +4,10 @@ Status: frontend migration sequence approved under D-011; execution requires sep
 
 | Milestone | Deliverable |
 |---|---|
-| 1.1 | Next.js project foundation |
-| 1.2 | Testing and CI infrastructure |
-| 1.3 | Design tokens and brand foundations |
-| 1.4 | Shared UI component library |
+| 1.1 | Next.js project foundation (merged, PR #3) |
+| 1.2 | Testing and CI infrastructure (merged, PR #4) |
+| 1.3 | Design tokens and brand foundations (D-012–D-019; implemented, in review) |
+| 1.4 | Shared UI component library (extends the Design System Studio, D-018) |
 | 1.5 | Application layouts and navigation |
 | 1.6 | Mock providers and development controls |
 | 1.7 | Public website |

@@ -32,6 +32,14 @@ Read `docs/DECISIONS.md` and `docs/ENGINEERING_GOVERNANCE.md` before work. Appro
 | D-009 | Controlled migration and improvement management |
 | D-010 | Structured AI engineering governance |
 | D-011 | Foundation-first migration execution (milestones 1.1–1.16, `docs/ROADMAP.md`) |
+| D-012 | Configurable brand architecture (temporary identity; permanent name undecided) |
+| D-013 | Extensible theme architecture (light, dark, system) |
+| D-014 | Global typography (English and Arabic, RTL/LTR readiness) |
+| D-015 | Adaptive density (comfortable, standard, compact) |
+| D-016 | Intelligent adaptive motion (reduced-motion aware) |
+| D-017 | Unified AI intelligence design (visual language only) |
+| D-018 | Proprietary Design System Studio (never in production builds) |
+| D-019 | Multi-layer design tokens (primitive, semantic, component, experience) |
 
 These approved decisions supersede historical audit proposals. Read `docs/PRODUCT_VISION.md` and relevant domain specifications as needed. Pending decisions remain in the decision register; resolve conflicts with the owner. No approved architectural direction alone authorizes implementation.
 
@@ -61,7 +69,7 @@ These approved decisions supersede historical audit proposals. Read `docs/PRODUC
 
 ```
 design-reference/   original Figma export (read-only)
-frontend/           Next.js app (foundation 1.1; tests and tooling 1.2)
+frontend/           Next.js app (foundation 1.1; tests and tooling 1.2; design foundations 1.3)
 .github/            CI workflows, Dependabot, proposed branch ruleset
 backend/            future backend (stack undecided)
 infrastructure/     future deployment config

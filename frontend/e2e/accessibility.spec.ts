@@ -46,6 +46,53 @@ test.describe("Accessibility (axe-core)", () => {
     expect(summarise(blocking)).toEqual([]);
   });
 
+  for (const theme of ["light", "dark"] as const) {
+    test(`design system studio has no violations in the ${theme} theme`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/design-system");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.evaluate(() => document.fonts.ready);
+
+      const results = await analyse(page, testInfo);
+      expect(results.passes.length).toBeGreaterThan(15);
+      expect(summarise(results.violations)).toEqual([]);
+    });
+  }
+
+  test("design system studio has no violations in RTL at compact density", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/design-system");
+    await page.getByRole("radio", { name: "Arabic (RTL)" }).check();
+    await page.getByRole("radio", { name: "Compact" }).check();
+    await expect(page.getByTestId("studio-preview")).toHaveAttribute("dir", "rtl");
+
+    const results = await analyse(page, testInfo);
+    expect(summarise(results.violations)).toEqual([]);
+  });
+
+  test("studio controls are keyboard operable", async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.use.isMobile === true,
+      "Touch-emulated projects have no hardware keyboard focus model",
+    );
+    await page.goto("/design-system");
+    const dark = page
+      .getByRole("group", { name: "Theme (whole page)" })
+      .getByRole("radio", { name: "Dark" });
+    await page
+      .getByRole("group", { name: "Theme (whole page)" })
+      .getByRole("radio", { name: "System" })
+      .focus();
+    // Arrow keys move between radios in a group and select them (native behaviour).
+    await page.keyboard.press("ArrowLeft");
+    await expect(dark).toBeChecked();
+    await expect(dark).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
   test("foundation page is keyboard reachable without traps", async ({ page }) => {
     await page.goto("/");
     // The placeholder has no interactive controls: Tab must not get trapped and

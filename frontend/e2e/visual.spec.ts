@@ -20,4 +20,26 @@ test.describe("Visual regression @visual", () => {
 
     await expect(page).toHaveScreenshot("not-found.png", { fullPage: true });
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`design system studio (${theme})`, async ({ page }) => {
+      // The studio is a long page; WebKit needs more than the 5 s default to take two
+      // identical full-page captures. Comparison strictness is unchanged.
+      test.setTimeout(90_000);
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/design-system");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(
+        page
+          .getByRole("group", { name: "Theme (whole page)" })
+          .getByRole("radio", { name: "System" }),
+      ).toBeChecked();
+      await page.evaluate(() => document.fonts.ready);
+
+      await expect(page).toHaveScreenshot(`studio-${theme}.png`, {
+        fullPage: true,
+        timeout: 45_000,
+      });
+    });
+  }
 });

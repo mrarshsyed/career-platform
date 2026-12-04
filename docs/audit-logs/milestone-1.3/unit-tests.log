@@ -1,0 +1,19 @@
+$ pnpm test
+
+> career-platform-frontend@0.1.0 test /home/user/career-platform/frontend
+> vitest run
+
+
+ RUN  v5.1.2 /home/user/career-platform/frontend
+
+
+ Test Files  11 passed (11)
+      Tests  176 passed (176)
+   Start at  08:07:59
+   Duration  4.31s (environment 57%, setup 20%, tests 18%, import 2%, transform 2%)
+
+Environment  jsdom was created 11 times · 6.48s total, 57% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+exit=0

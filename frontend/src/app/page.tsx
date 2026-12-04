@@ -20,7 +20,7 @@ export default function FoundationVerificationPage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
       <p
         role="note"
-        className="rounded-md border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+        className="border-warning-border bg-warning-surface text-warning-surface-foreground rounded-md border px-4 py-3 text-sm font-medium"
       >
         Development placeholder. Not a product screen. No authentication, data or AI features exist
         in this build.
@@ -28,11 +28,11 @@ export default function FoundationVerificationPage() {
 
       <h1 className="text-3xl font-semibold tracking-tight">Frontend foundation verification</h1>
 
-      <p className="text-slate-700">
+      <p className="text-muted-foreground">
         Milestone 1.1 scaffold. If this page is styled, the foundation is working.
       </p>
 
-      <ul className="list-disc space-y-1 pl-6 text-slate-700">
+      <ul className="text-muted-foreground list-disc space-y-1 ps-6">
         {checks.map((check) => (
           <li key={check}>{check}</li>
         ))}

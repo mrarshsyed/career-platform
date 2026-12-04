@@ -1,6 +1,6 @@
-# Testing and CI (Milestone 1.2)
+# Testing and CI (Milestones 1.2–1.3)
 
-Status: implemented on branch `milestone/1.2-testing-ci`, 2026-12-04. Awaiting review and owner approval.
+Status: implemented in Milestone 1.2 (approved, PR #4); extended in Milestone 1.3 on branch `milestone/1.3-design-foundations` (design foundations tests, studio exclusion check). Awaiting review and owner approval.
 Applies D-007 (quality gates). Branch protection is prepared, not active: see [`BRANCH_PROTECTION.md`](BRANCH_PROTECTION.md).
 
 ## Local commands
@@ -15,6 +15,8 @@ Run from `frontend/` after `pnpm install --frozen-lockfile`.
 | `pnpm test` / `pnpm test:watch` | Vitest unit and component tests (jsdom) |
 | `pnpm test:e2e` | Playwright: builds, starts `next start` on 127.0.0.1:3100, runs browser, accessibility and visual tests |
 | `pnpm audit:deps` | `pnpm audit --audit-level=high` (fails on high or critical advisories) |
+| `pnpm tokens:generate` | Regenerates `src/styles/tokens.css` from the typed token sources (Node.js 22.18+) |
+| `pnpm verify:studio-excluded` | After a `NEXT_PUBLIC_APP_ENV=production` (or `staging`) build: fails if the Design System Studio is in the output |
 
 Useful Playwright filters: `pnpm test:e2e --project=desktop-chromium`, `--grep-invert @visual`, `--ui`, `--debug`.
 First run on a new machine: `pnpm exec playwright install --with-deps` (downloads browsers that match `@playwright/test`).
@@ -31,7 +33,14 @@ First run on a new machine: `pnpm exec playwright install --with-deps` (download
 | Browser | `e2e/not-found.spec.ts` | Unknown and nested unknown routes return HTTP 404 and the not-found page, never the placeholder |
 | Browser | `e2e/responsive.spec.ts` | No horizontal scrolling and content inside the viewport for each project and at 320–1920 px (WCAG 1.4.10 reflow), content width cap |
 | Accessibility | `e2e/accessibility.spec.ts` | axe-core, WCAG 2.0/2.1/2.2 A+AA + best practices: **zero** violations on `/`; no serious/critical on the 404 page; no keyboard trap. Full axe results are attached to each test |
-| Visual | `e2e/visual.spec.ts` (`@visual`) | Full-page screenshots of `/` and the 404 page per project |
+| Visual | `e2e/visual.spec.ts` (`@visual`) | Full-page screenshots of `/`, the 404 page and the Design System Studio (light and dark) per project |
+| Unit (1.3) | `src/design-system/tokens/tokens.test.ts` | Generated CSS in sync with sources; reference values preserved; every theme defines every role; WCAG AA for every required pair in light and dark; AI state contrast and no numeric confidence; density defaults and minimum target sizes; reduced motion collapses durations; Arabic RTL and font stack; no external font URLs |
+| Unit (1.3) | `src/design-system/theme/theme.test.tsx` | Pre-paint script (system, stored, invalid, blocked storage), switcher persistence, live system changes, cross-tab sync |
+| Unit (1.3) | `src/config/brand.test.ts`, `studio.test.ts`, `src/design-system/brand/logo.test.tsx`, `next.config.test.ts` | Temporary brand, no hardcoded undecided name, site URL validation, metadata, favicon SVG, studio enabled only in development, page extensions per environment |
+| Browser (1.3) | `e2e/theme.spec.ts` | System light/dark, theme set before `<body>` is parsed (no flicker), stored preference, persistence across reloads with no hydration errors, live system changes, cross-tab sync, no-JavaScript fallback |
+| Browser (1.3) | `e2e/studio.spec.ts` | Studio sections, noindex, AI states with labels and no percentages, favicon; RTL mirroring and Arabic font; density defaults, overrides and 24/44 px targets; reduced motion (system and studio control); no horizontal scrolling 320–1920 px in RTL |
+| Accessibility (1.3) | `e2e/accessibility.spec.ts` | axe on the studio in light, dark and RTL+compact: zero violations; studio radios keyboard operable |
+| Build (1.3) | CI step + `scripts/verify-studio-exclusion.mjs` | Production build contains no studio route, compiled route or marker string |
 
 Guards against silent passes: Vitest fails when no test matches (`passWithNoTests: false`); Playwright uses `forbidOnly` in CI and **no retries**; axe tests assert that rules actually ran; missing screenshots fail (`updateSnapshots: "none"`).
 
@@ -54,7 +63,7 @@ Runs on pull requests to `main`, pushes to `main` and manual dispatch. No path f
 | Job | Steps |
 |---|---|
 | Repository guards | PR must not change `design-reference/`; no tracked `.env` files |
-| Quality | frozen-lockfile install → format check → lint → type check → unit tests → production build (`NEXT_PUBLIC_APP_ENV=development`) |
+| Quality | frozen-lockfile install → format check → lint → type check → unit tests → production build (`NEXT_PUBLIC_APP_ENV=development`) → production build with `NEXT_PUBLIC_APP_ENV=production` + studio exclusion check |
 | Dependency audit | `pnpm audit --audit-level=high` |
 | Browser tests (chromium / firefox / webkit) | In the pinned `mcr.microsoft.com/playwright:v1.65.2-noble` image (by digest); verifies the image version equals `@playwright/test`; runs all browser, accessibility and visual tests for that engine; uploads `playwright-report/` and `test-results/` |
 | CI result | Succeeds only if every job above succeeded. **Use this as the single required status check.** |
@@ -97,3 +106,5 @@ Non-Linux machines: run `pnpm test:e2e --grep-invert @visual` locally, or use th
 The Milestone 1.2 environment could not download Playwright browsers (CDN blocked), run Docker or download Actions artifacts (blob-storage host blocked). Chromium projects were run locally with a pre-installed Chromium via the local-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` variable, which is never set in CI. Firefox and WebKit ran in GitHub Actions only.
 
 The initial baselines were rendered by the baseline workflow in the pinned container. That workflow briefly had a push trigger and printed the PNGs with their sha256 to the job log; both were removed in the next commit. The PNGs were decoded, hash-verified, reviewed and committed (`audit-logs/milestone-1.2/visual-baselines.log`). Evidence: `audit-logs/milestone-1.2/`.
+
+Milestone 1.3: baselines were rendered by the manual baseline workflow (dispatched on the milestone branch) and downloaded as the `visual-baselines` artifact after the owner approved network access to GitHub's artifact storage host for the session; no workflow change was needed (`audit-logs/milestone-1.3/visual-baselines.md`). The studio screenshots allow up to 45 s per capture because WebKit needs more than 5 s for two identical full-page captures of the long page; comparison strictness is unchanged.

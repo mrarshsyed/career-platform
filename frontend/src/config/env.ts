@@ -9,9 +9,12 @@
  */
 
 import { resolveAppEnvironment } from "./app-environment";
+import { resolveSiteUrl } from "./site";
 
 export { APP_ENVIRONMENTS, type AppEnvironment } from "./app-environment";
 
 export const publicEnv = {
   appEnvironment: resolveAppEnvironment(process.env.NEXT_PUBLIC_APP_ENV, process.env.NODE_ENV),
+  /** Canonical origin for metadata. The production domain is not decided yet (D-012). */
+  siteUrl: resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
 } as const;
