@@ -6,7 +6,7 @@ An **AI-powered Career Operating System**: a long-term platform for managing a c
 
 ## Current status
 
-**Milestone 1.1 (Next.js Project Foundation) is implemented and awaiting review.** `frontend/` contains the Next.js foundation and one development placeholder page; no product screens have been migrated yet. The original Figma export in `design-reference/` is a **frontend-only prototype**: authentication, data, AI and workflows are simulated there. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+**Milestone 1.2 (Testing and CI Infrastructure) is implemented and awaiting review.** Milestone 1.1 (Next.js foundation) is approved and merged. `frontend/` contains the Next.js foundation, one development placeholder page, lint/format/test tooling and browser tests; CI runs in GitHub Actions. No product screens have been migrated yet. The original Figma export in `design-reference/` is a **frontend-only prototype**: authentication, data, AI and workflows are simulated there. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
 
 ## Repository structure
 
@@ -16,6 +16,7 @@ An **AI-powered Career Operating System**: a long-term platform for managing a c
 | [`frontend/`](frontend/) | Next.js + TypeScript application (foundation only). Setup: [`frontend/README.md`](frontend/README.md) |
 | [`backend/`](backend/) | Reserved for the future backend (stack not yet selected) |
 | [`infrastructure/`](infrastructure/) | Reserved for future deployment configuration |
+| [`.github/`](.github/) | CI workflows, Dependabot configuration, proposed branch ruleset (not active) |
 | [`docs/`](docs/) | Project documentation, audits, evidence |
 | [`AGENTS.md`](AGENTS.md) | Shared engineering rules for all contributors and AI agents |
 | [`CLAUDE.md`](CLAUDE.md) | Instructions specific to Claude Code |
@@ -26,6 +27,8 @@ An **AI-powered Career Operating System**: a long-term platform for managing a c
 - [`docs/FIGMA_SOURCE_AUDIT.md`](docs/FIGMA_SOURCE_AUDIT.md): full technical audit of the design reference
 - [`docs/SCREEN_INVENTORY.md`](docs/SCREEN_INVENTORY.md): every route and screen, with implemented, simulated and missing status
 - [`docs/FRONTEND_FOUNDATION.md`](docs/FRONTEND_FOUNDATION.md): frontend versions, dependency choices and technical decisions
+- [`docs/TESTING_AND_CI.md`](docs/TESTING_AND_CI.md): test layers, local commands, CI, failure investigation, screenshot baselines
+- [`docs/BRANCH_PROTECTION.md`](docs/BRANCH_PROTECTION.md): prepared `main` protection and its plan limitation
 - [`docs/NEXTJS_MIGRATION_ASSESSMENT.md`](docs/NEXTJS_MIGRATION_ASSESSMENT.md): recommended migration approach (pending approval)
 - [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md): severity-ranked findings and build results
 - [`docs/audit-logs/`](docs/audit-logs/), [`docs/screenshots/`](docs/screenshots/): raw evidence

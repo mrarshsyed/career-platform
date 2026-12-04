@@ -17,7 +17,23 @@ These rules apply to every contributor, human or AI agent, working in this repos
 | Backend | **Not decided.** Do not introduce any backend language, framework, database or service. |
 | Hosting / infrastructure | **Not decided.** Do not deploy. |
 
-Read `docs/DECISIONS.md` (D-001 through D-010) and `docs/ENGINEERING_GOVERNANCE.md` before work. These approved decisions supersede historical audit proposals. Read `docs/PRODUCT_VISION.md` and relevant domain specifications as needed. Pending decisions remain in the decision register; resolve conflicts with the owner. No approved architectural direction alone authorizes implementation.
+Read `docs/DECISIONS.md` and `docs/ENGINEERING_GOVERNANCE.md` before work. Approved decisions:
+
+| ID | Decision |
+|---|---|
+| D-001 | Hybrid application URL architecture (public apex, `/career`, employer and admin subdomains) |
+| D-002 | Selective hybrid frontend migration |
+| D-003 | Proprietary design system on Tailwind CSS, shadcn/ui and Radix UI |
+| D-004 | Intelligent hybrid rendering (App Router, server components by default) |
+| D-005 | Backend-independent, contract-driven frontend with labelled mock providers |
+| D-006 | Authentication architecture with isolated development simulation |
+| D-007 | Continuous quality assurance and milestone approval gates |
+| D-008 | Controlled multi-environment architecture |
+| D-009 | Controlled migration and improvement management |
+| D-010 | Structured AI engineering governance |
+| D-011 | Foundation-first migration execution (milestones 1.1–1.16, `docs/ROADMAP.md`) |
+
+These approved decisions supersede historical audit proposals. Read `docs/PRODUCT_VISION.md` and relevant domain specifications as needed. Pending decisions remain in the decision register; resolve conflicts with the owner. No approved architectural direction alone authorizes implementation.
 
 ## Mandatory rules
 
@@ -45,7 +61,8 @@ Read `docs/DECISIONS.md` (D-001 through D-010) and `docs/ENGINEERING_GOVERNANCE.
 
 ```
 design-reference/   original Figma export (read-only)
-frontend/           Next.js app (foundation, Milestone 1.1)
+frontend/           Next.js app (foundation 1.1; tests and tooling 1.2)
+.github/            CI workflows, Dependabot, proposed branch ruleset
 backend/            future backend (stack undecided)
 infrastructure/     future deployment config
 docs/               documentation and evidence
@@ -53,7 +70,7 @@ docs/               documentation and evidence
 
 ## Quality bar for future code (once frontend work is approved)
 
-- TypeScript `strict` with zero errors; lint and format clean; CI green before review.
+- TypeScript `strict` with zero errors; lint and format clean; CI green before review (`docs/TESTING_AND_CI.md`).
 - Visual parity with `design-reference/` unless a deviation is documented and approved.
 - Accessibility: labelled controls, keyboard operable, reduced-motion respected, axe checks pass.
 - No mock data inside components. Fixtures live behind typed data interfaces.

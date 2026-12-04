@@ -1,0 +1,38 @@
+
+> career-platform-frontend@0.1.0 build /home/user/career-platform/frontend
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 35ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 99ms
+  Running TypeScript ...
+  Finished TypeScript in 1493ms ...
+  Collecting page data using 3 workers ...
+Error: Failed to collect configuration for /_not-found
+    at ignore-listed frames {
+  [cause]: Error: Invalid NEXT_PUBLIC_APP_ENV "bogus". Expected one of: development, staging, production.
+      at <unknown> (src/config/app-environment.ts:44:11)
+      at module evaluation (src/config/app-environment.ts:49:1)
+      at module evaluation (src/app/layout.tsx:3:1)
+      at module evaluation (.next/server/chunks/ssr/[root-of-the-server]__0sir4nmiug6zs._.js:1:1299)
+    42 |   }
+    43 |   if (!isAppEnvironment(raw)) {
+  > 44 |     throw new Error(
+       |           ^
+    45 |       `Invalid NEXT_PUBLIC_APP_ENV "${raw}". Expected one of: ${APP_ENVIRONMENTS.join(", ")}.`,
+    46 |     );
+    47 |   }
+}
+
+> Build error occurred
+Error: Failed to collect page data for /_not-found
+    at /home/user/career-platform/frontend/node_modules/.pnpm/next@16.5.0_@babel+core@7.29.17_@playwright+test@1.65.2_@types+node@22.20.7_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/next/dist/build/utils.js:911:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  type: 'Error'
+}
+ ELIFECYCLE  Command failed with exit code 1.
+exit=1

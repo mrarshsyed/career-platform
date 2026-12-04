@@ -1,0 +1,53 @@
+
+> career-platform-frontend@0.1.0 build /home/user/career-platform/frontend
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 37ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 332ms
+  Running TypeScript ...
+  Finished TypeScript in 1769ms ...
+  Collecting page data using 3 workers ...
+Error: Failed to collect configuration for /_not-found
+    at ignore-listed frames {
+  [cause]: Error: NEXT_PUBLIC_APP_ENV must be set explicitly for production builds (one of: development, staging, production). For local production-build testing set NEXT_PUBLIC_APP_ENV=development, for example in .env.local (see .env.example).
+      at <unknown> (src/config/app-environment.ts:34:13)
+      at module evaluation (src/config/app-environment.ts:49:1)
+      at module evaluation (src/app/layout.tsx:3:1)
+      at module evaluation (.next/server/chunks/ssr/[root-of-the-server]__0sir4nmiug6zs._.js:1:1323)
+    32 |   if (raw === undefined || raw === "") {
+    33 |     if (nodeEnv === "production") {
+  > 34 |       throw new Error(
+       |             ^
+    35 |         "NEXT_PUBLIC_APP_ENV must be set explicitly for production builds " +
+    36 |           `(one of: ${APP_ENVIRONMENTS.join(", ")}). ` +
+    37 |           "For local production-build testing set NEXT_PUBLIC_APP_ENV=development, " +
+}
+Error: Failed to collect configuration for /
+    at ignore-listed frames {
+  [cause]: Error: NEXT_PUBLIC_APP_ENV must be set explicitly for production builds (one of: development, staging, production). For local production-build testing set NEXT_PUBLIC_APP_ENV=development, for example in .env.local (see .env.example).
+      at <unknown> (src/config/app-environment.ts:34:13)
+      at module evaluation (src/config/app-environment.ts:49:1)
+      at module evaluation (src/app/layout.tsx:3:1)
+      at module evaluation (.next/server/chunks/ssr/[root-of-the-server]__0sir4nmiug6zs._.js:1:1323)
+    32 |   if (raw === undefined || raw === "") {
+    33 |     if (nodeEnv === "production") {
+  > 34 |       throw new Error(
+       |             ^
+    35 |         "NEXT_PUBLIC_APP_ENV must be set explicitly for production builds " +
+    36 |           `(one of: ${APP_ENVIRONMENTS.join(", ")}). ` +
+    37 |           "For local production-build testing set NEXT_PUBLIC_APP_ENV=development, " +
+}
+
+> Build error occurred
+Error: Failed to collect page data for /_not-found
+    at /home/user/career-platform/frontend/node_modules/.pnpm/next@16.5.0_@babel+core@7.29.17_@playwright+test@1.65.2_@types+node@22.20.7_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/next/dist/build/utils.js:911:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  type: 'Error'
+}
+ ELIFECYCLE  Command failed with exit code 1.
+exit=1

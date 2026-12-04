@@ -1,0 +1,6 @@
+$ git ls-files -s design-reference | sha256sum
+5c2666b18fd0c20ae183f0364e285ca8048bdb81eff26ff7f8f54dc8c1758cc8  -
+$ git status --porcelain design-reference
+(empty = no working-tree changes)
+$ git diff --stat origin/main -- design-reference
+(empty = unchanged vs main)
