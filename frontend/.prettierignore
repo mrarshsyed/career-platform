@@ -1,0 +1,12 @@
+# Generated or external output
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+next-env.d.ts
+pnpm-lock.yaml
+# Binary screenshot baselines
+e2e/__screenshots__/

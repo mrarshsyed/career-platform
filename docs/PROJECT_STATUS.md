@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current milestone | **1.1: Next.js Project Foundation** |
+| Current milestone | **1.2: Testing and CI Infrastructure** |
 | Status | **Implemented. Awaiting independent review and owner approval.** |
-| Branch | `milestone/1.1-nextjs-foundation` |
+| Branch / PR | `milestone/1.2-testing-ci` / PR #4 |
 | Date | 2026-12-04 |
-| Next milestone | 1.2 Testing and CI infrastructure. **Not started; requires explicit approval.** |
+| Next milestone | 1.3 Design tokens and brand foundations. **Not started; requires explicit approval.** |
 
 ## Approved roadmap (D-011)
 
@@ -22,8 +22,8 @@ Frontend migration sequence (`ROADMAP.md`):
 
 | Milestone | Deliverable | Status |
 |---|---|---|
-| 1.1 | Next.js project foundation | **Implemented, in review** |
-| 1.2 | Testing and CI infrastructure | Not started |
+| 1.1 | Next.js project foundation | ✅ Approved and merged to `main` (PR #3) |
+| 1.2 | Testing and CI infrastructure | **Implemented, in review (PR #4)** |
 | 1.3 | Design tokens and brand foundations | Not started |
 | 1.4 | Shared UI component library | Not started |
 | 1.5 | Application layouts and navigation | Not started |
@@ -44,37 +44,49 @@ Frontend migration sequence (`ROADMAP.md`):
 | Area | Status |
 |---|---|
 | `frontend/` | **Implemented (foundation only):** Next.js 16.5.0 App Router, React 19.3.1, strict TypeScript 5.9.3, Tailwind CSS 4.3.5, pnpm 10.28.0 lockfile, typed env config, module folders. One development placeholder page. |
+| Lint, format, tests | **Implemented (1.2):** ESLint 10, Prettier 3, Vitest 5 + React Testing Library, Playwright 1.65 (7 browser/viewport projects), axe-core, visual regression. |
+| CI | **Implemented (1.2):** GitHub Actions `CI` workflow; Dependabot for npm and Actions. |
+| Branch protection | **Prepared, not active.** Blocked by the GitHub plan (private repository on Free); owner decision required (`BRANCH_PROTECTION.md`). |
 | Product screens, navigation, design system | **Missing.** Not migrated yet (1.3–1.14). |
 | Authentication, data, AI | **Missing** in `frontend/`. Only simulated inside `design-reference/`. No mock providers exist yet (1.6). |
-| Lint, format, tests, CI | **Missing** (1.2). |
 | Backend, database, hosting, deployment | **Not decided, not started.** |
 | `design-reference/` | Unchanged since import. |
 
-## Milestone 1.1 deliverables
+## Milestone 1.2 deliverables
 
 | Task | Result |
 |---|---|
-| 1. Next.js app in `frontend/` (App Router, strict TS, Tailwind, pnpm) | ✅ |
-| 2. Verified, minimal, patched dependencies | ✅ 6 direct packages, all in approved stack; `pnpm audit`: no known vulnerabilities |
-| 3. Directory structure for public, candidate, employer, Super Admin | ✅ `src/modules/{public,candidate,employer,admin}` (empty, documented) |
-| 4. Path aliases, env config, lockfile, gitignore | ✅ `@/*`, `src/config/env.ts`, `.env.example`, `pnpm-lock.yaml`, `frontend/.gitignore` |
-| 5. Foundation verification page | ✅ `/`, labelled development placeholder |
-| 6. dev / build / start / typecheck commands | ✅ |
-| 7. No secrets, simulated auth or real personal data | ✅ |
-| 8. This status file | ✅ |
-| 9. Setup, dependency and decision documentation | ✅ `frontend/README.md`, `FRONTEND_FOUNDATION.md` |
+| 1. ESLint and Prettier, no suppressed errors | ✅ Strict config, `--max-warnings=0`, no `eslint-disable` comments; existing code passed after Prettier formatting (Markdown tables only) |
+| 2. Vitest + React Testing Library | ✅ 6 files, 40 tests (31 foundation/env tests + 9 ESLint configuration guards) |
+| 3. Playwright desktop and mobile, Chromium/Firefox/WebKit | ✅ 7 projects (`TESTING_AND_CI.md`) |
+| 4. axe-core accessibility testing | ✅ WCAG 2.0/2.1/2.2 A+AA + best practices |
+| 5. Reproducible visual regression | ✅ 14 baselines rendered in the digest-pinned Playwright container, sha256-verified, reviewed, committed; strict comparison passes in CI |
+| 6. Tests for foundation page, env validation, unknown routes, responsive rendering | ✅ 18 browser tests × 7 projects = 126 runs, plus 40 unit/component tests |
+| 7. GitHub Actions | ✅ Run 47289222982 on `05afda7`: all jobs green, 126/126 browser runs, 40/40 unit tests, `CI result` success (`audit-logs/milestone-1.2/ci-run-pr4-final.log`) |
+| 8. Dependabot, review required, no auto-merge | ✅ |
+| 9. Branch protection requirements | ⚠️ Prepared (disabled ruleset + docs); cannot be applied on the current plan |
+| 10. Testing and CI documentation | ✅ `TESTING_AND_CI.md` |
+| 1.1 findings: AGENTS.md D-001–D-011 | ✅ |
+| 1.1 findings: direct dependency count | ✅ Corrected to nine in `FRONTEND_FOUNDATION.md` |
+| 1.1 findings: Next.js version verification | ✅ 16.5.0 retained; metadata in `audit-logs/milestone-1.2/dependency-metadata.log` |
+| 1.1 findings: explicit environment for deployed builds | ✅ `next build` fails without `NEXT_PUBLIC_APP_ENV`; `next dev` and local builds still supported |
 
-Acceptance evidence: `FRONTEND_FOUNDATION.md` §Verification, `audit-logs/milestone-1.1/`, `screenshots/milestone-1.1/`.
+Evidence: `audit-logs/milestone-1.2/` (summary in its `README.md`).
 
 ## Limitations
 
-- No lint, formatter or automated tests yet (Milestone 1.2).
-- Rendering checked in Chromium at 1280×800 only.
-- Rendering model (`cacheComponents`) deliberately left at the Next.js default; decision pending (IMP-012).
-- Earlier milestone 0.1 limitations remain recorded in `KNOWN_ISSUES.md` and `INDEPENDENT_REVIEW.md`.
+- Branch protection is not active (IMP-015, IMP-016).
+- Firefox, WebKit and screenshot rendering run only in GitHub Actions, not in the implementation environment (IMP-019).
+- Firefox has no mobile emulation; it covers a narrow viewport only (IMP-018).
+- Visual tolerance is strict pending an owner decision (IMP-017).
+- ESLint 10 peer warnings from Next's bundled plugins: 6 of 188 plugin rules crash on ESLint 10; none is enabled, and a test guards this (IMP-014).
+- Rendering model (`cacheComponents`) still at the Next.js default; decision pending (IMP-012).
+- Earlier milestone limitations remain recorded in `KNOWN_ISSUES.md` and `INDEPENDENT_REVIEW.md`.
 
 ## Decisions requested from the product owner
 
-1. Review and approve Milestone 1.1.
-2. Confirm Next.js 16.5.0 (released 2026-12-02) or prefer 16.4.6 (`FRONTEND_FOUNDATION.md`, assumption 3).
-3. Approve the scope of Milestone 1.2 before it starts.
+1. Review and approve Milestone 1.2.
+2. Branch protection: upgrade to GitHub Pro (recommended), make the repository public, or accept process-only protection (`BRANCH_PROTECTION.md`).
+3. Approval rule: confirm 0 required approvals while PRs come from the owner's account (IMP-016).
+4. Visual comparison tolerance (IMP-017).
+5. Approve the scope of Milestone 1.3 before it starts.

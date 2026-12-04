@@ -1,0 +1,35 @@
+# ESLint 10 runtime compatibility of plugins bundled by eslint-config-next@16.5.0
+# Each rule of eslint-plugin-react 7.37.5, eslint-plugin-jsx-a11y 6.10.2 and eslint-plugin-import 2.32.0
+# (as registered and patched by eslint-config-next) enabled alone and run over 6 files incl. a
+# temporary JSX sample with deliberate issues. Temporary files deleted afterwards.
+# Script:
+#   import { ESLint } from "eslint";
+#   import nextVitals from "eslint-config-next/core-web-vitals";
+#   import nextTs from "eslint-config-next/typescript";
+#   const cfgs = [...nextVitals, ...nextTs];
+#   const plugins = Object.assign({}, ...cfgs.map((c) => c.plugins ?? {}));
+#   const OPTS = { "import/enforce-node-protocol-usage": ["warn", "always"] };
+#   const files = ["src/__compat/Sample.tsx", "src/app/page.tsx", "src/app/layout.tsx", "src/config/env.ts", "playwright.config.ts", "e2e/foundation.spec.ts"];
+#   const crashes = []; let ok = 0, total = 0;
+#   for (const name of ["react", "jsx-a11y", "import"]) {
+#     for (const [rule, def] of Object.entries(plugins[name].rules)) {
+#       const id = `${name}/${rule}`;
+#       total++;
+#       const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [...cfgs, { rules: { [id]: OPTS[id] ?? "warn" }, settings: { react: { version: "19.3" } } }] });
+#       try { await eslint.lintFiles(files); ok++; }
+#       catch (e) { crashes.push(`${id}${def.meta?.deprecated ? " (deprecated)" : ""}: ${String(e.message).split("\n")[0]}`); }
+#     }
+#   }
+#   console.log(`rules tested: ${total}; ran without error: ${ok}; crashed: ${crashes.length}`);
+#   for (const c of crashes) console.log("CRASH " + c);
+$ node compat-per-rule.mjs
+rules tested: 188; ran without error: 182; crashed: 6
+CRASH react/jsx-curly-spacing: sourceCode.isSpaceBetweenTokens is not a function
+CRASH react/jsx-equals-spacing: sourceCode.isSpaceBetweenTokens is not a function
+CRASH react/jsx-one-expression-per-line: getSourceCode(...).isSpaceBetweenTokens is not a function
+CRASH react/jsx-space-before-closing (deprecated): sourceCode.isSpaceBetweenTokens is not a function
+CRASH react/jsx-tag-spacing: sourceCode.isSpaceBetweenTokens is not a function
+CRASH import/order: sourceCode.getTokenOrCommentBefore is not a function
+exit=0
+
+# None of the crashing rules is enabled by eslint.config.mjs; guarded by eslint.config.test.ts.

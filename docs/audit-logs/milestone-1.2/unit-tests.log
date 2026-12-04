@@ -1,0 +1,50 @@
+$ pnpm test --reporter=verbose
+
+> career-platform-frontend@0.1.0 test /home/user/career-platform/frontend
+> vitest run --reporter=verbose
+
+
+ RUN  v5.1.2 /home/user/career-platform/frontend
+
+ ✓ src/config/env.test.ts > publicEnv > reads NEXT_PUBLIC_APP_ENV 11ms
+ ✓ src/config/env.test.ts > publicEnv > defaults to development outside production builds 1ms
+ ✓ src/config/env.test.ts > publicEnv > fails at import time when a production build has no explicit value 4ms
+ ✓ src/config/env.test.ts > publicEnv > fails at import time for an invalid value 3ms
+ ✓ src/app/layout.test.tsx > Root layout > asks search engines not to index development builds 11ms
+ ✓ src/app/layout.test.tsx > Root layout > uses a neutral, unbranded title 1ms
+ ✓ src/app/layout.test.tsx > Root layout > declares the document language and validated environment 7ms
+ ✓ src/app/layout.test.tsx > Root layout > cannot be rendered by a production build without NEXT_PUBLIC_APP_ENV 3ms
+ ✓ src/app/page.test.tsx > Foundation verification page > is labelled as a development placeholder 66ms
+ ✓ src/app/page.test.tsx > Foundation verification page > has exactly one level-1 heading 20ms
+ ✓ src/app/page.test.tsx > Foundation verification page > lists the four foundation checks 8ms
+ ✓ src/app/page.test.tsx > Foundation verification page > shows the default development environment 10ms
+ ✓ src/app/page.test.tsx > Foundation verification page > shows an explicitly configured environment 4ms
+ ✓ next.config.test.ts > next.config > keeps the foundation hardening defaults 2ms
+ ✓ next.config.test.ts > next.config > leaves the rendering model at the Next.js default until IMP-012 is decided 1ms
+ ✓ next.config.test.ts > next.config > pins the Turbopack root to the frontend directory 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > accepts the explicit value development in every NODE_ENV 2ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > accepts the explicit value staging in every NODE_ENV 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > accepts the explicit value production in every NODE_ENV 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > defaults undefined to development outside production builds 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > defaults "" to development outside production builds 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > fails closed for undefined in production builds 1ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > fails closed for "" in production builds 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > explains how to run a local production build 1ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > rejects the invalid value "bogus" 1ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > rejects the invalid value "Production" 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > rejects the invalid value " staging" 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > rejects the invalid value "staging " 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > rejects the invalid value "prod" 0ms
+ ✓ src/config/app-environment.test.ts > resolveAppEnvironment > rejects the invalid value "dev" 0ms
+ ✓ src/config/app-environment.test.ts > isAppEnvironment > recognises only the three approved environments 1ms
+
+ Test Files  5 passed (5)
+      Tests  31 passed (31)
+   Start at  07:11:44
+   Duration  1.57s (environment 70%, setup 21%, tests 5%, transform 1%, import 1%, worker 1%)
+
+Environment  jsdom was created 5 times · 2.43s total, 70% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+exit=0

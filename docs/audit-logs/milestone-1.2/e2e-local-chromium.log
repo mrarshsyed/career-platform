@@ -1,0 +1,46 @@
+# Local run: Chromium projects only (Firefox/WebKit browsers cannot be downloaded in this environment; they run in CI).
+# Pre-installed Chromium (Playwright build 1243) via PLAYWRIGHT_CHROMIUM_EXECUTABLE; CI uses the container browsers for @playwright/test 1.65.2.
+# Visual tests excluded locally: baselines are rendered in the CI container (docs/TESTING_AND_CI.md).
+$ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium pnpm test:e2e --project=desktop-chromium --project=mobile-chromium --grep-invert @visual
+
+> career-platform-frontend@0.1.0 test:e2e /home/user/career-platform/frontend
+> playwright test --project=desktop-chromium --project=mobile-chromium --grep-invert @visual
+
+
+Running 32 tests using 2 workers
+
+  ✓   1 [desktop-chromium] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (955ms)
+  ✓   2 [desktop-chromium] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (1.0s)
+  ✓   3 [desktop-chromium] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (352ms)
+  ✓   5 [desktop-chromium] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (299ms)
+  ✓   4 [desktop-chromium] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (723ms)
+  ✓   6 [desktop-chromium] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (420ms)
+  ✓   7 [desktop-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (412ms)
+  ✓   8 [desktop-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (397ms)
+  ✓   9 [desktop-chromium] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (420ms)
+  ✓  10 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (374ms)
+  ✓  11 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (352ms)
+  ✓  12 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (389ms)
+  ✓  13 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (387ms)
+  ✓  14 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (420ms)
+  ✓  15 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (423ms)
+  ✓  16 [desktop-chromium] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (394ms)
+  ✓  17 [mobile-chromium] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (1.1s)
+  ✓  18 [mobile-chromium] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (963ms)
+  ✓  19 [mobile-chromium] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (436ms)
+  ✓  21 [mobile-chromium] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (480ms)
+  ✓  20 [mobile-chromium] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (811ms)
+  ✓  22 [mobile-chromium] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (449ms)
+  ✓  23 [mobile-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (429ms)
+  ✓  24 [mobile-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (453ms)
+  ✓  25 [mobile-chromium] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (487ms)
+  ✓  26 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (462ms)
+  ✓  27 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (454ms)
+  ✓  28 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (497ms)
+  ✓  29 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (539ms)
+  ✓  30 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (576ms)
+  ✓  31 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (588ms)
+  ✓  32 [mobile-chromium] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (605ms)
+
+  32 passed (14.4s)
+exit=0

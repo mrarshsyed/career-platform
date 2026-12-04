@@ -1,0 +1,57 @@
+# Mutation check: page.tsx temporarily given (a) a 1000px-wide element and (b) low-contrast text; restored afterwards.
+# Expected: responsive and axe tests fail. Unit tests are run too.
+diff --git a/frontend/src/app/page.tsx b/frontend/src/app/page.tsx
+index 723a4d8..5aa85a1 100644
+--- a/frontend/src/app/page.tsx
++++ b/frontend/src/app/page.tsx
+@@ -26,6 +26,7 @@ export default function FoundationVerificationPage() {
+         in this build.
+       </p>
+ 
++      <div style={{ width: 1000 }} className="text-slate-300">wide</div>
+       <h1 className="text-3xl font-semibold tracking-tight">Frontend foundation verification</h1>
+ 
+       <p className="text-slate-700">
+@@ -40,7 +41,7 @@ export default function FoundationVerificationPage() {
+ 
+       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+         <dt className="font-medium">Environment</dt>
+-        <dd data-testid="app-environment">{publicEnv.appEnvironment}</dd>
++        <dd data-testid="app-environment" style={{ color: "#eee" }}>{publicEnv.appEnvironment}</dd>
+       </dl>
+     </main>
+   );
+$ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium pnpm test:e2e --project=desktop-chromium --grep-invert @visual --reporter=line
+[WebServer] ✓ Running next.config.ts took 31ms
+[WebServer] ✓ Compiled successfully in 295ms
+[WebServer] ✓ Generating static pages using 3 workers (3/3) in 118ms
+[WebServer] ✓ Ready in 113ms
+[WebServer] ✓ Running next.config.ts took 32ms
+  ✓   2 [desktop-chromium] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (1.0s)
+  ✓   3 [desktop-chromium] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (332ms)
+  ✘   1 [desktop-chromium] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (1.2s)
+  ✓   4 [desktop-chromium] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (717ms)
+  ✓   5 [desktop-chromium] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (452ms)
+  ✓   6 [desktop-chromium] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (400ms)
+  ✓   7 [desktop-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (420ms)
+  ✓   8 [desktop-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (392ms)
+  ✘  10 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (392ms)
+  ✘   9 [desktop-chromium] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (459ms)
+  ✘  11 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (470ms)
+  ✘  12 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (486ms)
+  ✘  13 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (504ms)
+  ✓  14 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (491ms)
+  ✓  15 [desktop-chromium] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (355ms)
+  ✓  16 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (393ms)
+    +     "id": "color-contrast",
+    test-results/accessibility-Accessibilit-8907c-no-accessibility-violations-desktop-chromium/test-failed-1.png
+    test-results/responsive-Responsive-rend-7958a-ithout-horizontal-scrolling-desktop-chromium/test-failed-1.png
+    test-results/responsive-Responsive-rendering-reflows-at-320px-wide-desktop-chromium/test-failed-1.png
+    test-results/responsive-Responsive-rendering-reflows-at-375px-wide-desktop-chromium/test-failed-1.png
+    test-results/responsive-Responsive-rendering-reflows-at-768px-wide-desktop-chromium/test-failed-1.png
+    test-results/responsive-Responsive-rendering-reflows-at-1024px-wide-desktop-chromium/test-failed-1.png
+  6 failed
+  10 passed (11.4s)
+ ELIFECYCLE  Command failed with exit code 1.
+exit=1
+page restored
