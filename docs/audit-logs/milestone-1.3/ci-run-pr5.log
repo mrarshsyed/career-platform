@@ -1,0 +1,43 @@
+# CI run 47296150789 on PR #5, commit c88b517ccaebb3ba78cd40044f56da68e10f0918
+# URL: https://github.com/mrarshsyed/career-platform/actions/runs/47296150789
+Browser tests (chromium): success
+Quality (format, lint, types, unit tests, build): success
+Browser tests (webkit): success
+Browser tests (firefox): success
+Repository guards: success
+Dependency audit: success
+CI result: success
+
+## job 144916097890
+Digest: sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+[WebServer] └ ○ /design-system
+Running 88 tests using 2 workers
+##[notice]  1 skipped
+  1 skipped
+  87 passed (1.3m)
+
+## job 144916097928
+ ✓ src/design-system/tokens/tokens.test.ts (102 tests) 22ms
+ ✓ src/design-system/theme/theme.test.tsx (12 tests) 73ms
+ ✓ src/design-system/brand/logo.test.tsx (4 tests) 34ms
+ Test Files  11 passed (11)
+      Tests  176 passed (176)
+Route (app)
+└ ○ /design-system
+Route (app)
+OK: no Design System Studio in the production build (164 output files scanned, route /design-system absent).
+
+## job 144916098000
+Digest: sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+[WebServer] └ ○ /design-system
+Running 132 tests using 2 workers
+##[notice]  2 skipped
+  2 skipped
+  130 passed (3.3m)
+
+## job 144916098015
+Digest: sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+[WebServer] └ ○ /design-system
+Running 88 tests using 2 workers
+##[notice]  88 passed (2.3m)
+  88 passed (2.3m)

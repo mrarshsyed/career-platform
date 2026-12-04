@@ -1,0 +1,4 @@
+$ git diff --stat origin/main -- design-reference
+(empty output = unchanged)
+$ sha256sum -c ../audit-logs/design-reference.sha256 (from design-reference/)
+exit=0
