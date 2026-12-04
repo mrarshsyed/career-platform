@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import nextConfig from "./next.config";
+import nextConfig, { pageExtensionsFor } from "./next.config";
 
 describe("next.config", () => {
   it("keeps the foundation hardening defaults", () => {
@@ -18,5 +18,16 @@ describe("next.config", () => {
 
   it("pins the Turbopack root to the frontend directory", () => {
     expect(nextConfig.turbopack?.root).toBe(import.meta.dirname);
+  });
+
+  it("registers the studio page extension only for development builds (D-018)", () => {
+    expect(pageExtensionsFor("development")).toEqual(["tsx", "ts", "studio.tsx"]);
+    expect(pageExtensionsFor("staging")).toEqual(["tsx", "ts"]);
+    expect(pageExtensionsFor("production")).toEqual(["tsx", "ts"]);
+    expect(pageExtensionsFor(null)).toEqual(["tsx", "ts"]);
+  });
+
+  it("includes the studio in this test run's development configuration", () => {
+    expect(nextConfig.pageExtensions).toContain("studio.tsx");
   });
 });
