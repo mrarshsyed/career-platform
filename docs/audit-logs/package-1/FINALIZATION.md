@@ -141,3 +141,21 @@ The updated set has 49 captures, indexed with direct links in `../../screenshots
 - The manual "Visual baselines" workflow was dispatched on this branch: run `47337498114` on `eb1fde8`, success, artifact `visual-baselines`.
 - No workflow was modified.
 - Landing page and shell baselines were **not** created (IMP-030 stays open for them).
+
+**Download and verification:**
+- The download was approved by the owner. The session's permission check had first refused it; it was then allowed after the owner's explicit approval.
+- Network access to the artifact storage host `productionresultssa15.blob.core.windows.net` was added to the session environment through the approval-gated environment tool.
+
+| Check | Result |
+|---|---|
+| Artifact | ID `15842244141`, name `visual-baselines`, 16,880,591 bytes |
+| Source | run `47337498114`, "Visual baselines (manual)", event `workflow_dispatch`, path `.github/workflows/visual-baselines.yml`, head `eb1fde8bc7bb31f965b5bf030f957822a9d4c488`, branch `milestone/package-1-shared-foundation`, conclusion success |
+| SHA-256 of the downloaded zip | `680d2a6c6ae694947a4a47cb507f1b4a1f11d9ee43b2003c4832df2a4f4d610c`. Equals GitHub's recorded artifact digest and the digest independently supplied by the owner. |
+| Contents | Exactly 21 PNG files, all valid PNG data. The file names are identical to the committed `not-found-*` (7) and `studio-light/dark-*` (14) set; no other baseline names. |
+| Inspection | 404 baselines show the branded page (header, approved wording, home action, footer). Studio baselines show the semantic roles and contrast pairs, including the new roles. Heights changed accordingly: desktop 404 720 → 780 px, desktop studio 9,045 → 9,421 px. |
+| Committed files | The 21 PNGs, byte-identical to the artifact (per-file SHA-256 compared). No other file changed in that commit. |
+
+**Confirmed unchanged:**
+- CI workflows (`.github/`), `package.json`, `pnpm-lock.yaml` and `playwright.config.ts`, compared against `main`.
+- Test thresholds and retry configuration.
+- No skip, `fixme`, retry or screenshot threshold was added since the stabilization checkpoint began (`git diff 0c1a1cd..HEAD`).
