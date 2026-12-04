@@ -1,0 +1,21 @@
+# Initial visual baselines, rendered in the pinned Playwright container
+# Workflow 'Visual baselines (manual)', job 144891616023, commit 79c8d45952630be7211a0d92e1351f7bb31be4b0 (temporary push trigger + log output; removed in the following commit)
+# Container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+Digest: sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+  14 passed (43.4s)
+# PNGs were printed base64-encoded with their sha256 in the container, decoded locally, and each sha256 re-verified:
+69970327d1f70f4982cc1c72931838db6020f372ad85c7bad175929fda76f761  visual.spec.ts/foundation-desktop-chromium-linux.png
+4b78cedc1e914c7dec63ca82bf13665c8465a4637559f90c193d8656499c8237  visual.spec.ts/foundation-desktop-firefox-linux.png
+da8a6915313ed357538a5d81d3238eac4edfce77a450a329be4f84f4ad37c3a1  visual.spec.ts/foundation-desktop-webkit-linux.png
+029cc2405b8ed2e9ae4b79b1a37fe6748cf6ab48088dffa823a1701eafdcfecb  visual.spec.ts/foundation-mobile-chromium-linux.png
+1cbe0ee971f1864458b1dcd73aa6cf7884c75ec89224d2d82060ae4ab88c800b  visual.spec.ts/foundation-mobile-webkit-linux.png
+2244f13bb2b1969a734c9fdc374707c1a42088d872b707b361580225a199a403  visual.spec.ts/foundation-narrow-firefox-linux.png
+27c7b60a0765ccc418c8527c5ebdb4407a041e38e32464355bfd72dcde7b2938  visual.spec.ts/foundation-tablet-webkit-linux.png
+1370fc3d699d024d1103298d380c11faeed0c9b9d52526c9f99f2ceb4f72c59b  visual.spec.ts/not-found-desktop-chromium-linux.png
+f9c5aae5ba60c540b31f54f918ba7be52a97d29db5e174e5f3b458be4728a7b5  visual.spec.ts/not-found-desktop-firefox-linux.png
+aab2f9c215fb3ab5622b4288d4a97a4bcc707717ec74a7e9d22072aebda0b2ba  visual.spec.ts/not-found-desktop-webkit-linux.png
+e13c8f7953f45bc2fb75d791549f66e35b8abcace2f1a7c8e32cb39d21fde721  visual.spec.ts/not-found-mobile-chromium-linux.png
+1fd54c235e27a3a2d8f0b68e8c48b8940487ea10b2881f32fd07b44a35f0daae  visual.spec.ts/not-found-mobile-webkit-linux.png
+5bb79130f264b29d81eec54dc07e8580886e30f65300be5113aa92c732d7c257  visual.spec.ts/not-found-narrow-firefox-linux.png
+bf10f06029dc062e8911819ca42b72e4c7ee70d092895148d6c9973d0a5dd3ee  visual.spec.ts/not-found-tablet-webkit-linux.png
+# Reviewed visually before committing: foundation page styled in all 7 projects, no clipping/overflow; 404 page = Next.js default.
