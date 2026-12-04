@@ -1,0 +1,11 @@
+# Production build served with next start (NEXT_PUBLIC_APP_ENV=production)
+/ -> HTTP 200
+/career -> HTTP 404
+/career/grow -> HTTP 404
+/employer -> HTTP 404
+/employer/jobs -> HTTP 404
+/admin -> HTTP 404
+/admin/security -> HTTP 404
+/design-system -> HTTP 404
+/design-system/components -> HTTP 404
+/nope -> HTTP 404

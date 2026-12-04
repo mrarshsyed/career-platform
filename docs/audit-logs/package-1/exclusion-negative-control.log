@@ -1,0 +1,130 @@
+# Negative control: verify against a DEVELOPMENT build (must fail)
+Development-only routes found in a production build:
+  - app-path-routes-manifest.json references /design-system
+  - app-path-routes-manifest.json references /career
+  - app-path-routes-manifest.json references /employer
+  - app-path-routes-manifest.json references /admin
+  - routes-manifest.json references /design-system
+  - routes-manifest.json references /career
+  - routes-manifest.json references /employer
+  - routes-manifest.json references /admin
+  - prerender-manifest.json references /design-system
+  - prerender-manifest.json references /career
+  - prerender-manifest.json references /employer
+  - prerender-manifest.json references /admin
+  - .next/server/app/design-system exists
+  - .next/server/app/career exists
+  - .next/server/app/employer exists
+  - .next/server/app/admin exists
+  - shell preview marker found in server/app/admin/account.html
+  - shell preview marker found in server/app/admin/account.rsc
+  - shell preview marker found in server/app/admin/account.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/ai.html
+  - shell preview marker found in server/app/admin/ai.rsc
+  - shell preview marker found in server/app/admin/ai.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/analytics.html
+  - shell preview marker found in server/app/admin/analytics.rsc
+  - shell preview marker found in server/app/admin/analytics.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/assessments.html
+  - shell preview marker found in server/app/admin/assessments.rsc
+  - shell preview marker found in server/app/admin/assessments.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/candidates.html
+  - shell preview marker found in server/app/admin/candidates.rsc
+  - shell preview marker found in server/app/admin/candidates.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/communications.html
+  - shell preview marker found in server/app/admin/communications.rsc
+  - shell preview marker found in server/app/admin/communications.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/jobs.html
+  - shell preview marker found in server/app/admin/jobs.rsc
+  - shell preview marker found in server/app/admin/jobs.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/master-data.html
+  - shell preview marker found in server/app/admin/master-data.rsc
+  - shell preview marker found in server/app/admin/master-data.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/notifications.html
+  - shell preview marker found in server/app/admin/notifications.rsc
+  - shell preview marker found in server/app/admin/notifications.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/organizations.html
+  - shell preview marker found in server/app/admin/organizations.rsc
+  - shell preview marker found in server/app/admin/organizations.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/roles.html
+  - shell preview marker found in server/app/admin/roles.rsc
+  - shell preview marker found in server/app/admin/roles.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/security.html
+  - shell preview marker found in server/app/admin/security.rsc
+  - shell preview marker found in server/app/admin/security.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/settings.html
+  - shell preview marker found in server/app/admin/settings.rsc
+  - shell preview marker found in server/app/admin/settings.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin/users.html
+  - shell preview marker found in server/app/admin/users.rsc
+  - shell preview marker found in server/app/admin/users.segments/admin.segment.rsc
+  - shell preview marker found in server/app/admin.html
+  - shell preview marker found in server/app/admin.rsc
+  - shell preview marker found in server/app/admin.segments/admin.segment.rsc
+  - shell preview marker found in server/app/career/agent.html
+  - shell preview marker found in server/app/career/agent.rsc
+  - shell preview marker found in server/app/career/agent.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/applications.html
+  - shell preview marker found in server/app/career/applications.rsc
+  - shell preview marker found in server/app/career/applications.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/grow.html
+  - shell preview marker found in server/app/career/grow.rsc
+  - shell preview marker found in server/app/career/grow.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/inbox.html
+  - shell preview marker found in server/app/career/inbox.rsc
+  - shell preview marker found in server/app/career/inbox.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/notifications.html
+  - shell preview marker found in server/app/career/notifications.rsc
+  - shell preview marker found in server/app/career/notifications.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/opportunities.html
+  - shell preview marker found in server/app/career/opportunities.rsc
+  - shell preview marker found in server/app/career/opportunities.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/profile.html
+  - shell preview marker found in server/app/career/profile.rsc
+  - shell preview marker found in server/app/career/profile.segments/career.segment.rsc
+  - shell preview marker found in server/app/career/search.html
+  - shell preview marker found in server/app/career/search.rsc
+  - shell preview marker found in server/app/career/search.segments/career.segment.rsc
+  - shell preview marker found in server/app/career.html
+  - shell preview marker found in server/app/career.rsc
+  - shell preview marker found in server/app/career.segments/career.segment.rsc
+  - studio marker found in server/app/design-system/components.html
+  - studio marker found in server/app/design-system.html
+  - shell preview marker found in server/app/employer/account.html
+  - shell preview marker found in server/app/employer/account.rsc
+  - shell preview marker found in server/app/employer/account.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/candidates.html
+  - shell preview marker found in server/app/employer/candidates.rsc
+  - shell preview marker found in server/app/employer/candidates.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/intelligence.html
+  - shell preview marker found in server/app/employer/intelligence.rsc
+  - shell preview marker found in server/app/employer/intelligence.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/interviews.html
+  - shell preview marker found in server/app/employer/interviews.rsc
+  - shell preview marker found in server/app/employer/interviews.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/jobs.html
+  - shell preview marker found in server/app/employer/jobs.rsc
+  - shell preview marker found in server/app/employer/jobs.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/notifications.html
+  - shell preview marker found in server/app/employer/notifications.rsc
+  - shell preview marker found in server/app/employer/notifications.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/offers.html
+  - shell preview marker found in server/app/employer/offers.rsc
+  - shell preview marker found in server/app/employer/offers.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/pipeline.html
+  - shell preview marker found in server/app/employer/pipeline.rsc
+  - shell preview marker found in server/app/employer/pipeline.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/reports.html
+  - shell preview marker found in server/app/employer/reports.rsc
+  - shell preview marker found in server/app/employer/reports.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/settings.html
+  - shell preview marker found in server/app/employer/settings.rsc
+  - shell preview marker found in server/app/employer/settings.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer/talent.html
+  - shell preview marker found in server/app/employer/talent.rsc
+  - shell preview marker found in server/app/employer/talent.segments/employer.segment.rsc
+  - shell preview marker found in server/app/employer.html
+  - shell preview marker found in server/app/employer.rsc
+  - shell preview marker found in server/app/employer.segments/employer.segment.rsc
+  - studio marker found in server/chunks/ssr/[root-of-the-server]__0urepf2603ndk._.js.map
+  - studio marker found in server/chunks/ssr/[root-of-the-server]__14g6edg41lvm8._.js.map

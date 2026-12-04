@@ -155,7 +155,33 @@ All foreground and accent colors meet AA on their surfaces in both themes (unit 
 - **Previews:** brand (logo variants, configuration), token layers, primitive palettes, semantic roles in the current theme, computed AA contrast table for both themes, typography (English and Arabic specimens, full type scale), density, motion (play each context), direction, AI visual language, radius and elevation.
 - **Controls:** Theme (whole page, persisted), Experience, Density, Language and direction, Motion (preview region only).
 - **Run it:** `cd frontend && pnpm dev`, open http://localhost:3000/design-system. Or `pnpm build && pnpm start` with `NEXT_PUBLIC_APP_ENV=development`.
-- Milestone 1.4 adds components to the studio.
+- Package 1 added the shared component gallery at `/design-system/components` (same exclusion).
+
+## Shared components and application shells (Package 1)
+
+Status: implemented on branch `milestone/package-1-shared-foundation`, awaiting review. Evidence: `audit-logs/package-1/`.
+
+**Components** (`frontend/src/components/`): see its README for the list. Principles:
+
+- Native elements first: `<dialog>` with `showModal()` (focus containment, Escape, inert background) for dialogs, drawers and confirmations; native `<select>`, checkbox and radio inputs; `role="switch"` button. No Radix/shadcn package is installed and none was added (no dependency approval); APIs follow shadcn naming so a later port stays mechanical.
+- Tokens only: control height, padding and font size from `--control-*` (density-aware), cards from `--card-*`, badges from `--badge-radius`, overlays from `--overlay-backdrop`, motion from `--motion-<context>-*`. The brand-tinted active navigation state uses brand palette steps (`primary-50/700`, dark `primary-950/200`) in one constant (`activeNavClass`).
+- Accessibility: icon-only controls require a label; fields wire `aria-describedby`; tabs (roving tabindex, arrows mirrored in RTL), menu button (APG keyboard model), tooltip (hover and focus, Escape, WCAG 1.4.13), toasts (persistent polite live region, errors never auto-dismiss, pause on hover/focus); every state pairs an icon with text.
+- Reduced motion: transitions use motion tokens (0 ms when reduced); the spinner and skeleton also stop with `motion-reduce:animate-none`.
+
+**Shells** (`components/layout/`, routes in `src/app/`):
+
+| Area | Route (this codebase) | Planned host (D-001) | Density | Navigation |
+|---|---|---|---|---|
+| Public | `/` (`(public)` route group) | apex | comfortable | header with in-page anchors, mobile disclosure menu, footer |
+| Candidate | `/career` | apex `/career` | comfortable | top navigation from `lg`; bottom navigation below `lg`; search, inbox, notifications and account entry points |
+| Employer | `/employer` (internal prefix) | employer subdomain | standard | grouped sidebar from `lg`; modal drawer below |
+| Super Admin | `/admin` (internal prefix) | admin subdomain | compact | grouped sidebar from `lg`; modal drawer below |
+
+All navigation is defined once in `src/config/navigation.ts` (typed; hrefs built from each area's `basePath`; every module marked `unavailable` with its planned package). Destinations render `UnavailableState`; unknown sections return HTTP 404 with the shell's not-found page; unknown deeper paths use the root 404.
+
+**Development-only previews:** shell route files use the `.preview.tsx` page extension, registered only when `NEXT_PUBLIC_APP_ENV` is `development` (as `.studio.tsx`, D-018). Layouts re-check at render time. `pnpm verify:studio-excluded` now also checks `/career`, `/employer`, `/admin` and the preview marker. This is not access control (D-006); Package 2 provides server-side authorization.
+
+**Intentional visual deviations (need owner review):** candidate bottom navigation below `lg` instead of the reference's drop-down menu at `md`; no motion-library entrance animations; landing copy adapted to describe planned capabilities, without the reference's acquisition cards, statistics, pricing claim or sign-in/sign-up links; workspace top bar without the reference's global search, workspace switcher and AI assistant button (they would be non-functional); generic avatar instead of fictitious users. See `IMPROVEMENT_REGISTER.md` IMP-028–IMP-036.
 
 ## Reference audit and reconciliation
 
@@ -183,6 +209,5 @@ The foundation placeholder and the 404 page now render with Inter, the semantic 
 
 - The dark theme, Arabic typography and AI state colors are engineering proposals derived from the reference palettes; a design review is recommended (IMP-024).
 - High-contrast and enterprise themes are prepared structurally but not implemented.
-- Component tokens are defined but no shared components consume them yet (1.4).
-- `data-experience` is not set by any layout yet (1.5); the studio sets it on its preview region.
+- Package 1: shared components consume the component tokens; the shells set `data-experience` (candidate, employer, admin).
 - Firefox and WebKit run only in CI (as in 1.2).
