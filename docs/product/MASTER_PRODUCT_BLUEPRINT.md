@@ -22,3 +22,16 @@ P2: advanced voice/video simulation, validated adaptive assessments, career simu
 Free application access; candidate and employer freemium, later premium/enterprise/credits/assessments/marketplace. No paid ranking boosts or consent bypass. Exact pricing and provider costs pending.
 ## Open decisions
 Brand/domain, server allocation, Kimi privacy and credentials, S3/SES configuration, real jobs source, legal policies, scoring weights, permission matrix, exact DB/API schemas, dependencies and final launch acceptance. No real personal data before applicable controls and provider review.
+
+## Engineering baseline (Package 0.3)
+- [Database architecture](../architecture/DATABASE_ARCHITECTURE.md)
+- [API conventions](../architecture/API_CONTRACTS.md)
+- [AI Gateway](../architecture/AI_GATEWAY.md)
+- [Infrastructure](../architecture/INFRASTRUCTURE.md)
+- [Permission matrix](../security/PERMISSION_MATRIX.md)
+- [Threat model](../security/THREAT_MODEL.md)
+- [Acceptance criteria](../delivery/ACCEPTANCE_CRITERIA.md)
+- [Candidate lifecycle](../modules/CANDIDATE_LIFECYCLE.md)
+- [Employer recruitment](../modules/EMPLOYER_RECRUITMENT.md)
+- [Platform operations](../modules/PLATFORM_OPERATIONS.md)
+These are proposed engineering baselines, not authorization to implement. Exact contracts and scope require package approval.
