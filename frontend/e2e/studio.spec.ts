@@ -45,7 +45,11 @@ test.describe("Design System Studio (D-018)", () => {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
     await expect(page.getByText("Internal · development builds only")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    // Explicit readiness instead of "networkidle" (IMP-045: WebKit under CI load could
+    // miss the idle window). Errors are still collected through the full page load and
+    // web-font loading, which are the page's last requests.
+    await page.waitForLoadState("load");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(errors).toEqual([]);
   });
 
