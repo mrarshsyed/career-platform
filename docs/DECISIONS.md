@@ -1,0 +1,6 @@
+# Decision register
+Confirmed: greenfield production project; original Figma source preserved; Next.js + TypeScript frontend; candidate and employer/admin experiences separated; lifelong career intelligence vision; Claude implements approved tasks, ChatGPT specifies/reviews, owner approves; no automatic milestone progression or production deployment.
+Established direction, not implementation approval: candidate freemium/employer paid; Digital Twin, Career Agent, skill verification, explainable matching, optional auto-apply, interview practice, lifelong growth, future Recruix integration.
+Pending owner decisions: product name/domain, backend stack, database and tenancy implementation, authentication provider, AI vendors, hosting, pricing, route prefixes and root landing, consolidation of overlapping Grow screens, App Router/component foundation and dependency strategy as proposed in migration assessment, mock-session implementation and visual comparison tolerance.
+Proposed by ChatGPT: incremental component-first migration, Tailwind v4 and accessible Radix/shadcn primitives, strict type checks, isolated fixtures, responsive fixes and automated tests. Do not treat these as approved until recorded.
+Every new decision must record status, owner approval, rationale, scope and date. Conflicts or ambiguity block affected implementation.
