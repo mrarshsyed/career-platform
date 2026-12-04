@@ -1,0 +1,6 @@
+# Runtime dependencies, pinned exactly (docs/package-2a/DEPENDENCIES.md).
+Django==5.2.20
+djangorestframework==3.18.3
+psycopg[binary]==3.3.9
+django-otp==1.7.5
+qrcode==8.2

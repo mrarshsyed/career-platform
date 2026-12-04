@@ -1,0 +1,17 @@
+"""All routes live under /api/v1. The Django admin site is deliberately not mounted."""
+
+from django.urls import include, path
+
+from apps.core.views import HealthView
+
+handler404 = "apps.core.errors.json_404"
+handler500 = "apps.core.errors.json_500"
+
+api_v1 = [
+    path("health", HealthView.as_view()),
+    path("", include("apps.identity.urls")),
+    path("", include("apps.tenancy.urls")),
+    path("", include("apps.administration.urls")),
+]
+
+urlpatterns = [path("api/v1/", include(api_v1))]

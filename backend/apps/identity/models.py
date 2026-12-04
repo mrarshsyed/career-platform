@@ -1,0 +1,85 @@
+"""Accounts and the session registry (docs/package-2a/IDENTITY_AND_SESSIONS.md)."""
+
+from __future__ import annotations
+
+import uuid
+
+from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.db import models
+from django.db.models.functions import Lower
+from django.utils import timezone
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+class UserManager(BaseUserManager):
+    use_in_migrations = True
+
+    def create_user(self, email: str, password: str | None = None, **extra) -> User:
+        if not email:
+            raise ValueError("Email is required.")
+        user = self.model(email=normalize_email(email), **extra)
+        if password is None:
+            user.set_unusable_password()
+        else:
+            user.set_password(password)
+        user.full_clean(exclude=["password"])
+        user.save(using=self._db)
+        return user
+
+    def get_by_natural_key(self, username):
+        return self.get(email=normalize_email(username))
+
+
+class User(AbstractBaseUser):
+    """Global identity. Email is the username. No Django staff or superuser access exists."""
+
+    class PlatformRole(models.TextChoices):
+        NONE = "", "None"
+        PLATFORM_ADMIN = "platform_admin", "Platform administrator"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField(max_length=254, unique=True)
+    full_name = models.CharField(max_length=150)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    is_candidate = models.BooleanField(default=False)
+    platform_role = models.CharField(
+        max_length=32, choices=PlatformRole.choices, default="", blank=True
+    )
+    is_active = models.BooleanField(default=True)
+    date_joined = models.DateTimeField(default=timezone.now)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = "email"
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS = ["full_name"]
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("email"), name="identity_user_email_ci_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return str(self.id)
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
+
+    @property
+    def is_platform_admin(self) -> bool:
+        return self.platform_role == self.PlatformRole.PLATFORM_ADMIN
+
+
+class UserSession(models.Model):
+    """Maps Django session keys to users so a user's sessions can be revoked."""
+
+    session_key = models.CharField(max_length=40, unique=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sessions")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"session for {self.user_id}"

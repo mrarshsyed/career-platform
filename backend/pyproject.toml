@@ -1,0 +1,20 @@
+[project]
+name = "career-platform-backend"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "RUF"]
+ignore = [
+  "RUF012", # Django class attributes (Meta, serializers) are not mutable defaults in practice
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*.py" = ["S105", "S106", "S101"]
+"**/testing.py" = ["S105", "S101"]  # test-only helpers
+"config/settings.py" = ["S105"]
