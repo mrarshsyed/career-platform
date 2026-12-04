@@ -1,0 +1,69 @@
+### 1. Production-environment build (studio must be absent)
+$ NEXT_PUBLIC_APP_ENV=production pnpm build
+> career-platform-frontend@0.1.0 build /home/user/career-platform/frontend
+> next build
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 61ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+  Creating an optimized production build ...
+✓ Compiled successfully in 1094ms
+  Running TypeScript ...
+  Finished TypeScript in 2.4s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/4) ...
+  Generating static pages using 3 workers (1/4) 
+  Generating static pages using 3 workers (2/4) 
+  Generating static pages using 3 workers (3/4) 
+✓ Generating static pages using 3 workers (4/4) in 134ms
+  Finalizing page optimization ...
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /brand/icon.svg
+○  (Static)  prerendered as static content
+exit=0
+
+$ NEXT_PUBLIC_APP_ENV=production pnpm verify:studio-excluded
+
+> career-platform-frontend@0.1.0 verify:studio-excluded /home/user/career-platform/frontend
+> node scripts/verify-studio-exclusion.mjs
+
+OK: no Design System Studio in the production build (164 output files scanned, route /design-system absent).
+exit=0
+
+### 2. Staging-environment build (studio must be absent)
+$ NEXT_PUBLIC_APP_ENV=staging pnpm build
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /brand/icon.svg
+○  (Static)  prerendered as static content
+$ NEXT_PUBLIC_APP_ENV=staging pnpm verify:studio-excluded
+
+> career-platform-frontend@0.1.0 verify:studio-excluded /home/user/career-platform/frontend
+> node scripts/verify-studio-exclusion.mjs
+
+OK: no Design System Studio in the staging build (164 output files scanned, route /design-system absent).
+exit=0
+
+### 3. Positive control: development build (the check must detect the studio)
+$ NEXT_PUBLIC_APP_ENV=development pnpm build
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /brand/icon.svg
+└ ○ /design-system
+○  (Static)  prerendered as static content
+$ NEXT_PUBLIC_APP_ENV=production node scripts/verify-studio-exclusion.mjs   # run against the development build
+Design System Studio found in a production build:
+  - app-path-routes-manifest.json references /design-system
+  - routes-manifest.json references /design-system
+  - prerender-manifest.json references /design-system
+  - .next/server/app/design-system exists
+  - studio marker found in server/app/design-system.html
+  - studio marker found in server/chunks/ssr/_19_cbryij_58d._.js.map
+  - studio marker found in server/chunks/ssr/src_design-system_studio_studio_tsx_0j3k1zj-e1ehf._.js
+  - studio marker found in server/chunks/ssr/src_design-system_studio_studio_tsx_0j3k1zj-e1ehf._.js.map
+  - studio marker found in static/chunks/01nykojw_ktae.js
+exit=1 (expected 1)
