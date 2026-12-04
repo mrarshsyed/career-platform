@@ -5,11 +5,6 @@ name: Visual baselines (manual)
 
 on:
   workflow_dispatch:
-  # TEMPORARY (removed in the next commit): render the initial baselines once on
-  # this branch. Artifact downloads are blocked in the implementation environment,
-  # so the PNGs are also printed to the job log for retrieval and review.
-  push:
-    branches: [milestone/1.2-testing-ci]
 
 permissions:
   contents: read
@@ -53,11 +48,3 @@ jobs:
           path: frontend/e2e/__screenshots__/
           retention-days: 7
           if-no-files-found: error
-      - name: TEMPORARY print baselines to the log (removed in the next commit)
-        run: |
-          cd e2e/__screenshots__
-          for f in $(find . -name '*.png' | sort); do
-            echo "BEGIN_PNG $f $(sha256sum "$f" | cut -d' ' -f1)"
-            base64 -w 0 "$f"; echo
-            echo "END_PNG $f"
-          done
