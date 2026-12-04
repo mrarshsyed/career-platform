@@ -128,7 +128,30 @@ The updated set has 49 captures, indexed with direct links in `../../screenshots
 - The job ran 13.2 min against 8.3 min in run `47331503481`. Each failing studio visual comparison retries for up to its 45 s capture timeout, which loads the job.
 - Recorded under monitoring (IMP-045) and re-checked on the final head. No retry, skip or timeout change was made.
 
-**Final head:** see the PR #7 completion report.
+**Run with the approved baselines: CI `47343428993` on `d4e81e7`.** Overall result: **success**.
+
+| Job | Result |
+|---|---|
+| Repository guards | success |
+| Quality (format, lint, types, unit tests, build, exclusion) | success |
+| Dependency audit | success |
+| Browser tests (chromium) | success: 214 passed, 6 skipped |
+| Browser tests (firefox) | success: 219 passed, 1 skipped |
+| Browser tests (webkit) | success: 319 passed, 11 skipped |
+| CI result (aggregate) | success |
+
+- All 21 visual comparisons passed: `not-found`, `studio-light` and `studio-dark` in all 7 projects.
+- Playwright retries are 0, so every pass is a first-attempt pass, and no test was reported flaky.
+- The skips are the existing device-conditional skips.
+
+**IMP-045 did not recur.**
+- `[mobile-webkit] studio.spec.ts` "renders every foundation section…" passed in 3.4 s. It previously timed out at 30 s.
+- Desktop and tablet WebKit passed in 3.1 s and 3.2 s.
+- The WebKit job took 8.1 min, back to the 8.3 min of run `47331503481`.
+- This supports the earlier diagnosis: the timeout came from job load caused by the 9 failing visual comparisons, each retrying a full-page capture for up to 45 s.
+- The test is unchanged and stays under monitoring.
+
+**Documentation-only follow-up commit:** this section was written after run `47343428993`. The CI run on the resulting head is reported in the PR #7 description and the completion report.
 
 ## 6. Visual baselines (owner-approved exception)
 
@@ -153,7 +176,7 @@ The updated set has 49 captures, indexed with direct links in `../../screenshots
 | SHA-256 of the downloaded zip | `680d2a6c6ae694947a4a47cb507f1b4a1f11d9ee43b2003c4832df2a4f4d610c`. Equals GitHub's recorded artifact digest and the digest independently supplied by the owner. |
 | Contents | Exactly 21 PNG files, all valid PNG data. The file names are identical to the committed `not-found-*` (7) and `studio-light/dark-*` (14) set; no other baseline names. |
 | Inspection | 404 baselines show the branded page (header, approved wording, home action, footer). Studio baselines show the semantic roles and contrast pairs, including the new roles. Heights changed accordingly: desktop 404 720 → 780 px, desktop studio 9,045 → 9,421 px. |
-| Committed files | The 21 PNGs, byte-identical to the artifact (per-file SHA-256 compared). No other file changed in that commit. |
+| Committed files | The 21 PNGs, byte-identical to the artifact (per-file SHA-256 compared), in commit `d4e81e7`. The same commit updated only this report and the improvement register; no other baseline, source, test or configuration file changed. |
 
 **Confirmed unchanged:**
 - CI workflows (`.github/`), `package.json`, `pnpm-lock.yaml` and `playwright.config.ts`, compared against `main`.

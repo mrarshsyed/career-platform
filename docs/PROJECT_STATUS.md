@@ -29,7 +29,7 @@
 | Authentication, data, AI, business modules | **Missing** by design (Packages 2–6) |
 | Visual baselines for new pages | **Missing** until visual approval (IMP-030); foundation baselines removed with the placeholder |
 
-Finalization checkpoint (2026-12-04): branded root 404 and global error fallback (IMP-042), toast region "Status messages" (IMP-039), semantic tokens replacing literal palette classes with unchanged appearance (IMP-040), deployment verification requirements rewritten (IMP-038), 49 review screenshots, and owner-approved re-rendering of the `not-found` and `studio` baselines. Evidence: `audit-logs/package-1/FINALIZATION.md`. Previously verified CI: run `47331503481` (stabilization head `fe1b65f`), success.
+Finalization checkpoint (2026-12-04): branded root 404 and global error fallback (IMP-042), toast region "Status messages" (IMP-039), semantic tokens replacing literal palette classes with unchanged appearance (IMP-040), deployment verification requirements rewritten (IMP-038), 49 review screenshots, and owner-approved re-rendering of the `not-found` and `studio` baselines. Evidence: `audit-logs/package-1/FINALIZATION.md`. CI with the approved baselines: run `47343428993` on `d4e81e7`, success (Chromium 214 passed, Firefox 219 passed, WebKit 319 passed). Previously verified: run `47331503481` (stabilization head `fe1b65f`), success.
 
 Stabilization checkpoint (2026-12-04): CI cross-engine failure fixed (test defect), self-review accessibility fixes, deferred-functionality map, Radix recommendations, branded 404 recommendation and preview-enable verification in `audit-logs/package-1/STABILIZATION.md` (IMP-038–IMP-043). No new dependencies, CI changes or baselines.
 
