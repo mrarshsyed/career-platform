@@ -39,6 +39,7 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | 4. Sign-out redirects only after confirmed logout; failure shows an error and allows retry | `src/components/layout/account-menu.test.tsx` (`frontend-quality.log`); `e2e-fullstack/candidate.spec.ts` (logout request aborted, error shown, still signed in, retry succeeds) |
 | Re-review: fresh MFA at sign-in | `apps/identity/tests/test_sessions.py::FreshSignInTests`. All 3 failed before the fix: same session key kept, `otp_device_id` and the active organization still present |
 | Re-review: rotation cannot revive a revoked session | `apps/identity/tests/test_mfa_concurrency.py::RotationAfterRevocationTests`. Both failed before the fix: the MFA request returned `200` with `mfa.verified=true` after its session was revoked, and revocation did not wait for rotation. After the fix, 10 consecutive runs of the concurrency and fresh-sign-in classes passed locally |
+| Re-review: sign-out ends the same logical session even if MFA rotates its key | `apps/identity/tests/test_mfa_concurrency.py::SignOutDuringRotationTests`, through `POST /auth/logout`: (a) logout commits before rotation: MFA gets `401`, no replacement, code not consumed; (b) logout arrives mid-rotation: it waits for the account lock, then ends the replacement; (c) rotation committed, logout still carries the original key: the replacement is ended. Each checks that the original key and every replacement get `401` on `/me` and that an unrelated session of the account stays signed in. With the previous logout (the request's own key only), (b) and (c) failed: the replacement stayed registered and signed in. (a) passed, because the 46d852d pre-rotation check already covers it. After the fix, 10 consecutive runs of the concurrency and session test modules passed locally |
 | Registration switch (D-062) | `apps/identity/tests/test_activation.py::RegistrationClosedTests`, `apps/core/tests/test_env.py::RegistrationSwitchTests`, `src/lib/auth/registration.test.ts`, `e2e/protected-routes.spec.ts` (404 without a backend), `e2e-fullstack/staging-build.spec.ts` (`/register` follows the switch at request time); `frontend-builds.log` shows `/register` as dynamic (`ƒ`) |
 
 ## Logs
@@ -48,7 +49,7 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | `backend-ruff.log` | `ruff check . && ruff format --check .` |
 | `backend-checks.log` | `check --deploy --fail-level WARNING` (staging-like synthetic settings) and the refused incomplete production start |
 | `backend-migrations.log` | `makemigrations --check --dry-run`, `showmigrations` |
-| `backend-tests.log` | `manage.py test --verbosity 2` on PostgreSQL 16 (133 tests) |
+| `backend-tests.log` | `manage.py test --verbosity 2` on PostgreSQL 16 (136 tests) |
 | `frontend-quality.log` | format, lint, type check, unit tests |
 | `frontend-builds.log` | staging and production builds with `verify:studio-excluded` |
 | `frontend-e2e-chromium-local.log` | Chromium desktop and mobile browser tests without the visual project (local Chromium; visual baselines are authoritative only in the CI container) |
@@ -64,6 +65,7 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | `audit` | `0001_initial` | `AuditEvent` |
 | `audit` | `0002_append_only_trigger` | PostgreSQL trigger rejecting `UPDATE`, `DELETE` and `TRUNCATE` |
 | `identity` | `0002_one_confirmed_mfa_device_per_user` | Partial unique indexes: at most one confirmed TOTP device and one confirmed recovery-code device per user (on django-otp's tables; reversible) |
+| `identity` | `0003_usersession_lineage` | `UserSession.lineage` (logical session kept across MFA rotation; existing rows each get their own) and `UserSession.replaced_at` (reversible) |
 
 ## Visual baselines
 

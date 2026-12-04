@@ -10,5 +10,6 @@ audit
 identity
  [X] 0001_initial
  [X] 0002_one_confirmed_mfa_device_per_user
+ [X] 0003_usersession_lineage
 tenancy
  [X] 0001_initial

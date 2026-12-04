@@ -268,3 +268,157 @@ class RotationAfterRevocationTests(ConcurrencyTestCase):
         self.assertIn(result["response"].status_code, (200, 400))
         self.assertEqual(result["revoked"], 1)  # the rotated session, registered in time
         self.assert_no_live_session()
+
+
+class SignOutDuringRotationTests(ConcurrencyTestCase):
+    """Review finding: sign-out must end the same logical session even if a concurrent
+    MFA request rotates its key. Both requests carry the same original session cookie
+    (two tabs of one browser); sign-out goes through the real logout endpoint."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.identity.models import UserSession
+
+        self.user = make_user("emp@example.test")
+        add_member(self.user, make_org("acme"), "owner")
+        self.device = enroll_totp(self.user)
+        self.other = signed_in(self.user)  # an unrelated session on another device
+        self.mfa_tab = signed_in(self.user)
+        self.logout_tab = self.twin(self.mfa_tab)
+        # The sign-out request is already in flight, so its CSRF token is fetched now.
+        # Fetching it later with the replaced key would clear the session cookie.
+        self.logout_csrf = self.logout_tab.csrf()
+        self.original_key = self.mfa_tab.session_key
+        self.lineage = UserSession.objects.get(session_key=self.original_key).lineage
+        self.result = {}
+
+    @staticmethod
+    def twin(client):
+        from apps.core.testing import ApiClient
+
+        copy = ApiClient()
+        for name, morsel in client.http.cookies.items():
+            copy.http.cookies[name] = morsel.value
+        return copy
+
+    def with_key(self, key):
+        from apps.core.testing import ApiClient
+
+        client = ApiClient()
+        client.http.cookies["cp_session"] = key
+        return client
+
+    def mfa_request(self):
+        try:
+            self.result["mfa"] = self.mfa_tab.post(
+                "/auth/mfa/verify", {"code": totp_code(self.device)}
+            )
+        finally:
+            connections.close_all()
+
+    def logout_request(self):
+        try:
+            self.result["logout"] = self.logout_tab.post(
+                "/auth/logout", csrf=False, HTTP_X_CSRFTOKEN=self.logout_csrf
+            )
+        finally:
+            connections.close_all()
+
+    def assert_signed_out_everywhere_but_other(self, replacement_keys):
+        from django.contrib.sessions.models import Session
+
+        from apps.identity.models import UserSession
+
+        self.assertEqual(self.result["logout"].status_code, 204)
+        keys = {self.original_key, *replacement_keys}
+        self.assertFalse(UserSession.objects.filter(lineage=self.lineage).exists())
+        self.assertFalse(Session.objects.filter(session_key__in=keys).exists())
+        for key in keys:
+            with self.subTest(key=key):
+                self.assertEqual(self.with_key(key).get("/me").status_code, 401)
+        self.assertEqual(self.mfa_tab.get("/me").status_code, 401)
+        self.assertEqual(self.logout_tab.get("/me").status_code, 401)
+        # The account's other session is untouched.
+        self.assertEqual(self.other.get("/me").status_code, 200)
+        self.assertTrue(UserSession.objects.filter(session_key=self.other.session_key).exists())
+
+    def replacement_keys(self):
+        from apps.identity.models import UserSession
+
+        issued = set(
+            UserSession.objects.filter(user=self.user).values_list("session_key", flat=True)
+        )
+        return issued - {self.other.session_key, self.original_key}
+
+    def test_logout_first_prevents_the_replacement(self):
+        """Sign-out commits before the MFA request rotates: no replacement is issued."""
+        from unittest import mock
+
+        from apps.identity import views
+
+        arrived, proceed = threading.Event(), threading.Event()
+        real_lock = views._lock_user
+
+        def paused_lock(user):
+            arrived.set()
+            proceed.wait(10)
+            return real_lock(user)
+
+        with mock.patch.object(views, "_lock_user", paused_lock):
+            mfa = threading.Thread(target=self.mfa_request)
+            mfa.start()
+            self.assertTrue(arrived.wait(10))
+            self.logout_request()
+            proceed.set()
+            mfa.join(30)
+
+        self.assertEqual(self.result["mfa"].status_code, 401, self.result["mfa"].content)
+        self.assert_signed_out_everywhere_but_other(set())
+        self.device.refresh_from_db()
+        self.assertEqual(self.device.last_t, -1)  # the code was not consumed
+
+    def test_logout_during_rotation_waits_and_ends_the_replacement(self):
+        """Sign-out arrives while the MFA request holds the account lock mid-rotation: it
+        waits, then ends the replacement as well."""
+        from unittest import mock
+
+        from apps.identity import sessions
+
+        rotated, proceed = threading.Event(), threading.Event()
+        real_rotate = sessions.rotate
+        new_keys = set()
+
+        def paused_rotate(request):
+            real_rotate(request)
+            new_keys.add(request.session.session_key)
+            rotated.set()
+            proceed.wait(10)
+
+        with mock.patch.object(sessions, "rotate", paused_rotate):
+            mfa = threading.Thread(target=self.mfa_request)
+            mfa.start()
+            self.assertTrue(rotated.wait(10))
+            logout = threading.Thread(target=self.logout_request)
+            logout.start()
+            logout.join(1)
+            self.assertTrue(logout.is_alive(), "sign-out must wait for the account lock")
+            proceed.set()
+            mfa.join(30)
+            logout.join(30)
+
+        self.assertEqual(len(new_keys), 1)
+        self.assertIn(self.result["mfa"].status_code, (200, 400))
+        self.assert_signed_out_everywhere_but_other(new_keys)
+
+    def test_logout_after_rotation_with_the_original_key_ends_the_replacement(self):
+        """MFA finished and returned the new cookie to one tab; the other tab still sends
+        the original key when it signs out."""
+        self.mfa_request()
+        self.assertEqual(self.result["mfa"].status_code, 200, self.result["mfa"].content)
+        new_keys = self.replacement_keys()
+        self.assertEqual(new_keys, {self.mfa_tab.session_key})
+        self.assertEqual(self.mfa_tab.get("/me").json()["mfa"]["verified"], True)
+
+        self.logout_request()
+
+        self.assert_signed_out_everywhere_but_other(new_keys)

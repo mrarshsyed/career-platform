@@ -9,7 +9,7 @@ import uuid
 import qrcode
 import qrcode.image.svg
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login
 from django.db import IntegrityError, transaction
 from django.middleware.csrf import get_token
 from django.utils import timezone
@@ -250,7 +250,9 @@ class LoginView(PublicView):
 
 class LogoutView(PublicView):
     def post(self, request):
-        logout(request._request)
+        # Ends the logical session, including a replacement issued by a concurrent
+        # MFA rotation (docs/package-2a/IDENTITY_AND_SESSIONS.md).
+        sessions.end(request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

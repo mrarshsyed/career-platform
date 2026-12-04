@@ -75,10 +75,17 @@ class User(AbstractBaseUser):
 
 
 class UserSession(models.Model):
-    """Maps Django session keys to users so a user's sessions can be revoked."""
+    """Maps Django session keys to users so a user's sessions can be revoked.
+
+    ``lineage`` identifies the logical session: it is assigned at sign-in and carried
+    over when MFA rotates the key. The rotated-away key stays recorded with
+    ``replaced_at`` set, so a request still carrying it (a sign-out racing the
+    rotation) can find and end the replacement."""
 
     session_key = models.CharField(max_length=40, unique=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sessions")
+    lineage = models.UUIDField(default=uuid.uuid4, db_index=True)
+    replaced_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self) -> str:

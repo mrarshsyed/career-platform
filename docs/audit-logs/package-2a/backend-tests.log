@@ -1,5 +1,5 @@
 $ DJANGO_ENV=test python manage.py test --verbosity 2   (PostgreSQL 16, local)
-Found 133 test(s).
+Found 136 test(s).
 Creating test database for alias 'default' ('test_cp_dev')...
 Operations to perform:
   Synchronize unmigrated apps: django_otp, rest_framework
@@ -34,6 +34,7 @@ Running migrations:
   Applying otp_static.0002_throttling... OK
   Applying otp_static.0003_add_timestamps... OK
   Applying identity.0002_one_confirmed_mfa_device_per_user... OK
+  Applying identity.0003_usersession_lineage... OK
   Applying sessions.0001_initial... OK
 System check identified no issues (0 silenced).
 test_anonymous (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_anonymous) ... ok
@@ -170,10 +171,16 @@ test_revocation_before_rotation_is_not_undone (apps.identity.tests.test_mfa_conc
 The session is revoked after the MFA request was authenticated but before it ... ok
 test_revocation_during_rotation_waits_and_then_ends_the_new_session (apps.identity.tests.test_mfa_concurrency.RotationAfterRevocationTests.test_revocation_during_rotation_waits_and_then_ends_the_new_session)
 A revocation that starts while the MFA request holds the account lock waits for ... ok
+test_logout_after_rotation_with_the_original_key_ends_the_replacement (apps.identity.tests.test_mfa_concurrency.SignOutDuringRotationTests.test_logout_after_rotation_with_the_original_key_ends_the_replacement)
+MFA finished and returned the new cookie to one tab; the other tab still sends ... ok
+test_logout_during_rotation_waits_and_ends_the_replacement (apps.identity.tests.test_mfa_concurrency.SignOutDuringRotationTests.test_logout_during_rotation_waits_and_ends_the_replacement)
+Sign-out arrives while the MFA request holds the account lock mid-rotation: it ... ok
+test_logout_first_prevents_the_replacement (apps.identity.tests.test_mfa_concurrency.SignOutDuringRotationTests.test_logout_first_prevents_the_replacement)
+Sign-out commits before the MFA request rotates: no replacement is issued. ... ok
 test_one_totp_code_is_accepted_exactly_once (apps.identity.tests.test_mfa_concurrency.TotpReplayRaceTests.test_one_totp_code_is_accepted_exactly_once) ... ok
 
 ----------------------------------------------------------------------
-Ran 133 tests in 9.847s
+Ran 136 tests in 11.533s
 
 OK
 Destroying test database for alias 'default' ('test_cp_dev')...

@@ -113,7 +113,7 @@
 | `POST /auth/verify-email` | Public | `{"uid","token","password"}` | `200 {"status":"verified"}`; the account's first password is set and the email verified; any sessions are revoked | `400 invalid_token` (expired, reused, tampered, unknown `uid`, or an account that activates by invitation instead); `400 invalid_request` (`password` missing or failing the policy, checked only after the token is valid; the link stays usable); `429` |
 | `POST /auth/verify-email/resend` | Public | `{"email"}` | `202 {"status":"verification_sent"}`, always the same | `400 invalid_request`; `429` |
 | `POST /auth/login` | Public | `{"email","password"}` | `200 {"user": Me}`; any existing session in the browser is ended and a **new** session is created, never MFA-verified | `400 invalid_credentials`; `403 email_not_verified`; `429` |
-| `POST /auth/logout` | Public (idempotent) | none | `204`; current session ended | `403 csrf_failed` |
+| `POST /auth/logout` | Public (idempotent) | none | `204`; the current logical session ended, including a replacement key issued by a concurrent MFA verification; other sessions of the account stay signed in | `403 csrf_failed` |
 | `POST /auth/password-reset/request` | Public | `{"email"}` | `202 {"status":"reset_requested"}`, always the same | `400 invalid_request` (malformed email only); `429` |
 | `POST /auth/password-reset/confirm` | Public | `{"uid","token","new_password"}`, with a reset or an invitation token | `200 {"status":"password_reset"}`; all of the user's sessions revoked; the caller is **not** signed in | `400 invalid_token` (also: a reset token for an unverified account); `400 invalid_request` (password policy); `429` |
 | `POST /auth/sessions/revoke-others` | Session | none | `200 {"revoked": <int>}` | `401` |
