@@ -1,0 +1,4 @@
+
+> career-platform-frontend@0.1.0 lint /home/user/career-platform/frontend
+> eslint --max-warnings=0 .
+

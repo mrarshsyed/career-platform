@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current package | **Package 1: Shared Application Foundation** |
-| Status | **Implemented. Awaiting independent review and owner approval.** Not merged, not deployed. |
+| Status | **Implemented, stabilized and finalized. Awaiting independent review and owner approval.** Not merged, not deployed. |
 | Branch / base | `milestone/package-1-shared-foundation` from `main` at `32a47e5` (Package 0, PR #6) |
 | Date | 2026-12-04 |
 | Next | Package 2 (secure backend foundation). **Not started; requires explicit approval.** |
@@ -12,7 +12,7 @@
 |---|---|
 | 0 Blueprint consolidation | ✅ Approved and merged (PR #6, `32a47e5`) |
 | 1.1–1.3 Foundation, testing/CI, design foundations | ✅ Approved and merged (PRs #3–#5), reused unchanged |
-| 1 Shared application foundation | **Implemented, in review** |
+| 1 Shared application foundation | **Implemented, stabilized, finalized; in review** |
 | 2–7 | Not started |
 
 ## Package 1 summary
@@ -29,6 +29,8 @@
 | Authentication, data, AI, business modules | **Missing** by design (Packages 2–6) |
 | Visual baselines for new pages | **Missing** until visual approval (IMP-030); foundation baselines removed with the placeholder |
 
+Finalization checkpoint (2026-12-04): branded root 404 and global error fallback (IMP-042), toast region "Status messages" (IMP-039), semantic tokens replacing literal palette classes with unchanged appearance (IMP-040), deployment verification requirements rewritten (IMP-038), 49 review screenshots, and owner-approved re-rendering of the `not-found` and `studio` baselines. Evidence: `audit-logs/package-1/FINALIZATION.md`. Previously verified CI: run `47331503481` (stabilization head `fe1b65f`), success.
+
 Stabilization checkpoint (2026-12-04): CI cross-engine failure fixed (test defect), self-review accessibility fixes, deferred-functionality map, Radix recommendations, branded 404 recommendation and preview-enable verification in `audit-logs/package-1/STABILIZATION.md` (IMP-038–IMP-043). No new dependencies, CI changes or baselines.
 
 Evidence: `audit-logs/package-1/README.md` (commands, results, deviations, security, CI recommendation). Screenshots: `screenshots/package-1/`. New register entries: IMP-028–IMP-037 (IMP-020 partly addressed).
@@ -39,7 +41,9 @@ Evidence: `audit-logs/package-1/README.md` (commands, results, deviations, secur
 2. Approve or adjust intentional visual deviations (IMP-028, IMP-029, IMP-034).
 3. Approve rendering visual baselines for the landing page and shells after review (IMP-030).
 4. Decide on Radix primitive approval before complex inputs (IMP-033) and on change-aware CI (IMP-035).
-5. Approve or reject the branded 404 recommendation (IMP-042) and the toast region label (IMP-039).
+5. ~~Branded 404 and toast label~~: approved and implemented in the finalization checkpoint (IMP-042, IMP-039).
+6. Review the new semantic roles (IMP-040) and the re-rendered `not-found` / `studio` baselines.
+7. Approve landing page and shell baselines after visual review (IMP-030).
 
 ---
 

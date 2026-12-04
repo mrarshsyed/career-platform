@@ -1,0 +1,17 @@
+Staging build served with next start (NEXT_PUBLIC_APP_ENV=staging), 2026-12-04T12:46:37Z
+/                                    200
+/this-route-does-not-exist           404
+/career                              404
+/career/grow                         404
+/employer                            404
+/admin                               404
+/design-system                       404
+/design-system/components            404
+/design-system/error-fallback        404
+
+Branded 404 body checks (/this-route-does-not-exist):
+  Page not found                                                 present
+  may have moved, been removed, or is temporarily unavailable    present
+  Back to home                                                   present
+  name="robots" content="noindex                                 present
+  This page could not be found                                   absent

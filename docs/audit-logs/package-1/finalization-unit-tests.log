@@ -1,0 +1,18 @@
+
+> career-platform-frontend@0.1.0 test /home/user/career-platform/frontend
+> vitest run
+
+
+ RUN  v5.1.2 /home/user/career-platform/frontend
+
+Not implemented: navigation to another Document
+
+ Test Files  17 passed (17)
+      Tests  253 passed (253)
+   Start at  12:52:07
+   Duration  6.21s (environment 56%, tests 21%, setup 18%, import 3%, transform 2%, worker 1%)
+
+Environment  jsdom was created 17 times · 9.00s total, 56% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

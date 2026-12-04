@@ -164,9 +164,28 @@ Status: implemented on branch `milestone/package-1-shared-foundation`, awaiting 
 **Components** (`frontend/src/components/`): see its README for the list. Principles:
 
 - Native elements first: `<dialog>` with `showModal()` (focus containment, Escape, inert background) for dialogs, drawers and confirmations; native `<select>`, checkbox and radio inputs; `role="switch"` button. No Radix/shadcn package is installed and none was added (no dependency approval); APIs follow shadcn naming so a later port stays mechanical.
-- Tokens only: control height, padding and font size from `--control-*` (density-aware), cards from `--card-*`, badges from `--badge-radius`, overlays from `--overlay-backdrop`, motion from `--motion-<context>-*`. The brand-tinted active navigation state uses brand palette steps (`primary-50/700`, dark `primary-950/200`) in one constant (`activeNavClass`).
-- Accessibility: icon-only controls require a label; fields wire `aria-describedby`; tabs (roving tabindex, arrows mirrored in RTL), menu button (APG keyboard model), tooltip (hover and focus, Escape, WCAG 1.4.13), toasts (persistent polite live region, errors never auto-dismiss, pause on hover/focus); every state pairs an icon with text.
+- Tokens only: control height, padding and font size from `--control-*` (density-aware), cards from `--card-*`, badges from `--badge-radius`, overlays from `--overlay-backdrop`, motion from `--motion-<context>-*`. The brand-tinted active navigation state uses the `primary-surface` / `primary-surface-foreground` semantic roles in one constant (`activeNavClass`).
+- Accessibility: icon-only controls require a label; fields wire `aria-describedby`; tabs (roving tabindex, arrows mirrored in RTL), menu button (APG keyboard model), tooltip (hover and focus, Escape, WCAG 1.4.13), toasts (persistent polite live region named "Status messages", errors never auto-dismiss, pause on hover/focus); every state pairs an icon with text.
 - Reduced motion: transitions use motion tokens (0 ms when reduced); the spinner and skeleton also stop with `motion-reduce:animate-none`.
+
+**Semantic roles added in the Package 1 finalization (IMP-040).** These replace literal palette classes; the light/dark values equal the classes they replace:
+
+| Role | Light | Dark | Use |
+|---|---|---|---|
+| `canvas` | neutral-50 | neutral-950 | Shell page canvas behind cards |
+| `canvas-alternate` | neutral-50 | neutral-900 | Alternating landing sections |
+| `primary-surface` / `primary-surface-foreground` | primary-50 / primary-700 | primary-950 / primary-200 | Active navigation (and future selected states) |
+| `primary-border` | primary-200 | primary-800 | Brand-tinted hover borders |
+| `emphasis-foreground` | primary-600 | primary-300 | Section eyebrows |
+| `brand-foreground` | neutral-0 | neutral-0 | Text and icons on brand gradients (logo mark, avatar, landing tiles) |
+
+- New contrast pairs are covered by the AA tests, and `brand-foreground` is tested against both brand gradient stops.
+- Decorative brand illustration stays on palette primitives as permitted brand accents: hero and blob gradients, gradient text, the step connector, tile gradients, the hero badge and the availability band end stop.
+
+**Root error pages (IMP-042):**
+- `app/not-found.tsx` is the branded 404 inside the public frame, with HTTP 404 and noindex.
+- `app/global-error.tsx` replaces the root layout when it fails. It renders its own document, imports the global styles, and uses no providers. It offers retry and a full-page "Back to home". Error details are never shown.
+- The fallback view can be inspected at `/design-system/error-fallback`, a development-only studio harness.
 
 **Shells** (`components/layout/`, routes in `src/app/`):
 
