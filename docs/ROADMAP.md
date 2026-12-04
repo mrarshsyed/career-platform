@@ -1,3 +1,6 @@
+# Current roadmap (D-060)
+The integrated packages in [PRODUCTION_LAUNCH.md](delivery/PRODUCTION_LAUNCH.md) supersede future D-011 sequencing. Milestones 1.1–1.3 remain completed and merged. The following original roadmap is retained for historical traceability; its frontend-only restriction no longer applies to future approved packages. No implementation authorized by this documentation update.
+
 # Roadmap
 Status: frontend migration sequence approved under D-011; execution requires separate authorization. Later product phases remain proposed.
 0.1 Figma import/audit submitted (PR #1); 0.2 independent review pending completion; 0.3 product knowledge and 0.4 governance documented in draft PR #2. These are prerequisites. The previously proposed 0.5–0.9 migration sequence is superseded by the following approved sequence:
