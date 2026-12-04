@@ -1,0 +1,10 @@
+{
+  "description": "This AI-powered platform offers career guidance, job matching, and skill verification, empowering users to achieve job success with intelligent insights and analytics.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

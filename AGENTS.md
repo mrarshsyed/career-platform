@@ -1,0 +1,59 @@
+# AGENTS.md — Shared Engineering Instructions
+
+These rules apply to every contributor, human or AI agent, working in this repository.
+
+## Project
+
+- Product: an **AI-powered Career Operating System** (not a job board, ATS or social network). Commercial name not final.
+- Delivered in **controlled milestones**. Each milestone is reviewed and explicitly approved before the next one begins.
+- Roles: the product owner approves scope. ChatGPT acts as product architect and independent technical reviewer. The implementing engineer (e.g. Claude Code) executes approved milestones only.
+
+## Approved decisions (do not change without written authorization)
+
+| Area | Decision |
+|---|---|
+| Frontend | Next.js + TypeScript (to live in `frontend/`) |
+| Visual/UX reference | `design-reference/`: original Figma export, **read-only** |
+| Backend | **Not decided.** Do not introduce any backend language, framework, database or service. |
+| Hosting / infrastructure | **Not decided.** Do not deploy. |
+
+Pending decisions are listed in `docs/NEXTJS_MIGRATION_ASSESSMENT.md` §9 and `docs/PROJECT_STATUS.md`.
+
+## Mandatory rules
+
+1. Never modify approved architecture without authorization.
+2. Never introduce backend technologies (or any new major dependency) without approval.
+3. Never commit credentials, secrets, `.env` files, keys or real personal data.
+4. Never report simulated functionality as operational. Say clearly what is **implemented**, **simulated** or **missing**.
+5. Never fabricate test, build or audit results. Record commands run and their real output.
+6. Never silently bypass or suppress build, type or lint errors. Document them or fix them within approved scope.
+7. Never remove existing screens or features without authorization.
+8. Never deploy to production without explicit approval.
+9. Never push directly to `main`. Use a feature branch named `milestone/<n>-<slug>` and open a pull request. Do not merge your own PR.
+10. Document all assumptions, limitations and technical decisions in `docs/`.
+11. Preserve `design-reference/` exactly as imported. Run or build it only from a copy outside the repository.
+
+## Working agreement
+
+- **Scope discipline:** do only what the current milestone specifies. Write ideas for later work down as recommendations; do not implement them.
+- **Stop at milestone end** and wait for review and approval.
+- **Evidence:** put logs, screenshots and reports under `docs/audit-logs/` and `docs/screenshots/` (or a milestone-specific folder).
+- **Status:** update `docs/PROJECT_STATUS.md` at the end of every milestone.
+- **Commits:** small, descriptive and scoped to the milestone.
+
+## Repository map
+
+```
+design-reference/   original Figma export (read-only)
+frontend/           future Next.js app (not started)
+backend/            future backend (stack undecided)
+infrastructure/     future deployment config
+docs/               documentation and evidence
+```
+
+## Quality bar for future code (once frontend work is approved)
+
+- TypeScript `strict` with zero errors; lint and format clean; CI green before review.
+- Visual parity with `design-reference/` unless a deviation is documented and approved.
+- Accessibility: labelled controls, keyboard operable, reduced-motion respected, axe checks pass.
+- No mock data inside components. Fixtures live behind typed data interfaces.
