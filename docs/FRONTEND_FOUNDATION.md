@@ -56,7 +56,7 @@ T-1 to T-13 are from Milestone 1.1; T-14 onward from Milestone 1.2.
 | T-12 | No brand name in the UI or metadata. | Product name is undecided. |
 | T-13 | A global `prefers-reduced-motion` rule in `globals.css`. | Accessibility baseline from AGENTS.md. No other visual tokens are defined before Milestone 1.3. |
 | T-14 | Lint stack = `create-next-app@16.5.0` config + jsx-a11y `strict` + typescript-eslint `strictTypeChecked` + `eslint-config-prettier`; `--max-warnings=0`. | Strict from the start, while there is almost no code to fix. |
-| T-15 | ESLint 10, not 9. | ESLint 9 is deprecated on npm; Next's own template uses 10. See peer warnings above. |
+| T-15 | ESLint 10, not 9. | ESLint 9 is deprecated on npm; Next's own template uses 10. 6 bundled plugin rules crash on ESLint 10; none is enabled and a test guards that (see peer-dependency section). |
 | T-16 | Prettier with `printWidth: 100`, double quotes, trailing commas, LF. | Matches the existing code, so formatting the codebase changed only Markdown tables and one line wrap. |
 | T-17 | Unit/component tests colocated (`*.test.ts(x)`), Vitest globals off, explicit imports. | No ambient test globals in application types. |
 | T-18 | Browser tests against a production build (`next build` + `next start`), 7 projects, no retries. | Tests what would be deployed; flakiness must be fixed, not retried away. |
@@ -89,9 +89,20 @@ All are development dependencies, approved by the Milestone 1.2 testing stack (E
 
 Not added: `@testing-library/user-event` (no interactive UI yet), coverage tooling (no threshold decided), `prettier-plugin-tailwindcss` (class ordering would be a formatting policy change; propose later if wanted).
 
-### Peer-dependency warnings (accepted, documented)
+### Peer-dependency warnings: investigated (IMP-014)
 
-`pnpm install` reports unmet peers because three plugins bundled by `eslint-config-next@16.5.0` declare ESLint ≤ 9: `eslint-plugin-react` 7.37.5, `eslint-plugin-jsx-a11y` 6.10.2 and `eslint-plugin-import` 2.32.0 (all are the newest published versions). The warnings are not suppressed. They are accepted because the official `create-next-app@16.5.0` template uses this exact combination and `eslint-config-next` patches those plugins for ESLint 10; a canary file confirmed that React Hooks, jsx-a11y, Next.js and type-aware rules all report errors (`audit-logs/milestone-1.2/eslint-canary.log`). Tracked as IMP-014.
+Fresh resolution reports three unmet peers. All come from plugins bundled by `eslint-config-next@16.5.0` that declare ESLint ≤ 9: `eslint-plugin-react` 7.37.5, `eslint-plugin-jsx-a11y` 6.10.2 and `eslint-plugin-import` 2.32.0 (`audit-logs/milestone-1.2/peer-dependencies.log`). The warnings are not suppressed.
+
+Findings (2026-12-04):
+
+- **No compatible release exists.** All three are at their npm `latest`. Their only other dist-tags are older pre-releases, and `eslint-config-next@canary` (16.6.0-canary.2) keeps the same version ranges. `create-next-app@16.5.0` itself pairs these plugins with `eslint ^10`.
+- **Downgrading is not better.** ESLint 9.39.x, the last line those peers accept, is marked deprecated ("no longer supported") on npm.
+- **Runtime test.** `eslint-config-next` wraps the plugins in a rule-context shim for ESLint 10. All 188 rules of the three plugins were run one at a time on ESLint 10.16.0 (`audit-logs/milestone-1.2/eslint-plugin-compat.log`). **182 ran correctly; 6 crash** because they call `SourceCode` methods removed in ESLint 10:
+  - `react/jsx-curly-spacing`, `react/jsx-equals-spacing`, `react/jsx-one-expression-per-line`, `react/jsx-space-before-closing` (deprecated) and `react/jsx-tag-spacing` call `isSpaceBetweenTokens`.
+  - `import/order` calls `getTokenOrCommentBefore`.
+- **Impact on this project: none today.** None of the six is enabled by `eslint.config.mjs`; five are formatting rules that Prettier replaces. `eslint.config.test.ts` fails if any of them becomes enabled, and it also checks that the Next.js, jsx-a11y and type-aware rule sets stay active. A canary file confirms the configured rules report real errors (`eslint-canary.log`).
+
+Decision: keep ESLint 10.16.0. Re-check when the plugins publish ESLint 10 support; Dependabot will propose those releases.
 
 ### Next.js version verification (Milestone 1.1 review finding)
 

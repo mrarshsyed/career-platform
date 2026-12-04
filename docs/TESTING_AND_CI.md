@@ -25,6 +25,7 @@ First run on a new machine: `pnpm exec playwright install --with-deps` (download
 |---|---|---|
 | Unit | `src/config/*.test.ts` | `NEXT_PUBLIC_APP_ENV` validation: valid values, fail-closed production builds, invalid values, module-load behaviour |
 | Unit | `next.config.test.ts` | Hardening defaults, rendering model unchanged (IMP-012), Turbopack root |
+| Unit | `eslint.config.test.ts` | Effective lint config: Next.js, jsx-a11y strict and type-aware rules active; the 6 rules that crash on ESLint 10 stay disabled (IMP-014) |
 | Component | `src/app/*.test.tsx` | Placeholder page content and roles; layout `lang`, environment attribute, `noindex` metadata, failure without env in production |
 | Browser | `e2e/foundation.spec.ts` | HTTP 200, no `X-Powered-By`, title, robots meta, content, Tailwind applied, no console or page errors |
 | Browser | `e2e/not-found.spec.ts` | Unknown and nested unknown routes return HTTP 404 and the not-found page, never the placeholder |
@@ -93,4 +94,6 @@ Non-Linux machines: run `pnpm test:e2e --grep-invert @visual` locally, or use th
 
 ## Local limitations in the implementation environment
 
-The Milestone 1.2 environment could not download Playwright browsers (CDN blocked) or run Docker. Chromium projects were run locally with a pre-installed Chromium via the local-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` variable (never set in CI). Firefox and WebKit were executed in GitHub Actions. Screenshot baselines are rendered there too, but the implementation environment could not download the artifacts (blob-storage host blocked), so the initial baselines still have to be committed (IMP-021). Evidence: `audit-logs/milestone-1.2/`.
+The Milestone 1.2 environment could not download Playwright browsers (CDN blocked), run Docker or download Actions artifacts (blob-storage host blocked). Chromium projects were run locally with a pre-installed Chromium via the local-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` variable, which is never set in CI. Firefox and WebKit ran in GitHub Actions only.
+
+The initial baselines were rendered by the baseline workflow in the pinned container. That workflow briefly had a push trigger and printed the PNGs with their sha256 to the job log; both were removed in the next commit. The PNGs were decoded, hash-verified, reviewed and committed (`audit-logs/milestone-1.2/visual-baselines.log`). Evidence: `audit-logs/milestone-1.2/`.
