@@ -17,12 +17,12 @@ These rules apply to every contributor, human or AI agent, working in this repos
 | Backend | **Not decided.** Do not introduce any backend language, framework, database or service. |
 | Hosting / infrastructure | **Not decided.** Do not deploy. |
 
-Pending decisions are listed in `docs/NEXTJS_MIGRATION_ASSESSMENT.md` §9 and `docs/PROJECT_STATUS.md`.
+Read `docs/DECISIONS.md` (D-001 through D-010) and `docs/ENGINEERING_GOVERNANCE.md` before work. These approved decisions supersede historical audit proposals. Read `docs/PRODUCT_VISION.md` and relevant domain specifications as needed. Pending decisions remain in the decision register; resolve conflicts with the owner. No approved architectural direction alone authorizes implementation.
 
 ## Mandatory rules
 
 1. Never modify approved architecture without authorization.
-2. Never introduce backend technologies (or any new major dependency) without approval.
+2. Never introduce backend technologies (or any new dependency) without approval.
 3. Never commit credentials, secrets, `.env` files, keys or real personal data.
 4. Never report simulated functionality as operational. Say clearly what is **implemented**, **simulated** or **missing**.
 5. Never fabricate test, build or audit results. Record commands run and their real output.
@@ -57,3 +57,6 @@ docs/               documentation and evidence
 - Visual parity with `design-reference/` unless a deviation is documented and approved.
 - Accessibility: labelled controls, keyboard operable, reduced-motion respected, axe checks pass.
 - No mock data inside components. Fixtures live behind typed data interfaces.
+
+## Delegated authority
+Routine naming, scoped optimization, test implementation and approved-scope defect fixes are delegated. New features, dependencies, architecture, business logic, significant visual changes and removals require owner approval. Maintain `docs/IMPROVEMENT_REGISTER.md`. Report changed files, actual test evidence, limitations, assumptions, technical decisions and recommendations. Stop at task end. GitHub is the single source of truth. Owner approves merges and releases.
