@@ -1,0 +1,121 @@
+# GitHub Actions CI on PR #4, head 7d1d5f38abd91b4db1af0845d6dc71c129382e4c, workflow run 47287657991
+# Retrieved 2026-12-04T07:17:43Z via the check-runs and job-logs REST API
+
+## Check runs
+CI result: failure
+Quality (format, lint, types, unit tests, build): success
+Repository guards: success
+Browser tests (firefox): failure
+Browser tests (webkit): failure
+Browser tests (chromium): failure
+Dependency audit: success
+
+## Job 144888230771
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm format:check
+> prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+##[group]Run pnpm lint
+> eslint --max-warnings=0 .
+##[group]Run pnpm typecheck
+> next typegen && tsc --noEmit
+✓ Types generated successfully
+##[group]Run pnpm test
+> vitest run
+##[group]Run pnpm build
+> next build
+Route (app)
+
+## Job 144888230081
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm audit --audit-level=high
+No known vulnerabilities found
+
+## Job 144888230342
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm test:e2e --project=desktop-chromium --project=mobile-chromium
+> playwright test --project=desktop-chromium --project=mobile-chromium
+##[error]  1) [desktop-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ─────
+##[error]  2) [desktop-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ─────
+##[error]  3) [mobile-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ──────
+##[error]  4) [mobile-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ──────
+    [desktop-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ──────
+    [desktop-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ──────
+    [mobile-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+    [mobile-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+  32 passed (28.1s)
+  1) [desktop-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ─────
+  2) [desktop-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ─────
+  3) [mobile-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ──────
+  4) [mobile-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ──────
+  4 failed
+    [desktop-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ──────
+    [desktop-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ──────
+    [mobile-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+    [mobile-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+  32 passed (28.1s)
+
+## Job 144888230587
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm test:e2e --project=desktop-firefox --project=narrow-firefox
+> playwright test --project=desktop-firefox --project=narrow-firefox
+##[error]  1) [desktop-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ──────
+##[error]  2) [desktop-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ──────
+##[error]  3) [narrow-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+##[error]  4) [narrow-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+    [desktop-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+    [desktop-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+    [narrow-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+    [narrow-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+  32 passed (43.2s)
+  1) [desktop-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ──────
+  2) [desktop-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ──────
+  3) [narrow-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+  4) [narrow-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+  4 failed
+    [desktop-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+    [desktop-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+    [narrow-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+    [narrow-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+  32 passed (43.2s)
+
+## Job 144888230374
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm test:e2e --project=desktop-webkit --project=tablet-webkit --project=mobile-webkit
+> playwright test --project=desktop-webkit --project=tablet-webkit --project=mobile-webkit
+##[error]  1) [desktop-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+##[error]  2) [desktop-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+##[error]  3) [tablet-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+##[error]  4) [tablet-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+##[error]  5) [mobile-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+##[error]  6) [mobile-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+    [desktop-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+    [desktop-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+    [tablet-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ─────────
+    [tablet-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ─────────
+    [mobile-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ─────────
+    [mobile-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ─────────
+  48 passed (1.2m)
+  1) [desktop-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ───────
+  2) [desktop-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ───────
+  3) [tablet-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+  4) [tablet-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+  5) [mobile-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+  6) [mobile-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+  6 failed
+    [desktop-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ────────
+    [desktop-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ────────
+    [tablet-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ─────────
+    [tablet-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ─────────
+    [mobile-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page ─────────
+    [mobile-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page ─────────
+  48 passed (1.2m)
+ Test Files  5 passed (5)
+      Tests  31 passed (31)
+┌ ○ /
+└ ○ /_not-found

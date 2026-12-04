@@ -60,9 +60,9 @@ Frontend migration sequence (`ROADMAP.md`):
 | 2. Vitest + React Testing Library | ✅ 5 files, 31 tests |
 | 3. Playwright desktop and mobile, Chromium/Firefox/WebKit | ✅ 7 projects (`TESTING_AND_CI.md`) |
 | 4. axe-core accessibility testing | ✅ WCAG 2.0/2.1/2.2 A+AA + best practices |
-| 5. Reproducible visual regression | ✅ Baselines rendered in the digest-pinned Playwright container, strict comparison |
+| 5. Reproducible visual regression | ⚠️ Configured and running in CI (pinned container, strict comparison, fails closed). **Baseline images not yet committed**: they could not be downloaded from the implementation environment. 14 screenshots pending owner action (below) |
 | 6. Tests for foundation page, env validation, unknown routes, responsive rendering | ✅ 18 browser tests × 7 projects = 126 runs, plus 31 unit/component tests |
-| 7. GitHub Actions | ✅ install, format, lint, types, unit, build, browser, accessibility, visual, audit |
+| 7. GitHub Actions | ✅ Workflow runs on PR #4: guards, quality and audit green; browser jobs 112/126 passed, the 14 failures are the missing baselines (`audit-logs/milestone-1.2/ci-run-pr4.log`) |
 | 8. Dependabot, review required, no auto-merge | ✅ |
 | 9. Branch protection requirements | ⚠️ Prepared (disabled ruleset + docs); cannot be applied on the current plan |
 | 10. Testing and CI documentation | ✅ `TESTING_AND_CI.md` |
@@ -75,6 +75,7 @@ Evidence: `audit-logs/milestone-1.2/` (summary in its `README.md`).
 
 ## Limitations
 
+- **Visual baselines not committed yet; `CI result` is red until they are** (IMP-021).
 - Branch protection is not active (IMP-015, IMP-016).
 - Firefox, WebKit and screenshot baselines could only be run in GitHub Actions, not in the implementation environment (IMP-019).
 - Firefox has no mobile emulation; it covers a narrow viewport only (IMP-018).
@@ -85,8 +86,9 @@ Evidence: `audit-logs/milestone-1.2/` (summary in its `README.md`).
 
 ## Decisions requested from the product owner
 
-1. Review and approve Milestone 1.2.
-2. Branch protection: upgrade to GitHub Pro (recommended), make the repository public, or accept process-only protection (`BRANCH_PROTECTION.md`).
-3. Approval rule: confirm 0 required approvals while PRs come from the owner's account (IMP-016).
-4. Visual comparison tolerance (IMP-017).
-5. Approve the scope of Milestone 1.3 before it starts.
+1. Provide the visual baselines: either download the `playwright-report-<engine>` artifacts of PR #4's CI run and send or commit the `*-actual.png` files, or allow Claude to add a temporary log-output step to retrieve them (see final report). Then review the images.
+2. Review and approve Milestone 1.2.
+3. Branch protection: upgrade to GitHub Pro (recommended), make the repository public, or accept process-only protection (`BRANCH_PROTECTION.md`).
+4. Approval rule: confirm 0 required approvals while PRs come from the owner's account (IMP-016).
+5. Visual comparison tolerance (IMP-017).
+6. Approve the scope of Milestone 1.3 before it starts.

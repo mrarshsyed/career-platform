@@ -93,4 +93,4 @@ Non-Linux machines: run `pnpm test:e2e --grep-invert @visual` locally, or use th
 
 ## Local limitations in the implementation environment
 
-The Milestone 1.2 environment could not download Playwright browsers (CDN blocked) or run Docker. Chromium projects were run locally with a pre-installed Chromium via the local-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` variable (never set in CI). Firefox, WebKit and the committed screenshot baselines were executed and produced in GitHub Actions. Evidence: `audit-logs/milestone-1.2/`.
+The Milestone 1.2 environment could not download Playwright browsers (CDN blocked) or run Docker. Chromium projects were run locally with a pre-installed Chromium via the local-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` variable (never set in CI). Firefox and WebKit were executed in GitHub Actions. Screenshot baselines are rendered there too, but the implementation environment could not download the artifacts (blob-storage host blocked), so the initial baselines still have to be committed (IMP-021). Evidence: `audit-logs/milestone-1.2/`.
