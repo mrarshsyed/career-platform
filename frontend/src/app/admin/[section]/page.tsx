@@ -6,14 +6,17 @@ import { adminNavigation as navigation, findItem } from "@/config/navigation";
 import { AREA_BASE_PATH } from "@/lib/auth/access";
 import { requireArea } from "@/lib/auth/session";
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/admin/[section]">): Promise<Metadata> {
+// Explicit types: lint runs before `next typegen` generates the PageProps helper in CI.
+interface SectionPageProps {
+  readonly params: Promise<{ section: string }>;
+}
+
+export async function generateMetadata({ params }: SectionPageProps): Promise<Metadata> {
   const { section } = await params;
   return { title: findItem(navigation, section)?.label ?? "Not found" };
 }
 
-export default async function AdminSectionPage({ params }: PageProps<"/admin/[section]">) {
+export default async function AdminSectionPage({ params }: SectionPageProps) {
   const { section } = await params;
   // Access first, so nothing about the area is revealed to callers without access.
   const gate = await requireArea("admin", `${AREA_BASE_PATH.admin}/${section}`);
