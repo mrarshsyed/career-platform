@@ -1,3 +1,6 @@
+# Current status (D-060)
+Milestone 1.3 approved and merged in PR #5, merge SHA `0e07f6296f2a652b223eadccb8b8f10f2e108617`. Owner approved IMP-023–025 with design review during migration. Post-merge CI not independently verified here. Package 0 documentation baseline submitted for review; no implementation authorized. Next: detailed Package 1 scope and owner approval. Backend direction approved D-020–027, not implemented. See [blueprint](product/MASTER_PRODUCT_BLUEPRINT.md) and [delivery](delivery/PRODUCTION_LAUNCH.md). The following is the historical 1.3 status snapshot, not current authorization.
+
 # Project Status
 
 | | |

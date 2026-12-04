@@ -14,8 +14,8 @@ These rules apply to every contributor, human or AI agent, working in this repos
 |---|---|
 | Frontend | Next.js + TypeScript (to live in `frontend/`) |
 | Visual/UX reference | `design-reference/`: original Figma export, **read-only** |
-| Backend | **Not decided.** Do not introduce any backend language, framework, database or service. |
-| Hosting / infrastructure | **Not decided.** Do not deploy. |
+| Backend | Django/DRF, PostgreSQL/pgvector, Redis/Celery, private S3 (D-021–027). Implement only within an explicitly approved package. |
+| Hosting / infrastructure | OVH, Docker, Nginx, Cloudflare, AWS S3 (D-025–026). Allocation pending; no deployment without approval. |
 
 Read `docs/DECISIONS.md` and `docs/ENGINEERING_GOVERNANCE.md` before work. Approved decisions:
 
@@ -31,7 +31,7 @@ Read `docs/DECISIONS.md` and `docs/ENGINEERING_GOVERNANCE.md` before work. Appro
 | D-008 | Controlled multi-environment architecture |
 | D-009 | Controlled migration and improvement management |
 | D-010 | Structured AI engineering governance |
-| D-011 | Foundation-first migration execution (milestones 1.1–1.16, `docs/ROADMAP.md`) |
+| D-011 | Historical foundation-first sequence; future sequencing superseded by D-060 |
 | D-012 | Configurable brand architecture (temporary identity; permanent name undecided) |
 | D-013 | Extensible theme architecture (light, dark, system) |
 | D-014 | Global typography (English and Arabic, RTL/LTR readiness) |
@@ -41,7 +41,7 @@ Read `docs/DECISIONS.md` and `docs/ENGINEERING_GOVERNANCE.md` before work. Appro
 | D-018 | Proprietary Design System Studio (never in production builds) |
 | D-019 | Multi-layer design tokens (primitive, semantic, component, experience) |
 
-These approved decisions supersede historical audit proposals. Read `docs/PRODUCT_VISION.md` and relevant domain specifications as needed. Pending decisions remain in the decision register; resolve conflicts with the owner. No approved architectural direction alone authorizes implementation.
+The table above is the historical foundation subset. The complete authoritative register is D-001–D-060 in `docs/DECISIONS.md`. Read `docs/product/MASTER_PRODUCT_BLUEPRINT.md` and `docs/delivery/PRODUCTION_LAUNCH.md` before scoped work. Read `docs/PRODUCT_VISION.md` and relevant domain specifications as needed. Pending decisions remain in the decision register; resolve conflicts with the owner. No approved architectural direction alone authorizes implementation.
 
 ## Mandatory rules
 
@@ -71,7 +71,7 @@ These approved decisions supersede historical audit proposals. Read `docs/PRODUC
 design-reference/   original Figma export (read-only)
 frontend/           Next.js app (foundation 1.1; tests and tooling 1.2; design foundations 1.3)
 .github/            CI workflows, Dependabot, proposed branch ruleset
-backend/            future backend (stack undecided)
+backend/            future backend (approved stack; implementation pending)
 infrastructure/     future deployment config
 docs/               documentation and evidence
 ```

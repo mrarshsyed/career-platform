@@ -1,0 +1,17 @@
+# Permission baseline — proposed
+Default deny; role plus resource ownership, membership, job assignment, consent and entitlement. Platform support is not unrestricted access.
+| Action | Candidate | Employer owner/admin | Assigned recruiter | Hiring manager/interviewer | Platform admin |
+|---|---|---|---|---|---|
+| Edit candidate profile | own | no | no | no | no by default |
+| Read submitted CV | own | authorized tenant/job | assigned job | assigned evaluation, minimum necessary | exceptional audited grant |
+| Browse private profile | own | consent-scoped discovery later | consent-scoped later | no by default | no by default |
+| Draft job | no | tenant | assigned scope | proposed delegated scope | no by default |
+| Publish job | no | verified tenant, authorized | delegated verified scope | no by default | moderation only |
+| Submit/withdraw application | own | no | no | no | no |
+| Change recruitment stage | no | authorized tenant/job | assigned job | delegated evaluation only | no by default |
+| Read internal notes | no | authorized job | assigned job | assigned evaluation scope | exceptional audited grant |
+| Manage tenant members | no | authorized tenant | no by default | no | restricted platform operation |
+| Verify employer/moderate job | no | no | no | no | designated trust role + MFA |
+| Configure AI/provider | no | tenant limits later | no | no | designated AI admin + MFA |
+| Read private agent history | own | no | no | no | no by default |
+Separate finance, viewer, approver and support roles; exact grants pending. No self-escalation, cross-tenant access or privilege inheritance from payment. Support grants time-limited, purpose-bound, audited and approved. Test positive and negative cases for every implemented action, including background tasks and object storage. Human approval for consequential agent actions. This matrix is not a final RBAC contract.
