@@ -5,13 +5,10 @@ import { expect, test } from "@playwright/test";
  * container used by CI; see docs/TESTING_AND_CI.md before updating.
  */
 test.describe("Visual regression @visual", () => {
-  test("foundation page", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-
-    await expect(page).toHaveScreenshot("foundation.png", { fullPage: true });
-  });
+  // The Milestone 1.1 foundation placeholder at "/" was replaced by the public
+  // landing page in Package 1; its baselines were removed with it. Landing page
+  // and shell baselines are added only after independent visual review
+  // (docs/audit-logs/package-1/README.md, IMP-030).
 
   test("not-found page", async ({ page }) => {
     await page.goto("/this-route-does-not-exist");

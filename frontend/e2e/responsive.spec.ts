@@ -24,31 +24,32 @@ test.describe("Responsive rendering", () => {
     await page.goto("/");
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("note")).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await expectMainContentWithinViewport(page);
   });
 
   // WCAG 2.2 SC 1.4.10 (Reflow) requires content to work at 320 CSS px wide.
   for (const width of [320, 375, 768, 1024, 1440, 1920]) {
-    test(`reflows at ${String(width)}px wide`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
+    for (const path of ["/", "/career", "/employer", "/admin"]) {
+      test(`${path} reflows at ${String(width)}px wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(path);
 
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expectNoHorizontalOverflow(page);
-      await expectMainContentWithinViewport(page);
-    });
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+        await expectMainContentWithinViewport(page);
+      });
+    }
   }
 
-  test("caps the content width on wide screens", async ({ page }) => {
+  test("caps the landing content width on wide screens", async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/");
 
-    const box = await page.getByRole("main").boundingBox();
+    const box = await page.locator("#capabilities > div").boundingBox();
     expect(box).not.toBeNull();
-    // max-w-2xl = 42rem = 672px, centred.
-    expect(box?.width).toBe(672);
+    // max-w-7xl = 80rem = 1280px, centred.
+    expect(box?.width).toBe(1280);
     expect(Math.round((box?.x ?? 0) * 2 + (box?.width ?? 0))).toBe(1920);
   });
 });
