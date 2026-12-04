@@ -1,12 +1,50 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
 
 /*
- * Foundation stylesheet (Milestone 1.1).
- * Brand tokens, typography and the design system are delivered in
- * Milestone 1.3 (design tokens) and 1.4 (component library). Do not add
- * visual tokens here before then.
+ * Global styles (Milestone 1.3, D-012–D-019).
+ * Token values live in src/design-system/tokens and are generated into
+ * src/styles/tokens.css. Do not add raw colors, fonts or durations here.
+ * See docs/DESIGN_SYSTEM.md.
  */
 
+/* Dark variant follows the resolved theme attribute, not only the media query. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Looping AI processing indicator (D-016, D-017). Duration is 0ms when motion is reduced. */
+@theme {
+  --animate-ai-processing: ai-processing var(--motion-ai-processing-duration)
+    var(--motion-ai-processing-easing) infinite;
+
+  @keyframes ai-processing {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+/* Safety net for any animation not built on the motion tokens (D-016). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
