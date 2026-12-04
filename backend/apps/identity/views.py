@@ -239,7 +239,10 @@ class LoginView(PublicView):
                 "Verify your email address before signing in.",
                 status.HTTP_403_FORBIDDEN,
             )
-        login(request._request, user)  # rotates the session key; registers the session
+        # Always start from a fresh, empty session: Django's login() keeps the existing
+        # session (and its MFA verification) when the same user signs in again.
+        sessions.discard_current(request._request)
+        login(request._request, user)  # new session key; registers the session
         sessions.start(request._request, user)  # absolute deadline from now
         request.user = user
         return Response({"user": build_me(request)})
@@ -347,10 +350,25 @@ class MeView(APIView):
 MFA_THROTTLES = [scoped(IpThrottle, "mfa_ip"), scoped(UserThrottle, "mfa_user")]
 
 
+def _session_ended() -> ApiError:
+    return ApiError(
+        "not_authenticated", "Authentication is required.", status.HTTP_401_UNAUTHORIZED
+    )
+
+
 def _complete_mfa(request, device) -> None:
-    """Mark the session MFA-verified, rotate its key and run provider hooks."""
+    """Rotate the session key, mark the new session MFA-verified and run provider hooks.
+
+    Called inside the view's transaction, which already holds the account lock. If the
+    session was revoked while this request was in flight, nothing is recreated: the
+    error rolls back the whole transaction (the code is not consumed) and the request
+    ends unauthenticated."""
+    try:
+        sessions.rotate(request._request)
+    except sessions.SessionRevoked:
+        request._request.session.flush()
+        raise _session_ended() from None
     otp_login(request._request, device)
-    sessions.rotate(request._request)
     for provider in extensions.providers():
         provider.on_mfa_verified(request)
 
@@ -422,6 +440,7 @@ class TotpConfirmView(APIView):
                     target_user=user,
                     metadata={"method": "totp"},
                 )
+                _complete_mfa(request, device)  # still under the account lock
         if codes is None:
             record(
                 "mfa.verification_failed",
@@ -431,7 +450,6 @@ class TotpConfirmView(APIView):
                 metadata={"method": "totp_setup"},
             )
             raise _invalid_code()
-        _complete_mfa(request, device)
         return Response({"recovery_codes": codes, "user": build_me(request)})
 
 
@@ -460,8 +478,17 @@ class MfaVerifyView(APIView):
                 device = verify_token(user, candidate.persistent_id, token)
                 if device is not None:
                     break
-            if device is not None and method == "recovery_code":
-                remaining = device.token_set.count()
+            if device is not None:
+                if method == "recovery_code":
+                    remaining = device.token_set.count()
+                    record(
+                        "mfa.recovery_code_used",
+                        "success",
+                        actor=user,
+                        target_user=user,
+                        metadata={"count": remaining},
+                    )
+                _complete_mfa(request, device)  # still under the account lock
         if device is None:
             record(
                 "mfa.verification_failed",
@@ -471,13 +498,4 @@ class MfaVerifyView(APIView):
                 metadata={"method": method},
             )
             raise _invalid_code()
-        if method == "recovery_code":
-            record(
-                "mfa.recovery_code_used",
-                "success",
-                actor=user,
-                target_user=user,
-                metadata={"count": remaining},
-            )
-        _complete_mfa(request, device)
         return Response({"user": build_me(request)})

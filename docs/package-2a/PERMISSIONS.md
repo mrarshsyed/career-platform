@@ -13,7 +13,7 @@ Default deny. Every rule is enforced by the **backend API** on every request. Th
 **Every area:**
 - The session must be within its absolute deadline: 14 days from sign-in for candidates, 12 hours from sign-in while the account is privileged. Privilege is re-read on every request (`IDENTITY_AND_SESSIONS.md`).
 - "Signed in" implies an activated account. Accounts get a usable password only by verification (candidates) or by invitation (provisioned accounts), so an unactivated account holds no session and no grant made to it is effective.
-- MFA is required for **every** employer role (`owner`, `admin`, `recruiter`, `hiring_manager`) and for platform administrators.
+- MFA is required for **every** employer role (`owner`, `admin`, `recruiter`, `hiring_manager`) and for platform administrators, in every session. A new password sign-in always starts a new session without MFA verification, even from a session that was verified.
 
 ## Frontend routes by caller state
 

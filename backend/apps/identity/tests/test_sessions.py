@@ -5,7 +5,7 @@ from __future__ import annotations
 from django.contrib.sessions.models import Session
 
 from apps.audit.models import AuditEvent
-from apps.core.testing import ApiTestCase, totp_code
+from apps.core.testing import DEFAULT_PASSWORD, ApiTestCase, totp_code
 from apps.identity.models import UserSession
 from apps.tenancy.testing import (
     add_member,
@@ -162,3 +162,58 @@ class AbsoluteDeadlineTests(ApiTestCase):
         membership.save()
         self.assertEqual(client.get("/me").status_code, 200)
         self.assertEqual(self.stored(client).expire_date, deadline)
+
+
+class FreshSignInTests(ApiTestCase):
+    """Review finding: signing in again must start a fresh session without MFA state."""
+
+    def assert_needs_fresh_mfa(self, user, protected_path):
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        client = mfa_client(user)
+        self.assertEqual(client.get(protected_path).status_code, 200)
+        verified_key = client.session_key
+
+        # Sign in again with the password from the same, MFA-verified browser session.
+        response = client.post("/auth/login", {"email": user.email, "password": DEFAULT_PASSWORD})
+        self.assertEqual(response.status_code, 200)
+        me = response.json()["user"]
+        self.assertFalse(me["mfa"]["verified"])
+        self.assertIsNone(me["active_organization"])
+        self.assertNotEqual(client.session_key, verified_key)
+        self.assertFalse(Session.objects.filter(session_key=verified_key).exists())
+        self.assertFalse(UserSession.objects.filter(session_key=verified_key).exists())
+        data = self.stored_data(client)
+        self.assertNotIn("otp_device_id", data)
+        self.assertNotIn("cp_active_organization", data)
+
+        # Privileged access is denied until fresh MFA succeeds in the new session.
+        self.assertError(client.get(protected_path), 403, "mfa_required")
+        device = TOTPDevice.objects.get(user=user, confirmed=True)
+        device.last_t = -1  # allow the current time step again (replay is tested elsewhere)
+        device.save(update_fields=["last_t"])
+        response = client.post("/auth/mfa/verify", {"code": totp_code(device)})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(client.get(protected_path).status_code, 200)
+
+    def stored_data(self, client) -> dict:
+        return Session.objects.get(session_key=client.session_key).get_decoded()
+
+    def test_employer_sign_in_again_requires_fresh_mfa(self):
+        user = make_user("emp@example.test")
+        add_member(user, make_org("acme"), "owner")
+        self.assert_needs_fresh_mfa(user, "/organization/members")
+
+    def test_platform_admin_sign_in_again_requires_fresh_mfa(self):
+        user = make_user("root@example.test", platform_admin=True)
+        self.assert_needs_fresh_mfa(user, "/admin/organizations")
+
+    def test_new_deadline_starts_from_the_new_sign_in(self):
+        user = make_user("emp@example.test")
+        add_member(user, make_org("acme"), "owner")
+        client = mfa_client(user)
+        before = self.stored_data(client)["cp_authenticated_at"]
+        client.post("/auth/login", {"email": user.email, "password": DEFAULT_PASSWORD})
+        data = self.stored_data(client)
+        self.assertGreaterEqual(data["cp_authenticated_at"], before)
+        self.assertNotIn("otp_device_id", data)

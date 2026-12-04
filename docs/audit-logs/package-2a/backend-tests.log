@@ -1,5 +1,5 @@
 $ DJANGO_ENV=test python manage.py test --verbosity 2   (PostgreSQL 16, local)
-Found 128 test(s).
+Found 133 test(s).
 Creating test database for alias 'default' ('test_cp_dev')...
 Operations to perform:
   Synchronize unmigrated apps: django_otp, rest_framework
@@ -97,6 +97,9 @@ test_old_candidate_session_ends_when_it_becomes_privileged (apps.identity.tests.
 test_platform_role_grant_also_applies_the_privileged_limit (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_platform_role_grant_also_applies_the_privileged_limit) ... ok
 test_privileged_session_ends_after_12_hours (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_privileged_session_ends_after_12_hours) ... ok
 test_session_without_a_recorded_sign_in_is_ended (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_session_without_a_recorded_sign_in_is_ended) ... ok
+test_employer_sign_in_again_requires_fresh_mfa (apps.identity.tests.test_sessions.FreshSignInTests.test_employer_sign_in_again_requires_fresh_mfa) ... ok
+test_new_deadline_starts_from_the_new_sign_in (apps.identity.tests.test_sessions.FreshSignInTests.test_new_deadline_starts_from_the_new_sign_in) ... ok
+test_platform_admin_sign_in_again_requires_fresh_mfa (apps.identity.tests.test_sessions.FreshSignInTests.test_platform_admin_sign_in_again_requires_fresh_mfa) ... ok
 test_privileged_session_lifetime_is_12_hours (apps.identity.tests.test_sessions.SessionTests.test_privileged_session_lifetime_is_12_hours) ... ok
 test_revoke_other_sessions_keeps_current (apps.identity.tests.test_sessions.SessionTests.test_revoke_other_sessions_keeps_current) ... ok
 test_revoke_others_requires_session (apps.identity.tests.test_sessions.SessionTests.test_revoke_others_requires_session) ... ok
@@ -163,10 +166,14 @@ test_second_confirmed_device_is_rejected_by_the_database (apps.identity.tests.te
 test_concurrent_confirmations_create_one_confirmed_device (apps.identity.tests.test_mfa_concurrency.EnrollmentRaceTests.test_concurrent_confirmations_create_one_confirmed_device) ... ok
 test_concurrent_setup_leaves_one_pending_device (apps.identity.tests.test_mfa_concurrency.EnrollmentRaceTests.test_concurrent_setup_leaves_one_pending_device) ... ok
 test_one_recovery_code_is_accepted_exactly_once (apps.identity.tests.test_mfa_concurrency.RecoveryCodeRaceTests.test_one_recovery_code_is_accepted_exactly_once) ... ok
+test_revocation_before_rotation_is_not_undone (apps.identity.tests.test_mfa_concurrency.RotationAfterRevocationTests.test_revocation_before_rotation_is_not_undone)
+The session is revoked after the MFA request was authenticated but before it ... ok
+test_revocation_during_rotation_waits_and_then_ends_the_new_session (apps.identity.tests.test_mfa_concurrency.RotationAfterRevocationTests.test_revocation_during_rotation_waits_and_then_ends_the_new_session)
+A revocation that starts while the MFA request holds the account lock waits for ... ok
 test_one_totp_code_is_accepted_exactly_once (apps.identity.tests.test_mfa_concurrency.TotpReplayRaceTests.test_one_totp_code_is_accepted_exactly_once) ... ok
 
 ----------------------------------------------------------------------
-Ran 128 tests in 7.422s
+Ran 133 tests in 9.847s
 
 OK
 Destroying test database for alias 'default' ('test_cp_dev')...

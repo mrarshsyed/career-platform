@@ -15,13 +15,35 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
+from django.contrib.auth import logout
 from django.contrib.sessions.models import Session
+from django.db import transaction
 from django.utils import timezone
 
 from .access import is_privileged
 from .models import User, UserSession
 
 AUTHENTICATED_AT_KEY = "cp_authenticated_at"
+
+
+class SessionRevoked(Exception):
+    """The session was revoked or ended before it could be rotated."""
+
+
+def lock_account(user: User) -> None:
+    """Take the account row lock. Revocation and MFA rotation both hold it, so they
+    are serialized per user. Must be called inside a transaction."""
+    User.objects.select_for_update().filter(pk=user.pk).first()
+
+
+def discard_current(request) -> None:
+    """End whatever session the request carries before a password sign-in, so the new
+    sign-in never inherits its data (MFA verification, active organization, deadline).
+    """
+    if request.user.is_authenticated:
+        logout(request)  # flushes the session and removes its registry entry
+    else:
+        request.session.flush()
 
 
 def register(user: User, session_key: str | None) -> None:
@@ -50,24 +72,49 @@ def deadline(request, user: User) -> datetime | None:
     return _deadline_from(datetime.fromtimestamp(raw, tz=UTC), user)
 
 
+def _is_live(session_key: str | None, user: User) -> bool:
+    if not session_key:
+        return False
+    return (
+        UserSession.objects.filter(session_key=session_key, user_id=user.pk).exists()
+        and Session.objects.filter(session_key=session_key, expire_date__gt=timezone.now()).exists()
+    )
+
+
 def rotate(request) -> None:
     """Issue a new session key (after MFA) and move the registry entry with it.
 
+    Holds the account row lock (the same lock ``revoke`` takes) and re-checks, under
+    it, that the original session still exists and is registered, immediately before
+    creating the replacement. A session revoked while the MFA request was in flight
+    therefore raises ``SessionRevoked`` instead of being recreated under a new key;
+    and a revocation that starts after this point waits for the lock and then also
+    finds (and deletes) the replacement. When called inside a larger transaction, the
+    lock is held until that transaction ends.
+
     ``cycle_key`` keeps the session data, including the sign-in time and the fixed
     expiry datetime, so rotation never extends the deadline."""
-    old_key = request.session.session_key
-    request.session.cycle_key()
-    new_key = request.session.session_key
-    UserSession.objects.filter(session_key=old_key).delete()
-    register(request.user, new_key)
+    with transaction.atomic():
+        lock_account(request.user)
+        old_key = request.session.session_key
+        if not _is_live(old_key, request.user):
+            raise SessionRevoked
+        request.session.cycle_key()
+        new_key = request.session.session_key
+        UserSession.objects.filter(session_key=old_key).delete()
+        register(request.user, new_key)
 
 
 def revoke(user: User, *, except_key: str | None = None) -> int:
-    """Delete the user's sessions (optionally keeping one). Returns how many were revoked."""
-    entries = UserSession.objects.filter(user=user)
-    if except_key:
-        entries = entries.exclude(session_key=except_key)
-    keys = list(entries.values_list("session_key", flat=True))
-    Session.objects.filter(session_key__in=keys).delete()
-    entries.delete()
+    """Delete the user's sessions (optionally keeping one). Returns how many were revoked.
+
+    Holds the account row lock, so it is serialized with MFA rotation (see ``rotate``)."""
+    with transaction.atomic():
+        lock_account(user)
+        entries = UserSession.objects.filter(user=user)
+        if except_key:
+            entries = entries.exclude(session_key=except_key)
+        keys = list(entries.values_list("session_key", flat=True))
+        Session.objects.filter(session_key__in=keys).delete()
+        entries.delete()
     return len(keys)

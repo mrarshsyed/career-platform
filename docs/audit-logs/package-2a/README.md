@@ -37,6 +37,8 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | 2. MFA verification and enrollment are concurrency-safe on PostgreSQL | `apps/identity/tests/test_mfa_concurrency.py`. Four simultaneous submissions, 5 repetitions per scenario: one recovery code, one TOTP code, one enrollment confirmation, concurrent setup, plus database uniqueness of confirmed devices. Check that the tests detect races: with the row locks removed and a 50 ms delay injected between reading and using the code, all four race scenarios failed locally (one recovery code accepted up to 4 times; enrollment confirmed 4 times). The run was not kept as a log because it used temporarily modified code |
 | 3. Absolute 14-day and 12-hour deadlines that no session write extends; privilege gained later is capped from the original sign-in | `apps/identity/tests/test_sessions.py::AbsoluteDeadlineTests`. With `SessionDeadlineMiddleware` removed, 6 of these tests fail; the rotation test still passes because the fixed expiry is set at sign-in |
 | 4. Sign-out redirects only after confirmed logout; failure shows an error and allows retry | `src/components/layout/account-menu.test.tsx` (`frontend-quality.log`); `e2e-fullstack/candidate.spec.ts` (logout request aborted, error shown, still signed in, retry succeeds) |
+| Re-review: fresh MFA at sign-in | `apps/identity/tests/test_sessions.py::FreshSignInTests`. All 3 failed before the fix: same session key kept, `otp_device_id` and the active organization still present |
+| Re-review: rotation cannot revive a revoked session | `apps/identity/tests/test_mfa_concurrency.py::RotationAfterRevocationTests`. Both failed before the fix: the MFA request returned `200` with `mfa.verified=true` after its session was revoked, and revocation did not wait for rotation. After the fix, 10 consecutive runs of the concurrency and fresh-sign-in classes passed locally |
 | Registration switch (D-062) | `apps/identity/tests/test_activation.py::RegistrationClosedTests`, `apps/core/tests/test_env.py::RegistrationSwitchTests`, `src/lib/auth/registration.test.ts`, `e2e/protected-routes.spec.ts` (404 without a backend), `e2e-fullstack/staging-build.spec.ts` (`/register` follows the switch at request time); `frontend-builds.log` shows `/register` as dynamic (`ƒ`) |
 
 ## Logs
@@ -46,7 +48,7 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | `backend-ruff.log` | `ruff check . && ruff format --check .` |
 | `backend-checks.log` | `check --deploy --fail-level WARNING` (staging-like synthetic settings) and the refused incomplete production start |
 | `backend-migrations.log` | `makemigrations --check --dry-run`, `showmigrations` |
-| `backend-tests.log` | `manage.py test --verbosity 2` on PostgreSQL 16 (128 tests) |
+| `backend-tests.log` | `manage.py test --verbosity 2` on PostgreSQL 16 (133 tests) |
 | `frontend-quality.log` | format, lint, type check, unit tests |
 | `frontend-builds.log` | staging and production builds with `verify:studio-excluded` |
 | `frontend-e2e-chromium-local.log` | Chromium desktop and mobile browser tests without the visual project (local Chromium; visual baselines are authoritative only in the CI container) |

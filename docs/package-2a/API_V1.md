@@ -112,7 +112,7 @@
 | `POST /auth/register` | Public, **only while registration is open** | `{"email","full_name"}`. No password. | `202 {"status":"verification_sent"}`, always the same | `403 registration_closed` (checked before CSRF, throttling and validation); `400 invalid_request` (email format, `full_name` 1–150 characters, any other field such as `password`); `429` |
 | `POST /auth/verify-email` | Public | `{"uid","token","password"}` | `200 {"status":"verified"}`; the account's first password is set and the email verified; any sessions are revoked | `400 invalid_token` (expired, reused, tampered, unknown `uid`, or an account that activates by invitation instead); `400 invalid_request` (`password` missing or failing the policy, checked only after the token is valid; the link stays usable); `429` |
 | `POST /auth/verify-email/resend` | Public | `{"email"}` | `202 {"status":"verification_sent"}`, always the same | `400 invalid_request`; `429` |
-| `POST /auth/login` | Public | `{"email","password"}` | `200 {"user": Me}`; session created and rotated | `400 invalid_credentials`; `403 email_not_verified`; `429` |
+| `POST /auth/login` | Public | `{"email","password"}` | `200 {"user": Me}`; any existing session in the browser is ended and a **new** session is created, never MFA-verified | `400 invalid_credentials`; `403 email_not_verified`; `429` |
 | `POST /auth/logout` | Public (idempotent) | none | `204`; current session ended | `403 csrf_failed` |
 | `POST /auth/password-reset/request` | Public | `{"email"}` | `202 {"status":"reset_requested"}`, always the same | `400 invalid_request` (malformed email only); `429` |
 | `POST /auth/password-reset/confirm` | Public | `{"uid","token","new_password"}`, with a reset or an invitation token | `200 {"status":"password_reset"}`; all of the user's sessions revoked; the caller is **not** signed in | `400 invalid_token` (also: a reset token for an unverified account); `400 invalid_request` (password policy); `429` |
@@ -137,15 +137,15 @@
 **Sign-in:**
 - Accounts cannot sign in before activation, because they have no usable password.
 - The session receives an absolute deadline from sign-in (14 days, or 12 hours while privileged; see `IDENTITY_AND_SESSIONS.md`).
-- Privileged users receive a session that is authenticated but not MFA-verified.
+- Privileged users receive a session that is authenticated but not MFA-verified. This includes signing in again from a session that was already MFA-verified: the earlier session is ended, so fresh MFA is required.
 
 ### MFA (privileged users only)
 
 | Method and path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `POST /auth/mfa/totp/setup` | Session, privileged, not enrolled | none | `200 {"secret","otpauth_uri","qr_svg"}` | `401`; `403 permission_denied` (not privileged); `409 conflict` (already enrolled) |
-| `POST /auth/mfa/totp/confirm` | Session, privileged, setup started | `{"code"}` (6 digits) | `200 {"recovery_codes":["…" ×10], "user": Me}`; session MFA-verified and rotated | `400 invalid_code`; `409 conflict` (no pending setup, or already enrolled); `429` |
-| `POST /auth/mfa/verify` | Session, privileged, enrolled | `{"code"}` or `{"recovery_code"}`, exactly one | `200 {"user": Me}`; session MFA-verified and rotated | `400 invalid_code`; `400 invalid_request` (both or neither field); `409 conflict` (not enrolled); `429` |
+| `POST /auth/mfa/totp/confirm` | Session, privileged, setup started | `{"code"}` (6 digits) | `200 {"recovery_codes":["…" ×10], "user": Me}`; session MFA-verified and rotated | `400 invalid_code`; `401 not_authenticated` (session revoked while the request was in flight; enrollment rolled back); `409 conflict` (no pending setup, or already enrolled); `429` |
+| `POST /auth/mfa/verify` | Session, privileged, enrolled | `{"code"}` or `{"recovery_code"}`, exactly one | `200 {"user": Me}`; session MFA-verified and rotated | `400 invalid_code`; `400 invalid_request` (both or neither field); `401 not_authenticated` (session revoked while the request was in flight; code not consumed); `409 conflict` (not enrolled); `429` |
 
 **MFA flow (privileged user):**
 
@@ -163,6 +163,7 @@ Employer/admin endpoints before verification ─► 403 mfa_required
 - Concurrent confirmations produce exactly one confirmed TOTP device and one recovery-code set; the others get `409 conflict`.
 - Partial unique indexes allow at most one confirmed TOTP device and one confirmed recovery-code device per user, even without the lock (migration `identity.0002`).
 - A failed attempt's django-otp throttle increment commits; the failure is audited after the transaction.
+- Rotation and revocation share the account lock. An MFA request whose session was revoked in flight gets `401 not_authenticated` and recreates nothing.
 
 ### Current user and organization context
 

@@ -161,3 +161,110 @@ class DeviceUniquenessConstraintTests(ConcurrencyTestCase):
         StaticDevice.objects.create(user=user, name="recovery", confirmed=True)
         with self.assertRaises(IntegrityError), transaction.atomic():
             StaticDevice.objects.create(user=user, name="recovery", confirmed=True)
+
+
+class RotationAfterRevocationTests(ConcurrencyTestCase):
+    """Review finding: an in-flight MFA request must not recreate a revoked session."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = make_user("emp@example.test")
+        add_member(self.user, make_org("acme"), "owner")
+        self.device = enroll_totp(self.user)
+        self.client_ = signed_in(self.user)
+
+    def assert_no_live_session(self):
+        from django.contrib.sessions.models import Session
+
+        from apps.identity.models import UserSession
+
+        self.assertFalse(UserSession.objects.filter(user=self.user).exists())
+        live = [s for s in Session.objects.all() if s.get_decoded().get("_auth_user_id")]
+        self.assertEqual(live, [])
+        self.assertEqual(self.client_.get("/me").status_code, 401)
+
+    def test_revocation_before_rotation_is_not_undone(self):
+        """The session is revoked after the MFA request was authenticated but before it
+        rotates the session: the request must fail and create nothing."""
+        from unittest import mock
+
+        from apps.identity import sessions, views
+
+        arrived, proceed = threading.Event(), threading.Event()
+        real_lock = views._lock_user
+
+        def paused_lock(user):
+            arrived.set()
+            proceed.wait(10)
+            return real_lock(user)
+
+        result = {}
+
+        def mfa_request():
+            try:
+                result["response"] = self.client_.post(
+                    "/auth/mfa/verify", {"code": totp_code(self.device)}
+                )
+            finally:
+                connections.close_all()
+
+        with mock.patch.object(views, "_lock_user", paused_lock):
+            thread = threading.Thread(target=mfa_request)
+            thread.start()
+            self.assertTrue(arrived.wait(10))
+            revoked = sessions.revoke(self.user)  # e.g. a password reset elsewhere
+            proceed.set()
+            thread.join(30)
+
+        self.assertEqual(revoked, 1)
+        self.assertEqual(result["response"].status_code, 401, result["response"].content)
+        self.assert_no_live_session()
+        self.device.refresh_from_db()
+        self.assertEqual(self.device.last_t, -1)  # the code was not consumed either
+
+    def test_revocation_during_rotation_waits_and_then_ends_the_new_session(self):
+        """A revocation that starts while the MFA request holds the account lock waits for
+        it, then revokes the rotated session too."""
+        from unittest import mock
+
+        from apps.identity import sessions
+
+        rotated, proceed = threading.Event(), threading.Event()
+        real_rotate = sessions.rotate
+
+        def paused_rotate(request):
+            real_rotate(request)
+            rotated.set()
+            proceed.wait(10)
+
+        result = {}
+
+        def mfa_request():
+            try:
+                result["response"] = self.client_.post(
+                    "/auth/mfa/verify", {"code": totp_code(self.device)}
+                )
+            finally:
+                connections.close_all()
+
+        def revoke():
+            try:
+                result["revoked"] = sessions.revoke(self.user)
+            finally:
+                connections.close_all()
+
+        with mock.patch.object(sessions, "rotate", paused_rotate):
+            mfa = threading.Thread(target=mfa_request)
+            mfa.start()
+            self.assertTrue(rotated.wait(10))
+            revoker = threading.Thread(target=revoke)
+            revoker.start()
+            revoker.join(1)
+            self.assertTrue(revoker.is_alive(), "revocation must wait for the account lock")
+            proceed.set()
+            mfa.join(30)
+            revoker.join(30)
+
+        self.assertIn(result["response"].status_code, (200, 400))
+        self.assertEqual(result["revoked"], 1)  # the rotated session, registered in time
+        self.assert_no_live_session()

@@ -53,6 +53,8 @@ None of the following is a material conflict. Each is a scoped implementation ch
 | 4. Sign-out | Navigates to sign-in only after the backend confirms logout; otherwise a persistent error alert with "Try again" | `account-menu.test.tsx`; full-stack candidate journey (logout request aborted, then retried) |
 | Registration switch (D-062) | `PUBLIC_REGISTRATION_ENABLED`; `GET /auth/registration`; `/register` rendered per request and fails closed | `RegistrationClosedTests`, `RegistrationSwitchTests`, `registration.test.ts`, browser and full-stack specs |
 | SES (D-061) | Decision recorded; staging delivery checks written | `EMAIL_DELIVERY.md` |
+| Re-review: fresh MFA at sign-in (IMP-060) | A successful password sign-in ends the existing session (`sessions.discard_current`) before `login()`, so MFA verification, the active organization and the old deadline never carry forward | `test_sessions.py::FreshSignInTests` (employer and platform admin start MFA-verified, sign in again, are denied until fresh MFA succeeds). All 3 tests failed before the fix |
+| Re-review: rotation cannot revive a revoked session (IMP-061) | `rotate` and `revoke` share the account row lock; rotation re-checks the original session under it immediately before creating the replacement; MFA completion runs in the same locked transaction as code verification | `test_mfa_concurrency.py::RotationAfterRevocationTests` (PostgreSQL, two threads, deterministic pause points). Both tests failed before the fix (the revoked session came back MFA-verified) |
 
 ## Limitations (known at design time)
 
