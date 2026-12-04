@@ -5,9 +5,9 @@ import { brand } from "@/config/brand";
 import { Logo } from "@/design-system/brand/logo";
 import { Avatar } from "../ui/avatar";
 import { IconLink } from "../ui/button";
-import { DropdownMenu } from "../ui/dropdown-menu";
+import type { Viewer } from "@/lib/auth/types";
+import { AccountMenu } from "./account-menu";
 import { MobileNavDrawer } from "./mobile-nav-drawer";
-import { PreviewBanner } from "./preview-banner";
 import { SidebarNav } from "./sidebar-nav";
 import { SkipLink } from "./skip-link";
 
@@ -16,13 +16,22 @@ import { SkipLink } from "./skip-link";
  * Super Admin (compact density) applications. Reference: design-reference
  * DashboardLayout, Sidebar and TopNav. Sidebar from `lg`, drawer below it.
  */
+export interface WorkspaceShellProps {
+  readonly navigation: AreaNavigation;
+  readonly viewer: Viewer;
+  readonly children: ReactNode;
+  /** Optional notice above the header (used only by design previews). */
+  readonly banner?: ReactNode;
+  readonly canSignOut?: boolean;
+}
+
 export function WorkspaceShell({
   navigation,
+  viewer,
   children,
-}: {
-  navigation: AreaNavigation;
-  children: ReactNode;
-}) {
+  banner,
+  canSignOut = true,
+}: WorkspaceShellProps) {
   const notifications = findItem(navigation, "notifications");
   const account = findItem(navigation, "account");
   return (
@@ -48,7 +57,7 @@ export function WorkspaceShell({
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="bg-card/90 border-border sticky top-0 z-40 border-b backdrop-blur-sm">
-          <PreviewBanner area={navigation.label} />
+          {banner}
           <div className="flex h-14 items-center gap-2 px-4 lg:h-16 lg:px-6">
             <MobileNavDrawer navigation={navigation} title={navigation.label} />
             <Link href={navigation.basePath} className="rounded-lg lg:hidden">
@@ -65,26 +74,21 @@ export function WorkspaceShell({
                   icon={notifications.icon}
                 />
               )}
-              {account && (
-                <DropdownMenu
-                  triggerLabel="Account menu"
-                  triggerClassName="hover:bg-muted flex min-h-(--target-min) items-center rounded-full p-1"
-                  trigger={<Avatar size="sm" decorative />}
-                  header={
-                    <p className="text-body-sm text-muted-foreground">
-                      Not signed in. Accounts arrive with Package 2.
-                    </p>
-                  }
-                  items={[
-                    {
-                      kind: "link",
-                      label: account.label,
-                      href: hrefFor(navigation, account),
-                      icon: account.icon,
-                    },
-                  ]}
-                />
-              )}
+              <AccountMenu
+                viewer={viewer}
+                canSignOut={canSignOut}
+                triggerClassName="hover:bg-muted flex min-h-(--target-min) items-center rounded-full p-1"
+                trigger={<Avatar size="sm" decorative />}
+                link={
+                  account
+                    ? {
+                        label: account.label,
+                        href: hrefFor(navigation, account),
+                        icon: account.icon,
+                      }
+                    : undefined
+                }
+              />
             </div>
           </div>
         </header>

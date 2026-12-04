@@ -1,22 +1,25 @@
 /**
  * Verifies that a staging or production build contains no Design System Studio
- * (D-018) and no unprotected application shell previews (Package 1, D-006:
- * /career, /employer, /admin until authentication exists). Run after `next build` with NEXT_PUBLIC_APP_ENV=staging or production:
+ * (D-018), including the shell previews under /design-system/previews (D-006),
+ * and that it does contain the authenticated areas /career, /employer and /admin
+ * (Package 2A). Run after `next build` with NEXT_PUBLIC_APP_ENV=staging or production:
  *
  *   NEXT_PUBLIC_APP_ENV=production pnpm build && pnpm verify:studio-excluded
  *
- * Checks: the route is absent from the build manifests, no compiled route
- * directory exists for it, and the studio's unique marker string appears in no
- * build output file (server or client).
+ * Checks: the studio route is absent from the build manifests, no compiled route
+ * directory exists for it, the studio and shell-preview marker strings appear in
+ * no build output file (server or client), and every protected area is compiled.
+ * That the protected areas redirect anonymous callers is verified by the browser
+ * tests against the same build (e2e/protected-routes.spec.ts).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const STUDIO_PATH = "/design-system";
 const MARKER = "cp-design-system-studio-v1";
-// Keep in sync with src/config/preview.ts and src/config/navigation.ts.
-const PREVIEW_PATHS = ["/career", "/employer", "/admin"];
+// Keep in sync with src/config/preview.ts and src/lib/auth/access.ts.
 const PREVIEW_MARKER = "cp-shell-preview-v1";
+const PROTECTED_PATHS = ["/career", "/employer", "/admin"];
 const nextDir = join(import.meta.dirname, "..", ".next");
 const failures = [];
 
@@ -41,17 +44,23 @@ for (const manifest of [
   const file = join(nextDir, manifest);
   if (!existsSync(file)) continue;
   const content = readFileSync(file, "utf8");
-  for (const path of [STUDIO_PATH, ...PREVIEW_PATHS]) {
-    // Route paths appear quoted in the manifests, e.g. "/admin" or "/admin/[section]".
-    if (content.includes(`"${path}"`) || content.includes(`"${path}/`)) {
-      failures.push(`${manifest} references ${path}`);
-    }
+  // Route paths appear quoted in the manifests, e.g. "/design-system" or "/design-system/[x]".
+  if (content.includes(`"${STUDIO_PATH}"`) || content.includes(`"${STUDIO_PATH}/`)) {
+    failures.push(`${manifest} references ${STUDIO_PATH}`);
   }
 }
 
-for (const dir of ["design-system", ...PREVIEW_PATHS.map((path) => path.slice(1))]) {
-  if (existsSync(join(nextDir, "server", "app", dir))) {
-    failures.push(`.next/server/app/${dir} exists`);
+if (existsSync(join(nextDir, "server", "app", "design-system"))) {
+  failures.push(".next/server/app/design-system exists");
+}
+
+const appPaths = join(nextDir, "app-path-routes-manifest.json");
+const appRoutes = existsSync(appPaths)
+  ? Object.values(JSON.parse(readFileSync(appPaths, "utf8")))
+  : [];
+for (const path of PROTECTED_PATHS) {
+  for (const route of [path, `${path}/[section]`]) {
+    if (!appRoutes.includes(route)) failures.push(`protected route ${route} is missing`);
   }
 }
 
@@ -78,10 +87,10 @@ function scan(dir) {
 scan(nextDir);
 
 if (failures.length > 0) {
-  console.error(`Development-only routes found in a ${appEnv} build:`);
+  console.error(`The ${appEnv} build failed the route check:`);
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
 console.warn(
-  `OK: no Design System Studio or shell previews in the ${appEnv} build (${String(scanned)} output files scanned, routes ${[STUDIO_PATH, ...PREVIEW_PATHS].join(", ")} absent).`,
+  `OK: no Design System Studio or shell previews in the ${appEnv} build (${String(scanned)} output files scanned, ${STUDIO_PATH} absent); protected routes ${PROTECTED_PATHS.join(", ")} present.`,
 );

@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { adminNavigation } from "@/config/navigation";
 
 /** 404 inside the Super Admin shell. The HTTP status is 404 (Next.js not-found). */
-export default function SuperAdminNotFound() {
+export default function AdminNotFound() {
   return (
     <NotFoundState
       headingLevel={1}

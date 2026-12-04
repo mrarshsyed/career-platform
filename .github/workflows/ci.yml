@@ -1,4 +1,4 @@
-# Continuous integration for the frontend (Milestones 1.2–1.3).
+# Continuous integration for the frontend (Milestones 1.2–1.3) and the backend (Package 2A).
 # See docs/TESTING_AND_CI.md. Read-only token, no secrets, no deployment.
 name: CI
 
@@ -179,10 +179,165 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  backend:
+    name: Backend (lint, checks, migrations, integration tests on PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Pinned Python image (by digest); PostgreSQL runs as a pinned service container.
+    container:
+      image: python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f
+    services:
+      postgres:
+        image: postgres:16.11@sha256:468e1f126ca5af849799cda06ac9b03d8090aae9fa5163408b3e8da44fad0702
+        env:
+          POSTGRES_DB: cp_ci
+          POSTGRES_USER: cp_ci
+          # CI-only credential for a throwaway database; not a secret.
+          POSTGRES_PASSWORD: cp_ci_only
+        options: >-
+          --health-cmd "pg_isready -U cp_ci -d cp_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      POSTGRES_DB: cp_ci
+      POSTGRES_USER: cp_ci
+      POSTGRES_PASSWORD: cp_ci_only
+      POSTGRES_HOST: postgres
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned dependencies
+        run: pip install --no-cache-dir -r requirements-dev.txt
+      - name: Lint and format (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Startup validation rejects an incomplete production environment
+        env:
+          DJANGO_ENV: production
+        run: |
+          if python manage.py check > validation.log 2>&1; then
+            echo "::error::A production environment without its required settings was accepted."
+            exit 1
+          fi
+          grep -q "DJANGO_SECRET_KEY is required" validation.log
+          echo "Startup validation refused the incomplete production environment."
+      - name: Deployment checks (staging-like environment)
+        env:
+          DJANGO_ENV: staging
+          DJANGO_ALLOWED_HOSTS: staging.example.test
+          DJANGO_CSRF_TRUSTED_ORIGINS: https://staging.example.test
+          FRONTEND_BASE_URL: https://staging.example.test
+          EMAIL_HOST: smtp.example.test
+          DEFAULT_FROM_EMAIL: no-reply@example.test
+        run: |
+          DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
+            python manage.py check --deploy --fail-level WARNING
+      - name: No missing migrations
+        env:
+          DJANGO_ENV: development
+        run: python manage.py makemigrations --check --dry-run
+      - name: Apply migrations to PostgreSQL
+        env:
+          DJANGO_ENV: development
+        run: python manage.py migrate --noinput
+      - name: Integration tests (PostgreSQL)
+        env:
+          DJANGO_ENV: test
+        run: python manage.py test --verbosity 2 --parallel 1
+
+  fullstack:
+    name: Full-stack browser tests (staging build + Django + PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.11@sha256:468e1f126ca5af849799cda06ac9b03d8090aae9fa5163408b3e8da44fad0702
+        env:
+          POSTGRES_DB: cp_e2e
+          POSTGRES_USER: cp_e2e
+          # CI-only credential for a throwaway database; not a secret.
+          POSTGRES_PASSWORD: cp_e2e_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cp_e2e -d cp_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      BACKEND_INTERNAL_URL: http://127.0.0.1:8000
+      E2E_MANAGE: docker exec cp-backend python manage.py
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the backend (pinned Python image, development settings, file email)
+        working-directory: .
+        run: |
+          mkdir -p backend/.e2e-mail
+          echo "E2E_MAIL_DIR=$GITHUB_WORKSPACE/backend/.e2e-mail" >> "$GITHUB_ENV"
+          docker run -d --name cp-backend --network host \
+            -v "$GITHUB_WORKSPACE/backend:/app" -w /app \
+            -e DJANGO_ENV=development \
+            -e POSTGRES_DB=cp_e2e -e POSTGRES_USER=cp_e2e -e POSTGRES_PASSWORD=cp_e2e_only \
+            -e POSTGRES_HOST=127.0.0.1 \
+            -e FRONTEND_BASE_URL=http://127.0.0.1:3200 \
+            -e EMAIL_FILE_PATH=/app/.e2e-mail \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+            python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f \
+            sh -c "pip install --no-cache-dir -r requirements.txt && python manage.py migrate --noinput && exec python manage.py runserver 127.0.0.1:8000 --noreload"
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs cp-backend
+          exit 1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium for the pinned Playwright version
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Staging build passes the route check
+        env:
+          NEXT_PUBLIC_APP_ENV: staging
+        run: |
+          pnpm build
+          pnpm verify:studio-excluded
+      - name: Full-stack browser tests
+        run: pnpm test:e2e:fullstack
+      - name: Backend log
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: docker logs cp-backend 2>&1 | tail -200
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-fullstack
+          path: |
+            frontend/playwright-report-fullstack/
+            frontend/test-results-fullstack/
+          retention-days: 14
+          if-no-files-found: ignore
+
   result:
     name: CI result
     if: ${{ always() }}
-    needs: [guards, quality, audit, browser]
+    needs: [guards, quality, audit, browser, backend, fullstack]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

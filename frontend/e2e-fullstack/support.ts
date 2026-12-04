@@ -1,0 +1,133 @@
+import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+
+export const PASSWORD = "e2e-only-passphrase-7781";
+const MAIL_DIR = process.env.E2E_MAIL_DIR ?? join(process.cwd(), "..", "backend", ".e2e-mail");
+const MANAGE = (process.env.E2E_MANAGE ?? "../backend/.venv/bin/python ../backend/manage.py").split(
+  " ",
+);
+
+/** Unique synthetic address per test run (development data is synthetic only, D-008). */
+export function uniqueEmail(label: string): string {
+  return `${label}-${String(Date.now())}-${String(Math.floor(Math.random() * 1e6))}@example.test`;
+}
+
+/** Run an operator command on the backend (controlled provisioning). */
+export function manage(...args: string[]): string {
+  const [command, ...prefix] = MANAGE;
+  if (!command) throw new Error("E2E_MANAGE is empty");
+  return execFileSync(command, [...prefix, ...args], { encoding: "utf8" });
+}
+
+function messagesFor(email: string): string[] {
+  const files = readdirSync(MAIL_DIR)
+    .map((name) => join(MAIL_DIR, name))
+    .sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
+  return files
+    .map((file) => readFileSync(file, "utf8"))
+    .filter((body) => body.includes(`To: ${email}`));
+}
+
+/** Newest link to `path` in mail sent to `email`, polling until it arrives. */
+export async function linkFromMail(email: string, path: string, after = 0): Promise<string> {
+  let link: string | undefined;
+  await expect
+    .poll(
+      () => {
+        const pattern = new RegExp(
+          `https?://[^\\s]+${path.replace(/\//g, "\\/")}\\?uid=[^\\s]+`,
+          "g",
+        );
+        const links = messagesFor(email).flatMap((body) => body.match(pattern) ?? []);
+        link = links.length > after ? links.at(-1) : undefined;
+        return link;
+      },
+      { timeout: 10_000 },
+    )
+    .toBeTruthy();
+  return new URL(link ?? "").pathname + new URL(link ?? "").search;
+}
+
+export function mailCount(email: string): number {
+  return readdirSafe().length === 0 ? 0 : messagesFor(email).length;
+}
+
+function readdirSafe(): string[] {
+  try {
+    return readdirSync(MAIL_DIR);
+  } catch {
+    return [];
+  }
+}
+
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits), as authenticator apps compute it. */
+export function totp(secretBase32: string, offsetSteps = 0): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secretBase32.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g)?.map((byte) => parseInt(byte, 2)) ?? []);
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30) + offsetSteps));
+  const hmac = createHmac("sha1", key).update(counter).digest();
+  const offset = (hmac.at(-1) ?? 0) & 0xf;
+  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return code.toString().padStart(6, "0");
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD, next?: string) {
+  await page.goto(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+export async function setPasswordFromLink(page: Page, link: string, password = PASSWORD) {
+  await page.goto(link);
+  await page.getByLabel(/^New password/).fill(password);
+  await page.getByLabel("Confirm new password").fill(password);
+  await page.getByRole("button", { name: "Set password" }).click();
+  await expect(page.getByText("Password set")).toBeVisible();
+}
+
+/** Completes TOTP enrollment on /mfa and returns the secret. */
+export async function enrollMfa(page: Page): Promise<string> {
+  await page.getByRole("button", { name: "Set up two-factor authentication" }).click();
+  const secret = (await page.locator("code").first().textContent()) ?? "";
+  expect(secret).toMatch(/^[A-Z2-7]+$/);
+  await page.getByLabel("6-digit code").fill(totp(secret));
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(
+    page.getByRole("list", { name: "Recovery codes" }).getByRole("listitem"),
+  ).toHaveCount(10);
+  await page.getByRole("button", { name: "I have saved these codes, continue" }).click();
+  return secret;
+}
+
+/** Same-origin API call from the signed-in page, with the CSRF header. */
+export async function apiFromPage(page: Page, method: string, path: string, body?: unknown) {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      await fetch("/api/v1/auth/csrf");
+      const csrf =
+        document.cookie
+          .split("; ")
+          .find((c) => c.startsWith("cp_csrftoken="))
+          ?.split("=")[1] ?? "";
+      const response = await fetch(`/api/v1${path}`, {
+        method,
+        headers: { "content-type": "application/json", "X-CSRFToken": csrf },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return {
+        status: response.status,
+        body: (await response.json().catch(() => null)) as unknown,
+      };
+    },
+    { method, path, body },
+  );
+}

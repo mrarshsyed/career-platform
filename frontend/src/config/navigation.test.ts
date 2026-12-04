@@ -11,7 +11,6 @@ import {
   isActivePath,
   publicNavigation,
 } from "./navigation";
-import { isShellPreviewEnabled, PREVIEW_PAGE_EXTENSION } from "./preview";
 
 describe("navigation configuration", () => {
   it("covers the destinations required by Package 1", () => {
@@ -109,15 +108,5 @@ describe("navigation configuration", () => {
       "/#how-it-works",
       "/#availability",
     ]);
-  });
-});
-
-describe("shell preview availability (D-006)", () => {
-  it("enables the unprotected shells only in development", () => {
-    expect(isShellPreviewEnabled("development")).toBe(true);
-    expect(isShellPreviewEnabled("staging")).toBe(false);
-    expect(isShellPreviewEnabled("production")).toBe(false);
-    expect(isShellPreviewEnabled(null)).toBe(false);
-    expect(PREVIEW_PAGE_EXTENSION).toBe("preview.tsx");
   });
 });

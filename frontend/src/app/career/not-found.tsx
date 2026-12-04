@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { candidateNavigation } from "@/config/navigation";
 
 /** 404 inside the Candidate shell. The HTTP status is 404 (Next.js not-found). */
-export default function CandidateNotFound() {
+export default function CareerNotFound() {
   return (
     <NotFoundState
       headingLevel={1}

@@ -8,7 +8,8 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(scrollWidth, "page must not scroll horizontally").toBeLessThanOrEqual(clientWidth);
 }
 
-const UNKNOWN_ROUTES = ["/this-route-does-not-exist", "/career/unknown/deeply/nested"];
+// Paths under /career, /employer and /admin redirect anonymous callers to sign-in (Package 2A).
+const UNKNOWN_ROUTES = ["/this-route-does-not-exist", "/unknown/deeply/nested"];
 const DESCRIPTION =
   "The page you are looking for may have moved, been removed, or is temporarily unavailable.";
 

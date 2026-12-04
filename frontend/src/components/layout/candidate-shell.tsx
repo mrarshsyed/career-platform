@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { candidateNavigation as nav, hrefFor, findItem } from "@/config/navigation";
+import { candidateNavigation, findItem, hrefFor, type AreaNavigation } from "@/config/navigation";
 import { Logo } from "@/design-system/brand/logo";
+import type { Viewer } from "@/lib/auth/types";
 import { Avatar } from "../ui/avatar";
 import { IconLink } from "../ui/button";
-import { DropdownMenu } from "../ui/dropdown-menu";
 import { Icon } from "../icons/icons";
+import { AccountMenu } from "./account-menu";
 import { AreaNavLink } from "./nav-link";
-import { PreviewBanner } from "./preview-banner";
 import { SkipLink } from "./skip-link";
 
 /**
@@ -16,7 +16,23 @@ import { SkipLink } from "./skip-link";
  * below `lg` (a Package 1 requirement; the reference used a menu drop-down
  * from `md`, where five labels plus the utilities overflow at 768 px).
  */
-export function CandidateShell({ children }: { children: ReactNode }) {
+export interface CandidateShellProps {
+  readonly viewer: Viewer;
+  readonly children: ReactNode;
+  /** Defaults to the real `/career` navigation; design previews pass a re-based copy. */
+  readonly navigation?: AreaNavigation;
+  /** Optional notice above the header (used only by design previews). */
+  readonly banner?: ReactNode;
+  readonly canSignOut?: boolean;
+}
+
+export function CandidateShell({
+  viewer,
+  children,
+  navigation: nav = candidateNavigation,
+  banner,
+  canSignOut = true,
+}: CandidateShellProps) {
   const mainItems = nav.sections.flatMap((section) => section.items);
   const utility = (segment: string) => {
     const item = findItem(nav, segment);
@@ -32,7 +48,7 @@ export function CandidateShell({ children }: { children: ReactNode }) {
     <div data-experience="candidate" className="bg-canvas flex min-h-dvh flex-col">
       <SkipLink />
       <header className="bg-card border-border sticky top-0 z-40 border-b shadow-xs">
-        <PreviewBanner area="Candidate" />
+        {banner}
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
           <Link href={nav.basePath} className="shrink-0 rounded-lg">
             <Logo variant="full" className="max-sm:[&>span:last-child]:sr-only" />
@@ -62,8 +78,9 @@ export function CandidateShell({ children }: { children: ReactNode }) {
               label={notifications.label}
               icon={notifications.icon}
             />
-            <DropdownMenu
-              triggerLabel="Account menu"
+            <AccountMenu
+              viewer={viewer}
+              canSignOut={canSignOut}
               triggerClassName="hover:bg-muted ms-1 flex min-h-(--target-min) items-center gap-1.5 rounded-full py-1 ps-1 pe-2"
               trigger={
                 <>
@@ -71,14 +88,7 @@ export function CandidateShell({ children }: { children: ReactNode }) {
                   <Icon name="chevron-down" className="text-muted-foreground size-3.5" />
                 </>
               }
-              header={
-                <p className="text-body-sm text-muted-foreground">
-                  Not signed in. Accounts arrive with Package 2.
-                </p>
-              }
-              items={[
-                { kind: "link", label: profile.label, href: profile.href, icon: profile.icon },
-              ]}
+              link={{ label: profile.label, href: profile.href, icon: profile.icon }}
             />
           </div>
         </div>
