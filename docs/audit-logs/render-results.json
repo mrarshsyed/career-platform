@@ -1,0 +1,1794 @@
+[
+ {
+  "route": "PROD /",
+  "vp": "desktop",
+  "errs": [],
+  "failed": [],
+  "text": "CareerAI\nHow It Works\nOpportunities\nCareer Intelligence\nAssessments\nAdmin / Recruiter →\nSign In\nGet Started\nAI-Powered C"
+ },
+ {
+  "route": "PROD /",
+  "vp": "mobile",
+  "errs": [],
+  "failed": [],
+  "text": "CareerAI\nSign In\nGet Started\nAI-Powered Career Intelligence\nYour career deserves its own intelligence.\n\nUnderstand your "
+ },
+ {
+  "route": "/dashboard",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 3461,
+  "h1": [
+   "CareerAI",
+   "Super Admin Dashboard"
+  ],
+  "noAlt": 0,
+  "btnNoName": 3,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 29,
+  "links": 16,
+  "main": true
+ },
+ {
+  "route": "/users",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1129,
+  "h1": [
+   "CareerAI",
+   "Admin User Management"
+  ],
+  "noAlt": 0,
+  "btnNoName": 9,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 19,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/user-management",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1121,
+  "h1": [
+   "CareerAI",
+   "Admin User Management"
+  ],
+  "noAlt": 0,
+  "btnNoName": 9,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 19,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/roles",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1655,
+  "h1": [
+   "CareerAI",
+   "Roles & Permissions"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 15,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/activity",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1348,
+  "h1": [
+   "CareerAI",
+   "Activity Logs"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 15,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/organizations",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1884,
+  "h1": [
+   "CareerAI",
+   "Organizations"
+  ],
+  "noAlt": 0,
+  "btnNoName": 11,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 30,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/organizations/1",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1656,
+  "h1": [
+   "CareerAI",
+   "Stripe"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 19,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/organizations/999",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 424,
+  "h1": [
+   "CareerAI"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 8,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/candidates",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2993,
+  "h1": [
+   "CareerAI",
+   "Candidate Intelligence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 14,
+  "inputsNoLabel": 10,
+  "inputs": 10,
+  "buttons": 43,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/recruiters",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 356,
+  "h1": [
+   "CareerAI",
+   "Recruiters — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2741,
+  "h1": [
+   "CareerAI",
+   "Jobs"
+  ],
+  "noAlt": 0,
+  "btnNoName": 11,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 38,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs/1",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2099,
+  "h1": [
+   "CareerAI",
+   "Senior Software Engineer"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 23,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs/999",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2099,
+  "h1": [
+   "CareerAI",
+   "Senior Software Engineer"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 23,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs/create",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 311,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 6,
+  "links": 0,
+  "main": false
+ },
+ {
+  "route": "/ai-insights",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 365,
+  "h1": [
+   "CareerAI",
+   "AI Insights — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/analytics",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 361,
+  "h1": [
+   "CareerAI",
+   "Analytics — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/assessments",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 365,
+  "h1": [
+   "CareerAI",
+   "Assessments — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/reports",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 353,
+  "h1": [
+   "CareerAI",
+   "Reports — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/brand-kit",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 4062,
+  "h1": [
+   "CareerAI",
+   "Brand Kit & Design System"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 3,
+  "inputs": 3,
+  "buttons": 12,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/components",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2174,
+  "h1": [
+   "CareerAI",
+   "Component Library"
+  ],
+  "noAlt": 0,
+  "btnNoName": 10,
+  "inputsNoLabel": 5,
+  "inputs": 11,
+  "buttons": 27,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/settings",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 355,
+  "h1": [
+   "CareerAI",
+   "Settings — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/candidate",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2425,
+  "h1": [
+   "Your career deserves its own intelligence."
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 1,
+  "links": 13,
+  "main": false
+ },
+ {
+  "route": "/candidate/signup",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 557,
+  "h1": [
+   "Create your Career Profile"
+  ],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 3,
+  "inputs": 4,
+  "buttons": 5,
+  "links": 4,
+  "main": false
+ },
+ {
+  "route": "/candidate/signin",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 488,
+  "h1": [
+   "Welcome back"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 2,
+  "inputs": 3,
+  "buttons": 4,
+  "links": 3,
+  "main": false
+ },
+ {
+  "route": "/candidate/verify",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 448,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 7,
+  "links": 2,
+  "main": false
+ },
+ {
+  "route": "/candidate/onboarding",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 353,
+  "h1": [
+   "Let's understand your career."
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 2,
+  "links": 0,
+  "main": false
+ },
+ {
+  "route": "/candidate/home",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2390,
+  "h1": [
+   "Good morning, Sarah."
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 37,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/opportunities",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1499,
+  "h1": [
+   "Best Matches"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 31,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/opportunities/1",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 3544,
+  "h1": [
+   "Senior Product Manager — Platform"
+  ],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 30,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/applications",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1513,
+  "h1": [
+   "Applications"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 20,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/profile",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1279,
+  "h1": [
+   "Sarah Chen"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 18,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/intelligence",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1672,
+  "h1": [
+   "Career Intelligence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 8,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/skills",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 877,
+  "h1": [
+   "Skills & Assessments"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 22,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/assistant",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 632,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 17,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/profile/edit",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 643,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 11,
+  "inputs": 11,
+  "buttons": 20,
+  "links": 6,
+  "main": true
+ },
+ {
+  "route": "/candidate/settings",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 419,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 4,
+  "inputs": 4,
+  "buttons": 19,
+  "links": 6,
+  "main": true
+ },
+ {
+  "route": "/candidate/interview",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 643,
+  "h1": [
+   "Interview"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 15,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/notifications",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2037,
+  "h1": [
+   "Notifications"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 12,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/grow",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1624,
+  "h1": [
+   "Grow"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 18,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/inbox",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 3313,
+  "h1": [
+   "All Messages"
+  ],
+  "noAlt": 0,
+  "btnNoName": 16,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 78,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/ai-apply",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2037,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 9,
+  "inputsNoLabel": 9,
+  "inputs": 15,
+  "buttons": 26,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/offer-analyzer",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 552,
+  "h1": [
+   "AI Offer Analyzer"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 7,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/career-evidence",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1557,
+  "h1": [
+   "Career Evidence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 6,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 33,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/resume",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1079,
+  "h1": [
+   "Resume Intelligence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 17,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/ai-trust",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 2481,
+  "h1": [
+   "AI Control Center"
+  ],
+  "noAlt": 0,
+  "btnNoName": 13,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 35,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/growth-mode",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 481,
+  "h1": [
+   "Congratulations!"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 7,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/promotion",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 1665,
+  "h1": [
+   "Promotion Readiness"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 14,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/apply",
+  "vp": "desktop",
+  "errs": [],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 683,
+  "h1": [
+   "Apply for Job"
+  ],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 10,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/does-not-exist",
+  "vp": "desktop",
+  "errs": [
+   "warning: No routes matched location \"/does-not-exist\" "
+  ],
+  "sw": 1440,
+  "cw": 1440,
+  "len": 0,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 0,
+  "links": 0,
+  "main": false
+ },
+ {
+  "route": "/dashboard",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 3437,
+  "h1": [
+   "CareerAI",
+   "Super Admin Dashboard"
+  ],
+  "noAlt": 0,
+  "btnNoName": 3,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 29,
+  "links": 16,
+  "main": true
+ },
+ {
+  "route": "/users",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1129,
+  "h1": [
+   "CareerAI",
+   "Admin User Management"
+  ],
+  "noAlt": 0,
+  "btnNoName": 9,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 19,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/user-management",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1121,
+  "h1": [
+   "CareerAI",
+   "Admin User Management"
+  ],
+  "noAlt": 0,
+  "btnNoName": 9,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 19,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/roles",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1655,
+  "h1": [
+   "CareerAI",
+   "Roles & Permissions"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 15,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/activity",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1348,
+  "h1": [
+   "CareerAI",
+   "Activity Logs"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 15,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/organizations",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1884,
+  "h1": [
+   "CareerAI",
+   "Organizations"
+  ],
+  "noAlt": 0,
+  "btnNoName": 11,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 30,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/organizations/1",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1608,
+  "h1": [
+   "CareerAI",
+   "Stripe"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 19,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/organizations/999",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 424,
+  "h1": [
+   "CareerAI"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 8,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/candidates",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2993,
+  "h1": [
+   "CareerAI",
+   "Candidate Intelligence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 14,
+  "inputsNoLabel": 10,
+  "inputs": 10,
+  "buttons": 43,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/recruiters",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 356,
+  "h1": [
+   "CareerAI",
+   "Recruiters — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2741,
+  "h1": [
+   "CareerAI",
+   "Jobs"
+  ],
+  "noAlt": 0,
+  "btnNoName": 11,
+  "inputsNoLabel": 2,
+  "inputs": 2,
+  "buttons": 38,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs/1",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2038,
+  "h1": [
+   "CareerAI",
+   "Senior Software Engineer"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 23,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs/999",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2038,
+  "h1": [
+   "CareerAI",
+   "Senior Software Engineer"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 23,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/jobs/create",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 311,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 6,
+  "links": 0,
+  "main": false
+ },
+ {
+  "route": "/ai-insights",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 365,
+  "h1": [
+   "CareerAI",
+   "AI Insights — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/analytics",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 361,
+  "h1": [
+   "CareerAI",
+   "Analytics — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/assessments",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 365,
+  "h1": [
+   "CareerAI",
+   "Assessments — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/reports",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 353,
+  "h1": [
+   "CareerAI",
+   "Reports — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/brand-kit",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 4062,
+  "h1": [
+   "CareerAI",
+   "Brand Kit & Design System"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 3,
+  "inputs": 3,
+  "buttons": 12,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/components",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2174,
+  "h1": [
+   "CareerAI",
+   "Component Library"
+  ],
+  "noAlt": 0,
+  "btnNoName": 10,
+  "inputsNoLabel": 5,
+  "inputs": 11,
+  "buttons": 27,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/settings",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 355,
+  "h1": [
+   "CareerAI",
+   "Settings — Coming Soon"
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 7,
+  "links": 17,
+  "main": true
+ },
+ {
+  "route": "/candidate",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2346,
+  "h1": [
+   "Your career deserves its own intelligence."
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 1,
+  "links": 13,
+  "main": false
+ },
+ {
+  "route": "/candidate/signup",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 307,
+  "h1": [
+   "Create your Career Profile"
+  ],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 3,
+  "inputs": 4,
+  "buttons": 5,
+  "links": 4,
+  "main": false
+ },
+ {
+  "route": "/candidate/signin",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 238,
+  "h1": [
+   "Welcome back"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 2,
+  "inputs": 3,
+  "buttons": 4,
+  "links": 3,
+  "main": false
+ },
+ {
+  "route": "/candidate/verify",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 199,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 7,
+  "links": 2,
+  "main": false
+ },
+ {
+  "route": "/candidate/onboarding",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 353,
+  "h1": [
+   "Let's understand your career."
+  ],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 2,
+  "links": 0,
+  "main": false
+ },
+ {
+  "route": "/candidate/home",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2333,
+  "h1": [
+   "Good morning, Sarah."
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 37,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/opportunities",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1442,
+  "h1": [
+   "Best Matches"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 31,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/opportunities/1",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 3487,
+  "h1": [
+   "Senior Product Manager — Platform"
+  ],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 30,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/applications",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1456,
+  "h1": [
+   "Applications"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 20,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/profile",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1222,
+  "h1": [
+   "Sarah Chen"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 18,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/intelligence",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1615,
+  "h1": [
+   "Career Intelligence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 8,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/skills",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 447,
+  "cw": 390,
+  "len": 820,
+  "h1": [
+   "Skills & Assessments"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 22,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/assistant",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 575,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 17,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/profile/edit",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 586,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 11,
+  "inputs": 11,
+  "buttons": 20,
+  "links": 6,
+  "main": true
+ },
+ {
+  "route": "/candidate/settings",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 362,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 4,
+  "inputs": 4,
+  "buttons": 19,
+  "links": 6,
+  "main": true
+ },
+ {
+  "route": "/candidate/interview",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 438,
+  "cw": 390,
+  "len": 586,
+  "h1": [
+   "Interview"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 15,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/notifications",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1980,
+  "h1": [
+   "Notifications"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 12,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/grow",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1567,
+  "h1": [
+   "Grow"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 18,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/inbox",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 557,
+  "cw": 390,
+  "len": 3068,
+  "h1": [
+   "All Messages"
+  ],
+  "noAlt": 0,
+  "btnNoName": 16,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 78,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/ai-apply",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1980,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 9,
+  "inputsNoLabel": 9,
+  "inputs": 15,
+  "buttons": 26,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/offer-analyzer",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 495,
+  "h1": [
+   "AI Offer Analyzer"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 7,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/career-evidence",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1500,
+  "h1": [
+   "Career Evidence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 6,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 33,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/resume",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 397,
+  "cw": 390,
+  "len": 1022,
+  "h1": [
+   "Resume Intelligence"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 1,
+  "inputs": 1,
+  "buttons": 17,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/ai-trust",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 2424,
+  "h1": [
+   "AI Control Center"
+  ],
+  "noAlt": 0,
+  "btnNoName": 13,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 35,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/growth-mode",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 424,
+  "h1": [
+   "Congratulations!"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 7,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/promotion",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 1608,
+  "h1": [
+   "Promotion Readiness"
+  ],
+  "noAlt": 0,
+  "btnNoName": 1,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 14,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/candidate/apply",
+  "vp": "mobile",
+  "errs": [],
+  "sw": 390,
+  "cw": 390,
+  "len": 626,
+  "h1": [
+   "Apply for Job"
+  ],
+  "noAlt": 0,
+  "btnNoName": 2,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 10,
+  "links": 6,
+  "main": false
+ },
+ {
+  "route": "/does-not-exist",
+  "vp": "mobile",
+  "errs": [
+   "warning: No routes matched location \"/does-not-exist\" "
+  ],
+  "sw": 390,
+  "cw": 390,
+  "len": 0,
+  "h1": [],
+  "noAlt": 0,
+  "btnNoName": 0,
+  "inputsNoLabel": 0,
+  "inputs": 0,
+  "buttons": 0,
+  "links": 0,
+  "main": false
+ }
+]

@@ -1,0 +1,58 @@
+src/app/components/Sidebar.tsx(322,34): error TS2339: Property 'highlight' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; } | { ...; } | { ...; }'.
+  Property 'highlight' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; }'.
+src/app/components/Sidebar.tsx(333,79): error TS2339: Property 'highlight' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; } | { ...; } | { ...; }'.
+  Property 'highlight' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; }'.
+src/app/components/Sidebar.tsx(337,37): error TS2339: Property 'badge' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; } | { ...; } | { ...; }'.
+  Property 'badge' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; }'.
+src/app/components/Sidebar.tsx(345,41): error TS2339: Property 'badge' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; } | { ...; } | { ...; }'.
+  Property 'badge' does not exist on type '{ id: string; label: string; icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; section: string; path: string; }'.
+src/app/pages/Components.tsx(98,19): error TS2739: Type '{ id: string; name: string; logo: undefined; industry: string; size: string; status: "active"; activeJobs: number; totalCandidates: number; plan: string; joinedDate: string; adminName: string; adminEmail: string; aiUsage: number; aiLimit: number; }' is missing the following properties from type '{ id: string; name: string; logo?: string | undefined; domain?: string | undefined; plan: "starter" | "professional" | "enterprise" | "trial"; status: "active" | "inactive" | "suspended" | "trial"; ... 7 more ...; lastActive: string; }': recruiterCount, jobsCount, candidatesCount, mrr, lastActive
+src/app/pages/candidate/AIApply.tsx(137,83): error TS2345: Argument of type 'number' is not assignable to parameter of type 'never'.
+src/app/pages/candidate/AIApply.tsx(139,19): error TS7006: Parameter 'list' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(139,25): error TS7006: Parameter 'setList' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(139,34): error TS7006: Parameter 'value' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(139,41): error TS7006: Parameter 'setValue' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(147,22): error TS7006: Parameter 'list' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(147,28): error TS7006: Parameter 'setList' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(147,37): error TS7006: Parameter 'tag' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(148,26): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(151,29): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(151,32): error TS7006: Parameter 'list' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(151,38): error TS7006: Parameter 'setList' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(151,47): error TS7006: Parameter 'value' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(151,54): error TS7006: Parameter 'setValue' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(158,34): error TS7006: Parameter 'id' implicitly has an 'any' type.
+src/app/pages/candidate/AIApply.tsx(159,19): error TS2322: Type 'any' is not assignable to type 'never'.
+src/app/pages/candidate/AIApply.tsx(159,33): error TS2322: Type 'any' is not assignable to type 'never'.
+src/app/pages/candidate/AIApply.tsx(229,67): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ applied: string; recommended: string; skipped: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ applied: string; recommended: string; skipped: string; }'.
+src/app/pages/candidate/AIApply.tsx(236,89): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ applied: string; recommended: string; skipped: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ applied: string; recommended: string; skipped: string; }'.
+src/app/pages/candidate/AIApply.tsx(237,26): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ applied: string; recommended: string; skipped: string; }'.
+  No index signature with a parameter of type 'string' was found on type '{ applied: string; recommended: string; skipped: string; }'.
+src/app/pages/candidate/Applications.tsx(241,22): error TS7006: Parameter 'company' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(245,23): error TS7031: Binding element 'score' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(261,27): error TS7031: Binding element 'stages' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(261,35): error TS7031: Binding element 'completedStages' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(261,52): error TS7031: Binding element 'currentStageIndex' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(264,20): error TS7006: Parameter 'stage' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(264,27): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(265,54): error TS7006: Parameter 'c' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(404,34): error TS2339: Property 'note' does not exist on type '{ name: string; date: string; }'.
+src/app/pages/candidate/Applications.tsx(404,57): error TS2339: Property 'note' does not exist on type '{ name: string; date: string; }'.
+src/app/pages/candidate/Applications.tsx(503,20): error TS7031: Binding element 'app' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(503,25): error TS7031: Binding element 'expanded' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(503,35): error TS7031: Binding element 'onToggle' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(611,19): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(809,22): error TS7031: Binding element 'expandedId' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(809,34): error TS7031: Binding element 'setExpandedId' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(955,23): error TS7031: Binding element 'tab' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(956,18): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ active: { title: string; count: number; stats: { label: string; value: string; color: string; }[]; }; byMe: { title: string; count: number; stats: { label: string; value: string; color: string; }[]; }; byAI: { title: string; count: number; stats: { ...; }[]; }; interviews: { ...; }; offers: { ...; }; archived: { ....'.
+src/app/pages/candidate/Applications.tsx(966,28): error TS7006: Parameter 'stat' implicitly has an 'any' type.
+src/app/pages/candidate/Applications.tsx(983,25): error TS7006: Parameter 'id' implicitly has an 'any' type.
+src/app/pages/candidate/Notifications.tsx(342,9): error TS2322: Type '{ key: string; items: Notification[]; }[]' is not assignable to type '{ key: "week" | "today" | "yesterday"; items: Notification[]; }[]'.
+  Type '{ key: string; items: Notification[]; }' is not assignable to type '{ key: "week" | "today" | "yesterday"; items: Notification[]; }'.
+    Types of property 'key' are incompatible.
+      Type 'string' is not assignable to type '"week" | "today" | "yesterday"'.
+vite.figma.config.ts(86,51): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
