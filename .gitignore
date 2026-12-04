@@ -28,6 +28,7 @@ npm-debug.log*
 pnpm-debug.log*
 # Audit evidence is intentionally committed
 !docs/audit-logs/*.log
+!docs/audit-logs/**/*.log
 
 # Playwright / test artefacts
 test-results/

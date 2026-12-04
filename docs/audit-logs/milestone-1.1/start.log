@@ -1,0 +1,10 @@
+
+> career-platform-frontend@0.1.0 start /home/user/career-platform/frontend
+> next start --port 3200
+
+▲ Next.js 16.5.0
+- Local:         http://localhost:3200
+- Network:       http://192.0.2.2:3200
+✓ Ready in 76ms
+✓ Running next.config.ts took 25ms
+ ELIFECYCLE  Command failed.

@@ -1,0 +1,17 @@
+
+> career-platform-frontend@0.1.0 dev /home/user/career-platform/frontend
+> next dev --port 3100
+
+▲ Next.js 16.5.0 (Turbopack)
+- Local:         http://localhost:3100
+- Network:       http://192.0.2.2:3100
+✓ Ready in 187ms
+✓ Running next.config.ts took 31ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+ GET / 200 in 237ms (next.js: 120ms, application-code: 117ms)
+ GET / 200 in 21ms (next.js: 0.9ms, application-code: 20ms)
+ GET /does-not-exist 404 in 190ms (next.js: 170ms, application-code: 19ms)
+ ELIFECYCLE  Command failed.
+
