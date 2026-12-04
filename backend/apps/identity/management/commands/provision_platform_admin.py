@@ -1,10 +1,7 @@
-from django.db import transaction
-
 from apps.audit.services import record
 from apps.core.management.base import AuditedCommand
-from apps.identity import emails
 from apps.identity.models import User
-from apps.identity.provisioning import get_or_create_provisioned_user
+from apps.identity.provisioning import get_or_create_provisioned_user, require_invitation
 
 
 class Command(AuditedCommand):
@@ -26,10 +23,5 @@ class Command(AuditedCommand):
             target_user=user,
             metadata={"role": user.platform_role, "source": "provision_platform_admin"},
         )
-        if not user.has_usable_password():
-            transaction.on_commit(
-                lambda: emails.send_invitation(
-                    user, "You have been given platform administrator access."
-                )
-            )
+        require_invitation(user, "You have been given platform administrator access.")
         return f"Granted platform_admin to account {user.pk}{' (new)' if created else ''}"

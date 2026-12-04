@@ -8,45 +8,50 @@ from django.core import mail
 from apps.audit.models import AuditEvent
 from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
 from apps.identity.models import User, UserSession
+from apps.tenancy.testing import make_user
 
 EMAIL = "ada@example.test"
 NEW_PASSWORD = "an-entirely-new-passphrase-77"
 
 
 class CandidateJourneyTests(ApiTestCase):
-    def register(self, client=None, email=EMAIL, password=DEFAULT_PASSWORD):
+    def register(self, client=None, email=EMAIL):
         client = client or ApiClient()
-        return client.post(
-            "/auth/register", {"email": email, "password": password, "full_name": "Ada Lovelace"}
-        )
+        return client.post("/auth/register", {"email": email, "full_name": "Ada Lovelace"})
 
     def test_full_journey(self):
         client = ApiClient()
 
-        # Register: 202, one verification email, unverified candidate.
+        # Register: 202, one verification email, unverified candidate with no password.
         response = self.register(client, email="  Ada@Example.TEST ")
         self.assertEqual(response.status_code, 202)
         self.assertEqual(response.json(), {"status": "verification_sent"})
         user = User.objects.get(email=EMAIL)
         self.assertTrue(user.is_candidate)
         self.assertFalse(user.email_verified)
+        self.assertFalse(user.has_usable_password())
         self.assertEqual(user.platform_role, "")
         self.assertEqual(len(mail.outbox), 1)
         verification = link_params(mail.outbox[0])
 
-        # Sign-in is refused until verified (only after a correct password).
+        # Nothing can sign in before verification: the account has no password yet.
         response = client.post("/auth/login", {"email": EMAIL, "password": DEFAULT_PASSWORD})
-        self.assertError(response, 403, "email_not_verified")
+        self.assertError(response, 400, "invalid_credentials")
 
-        # Verify.
-        response = client.post("/auth/verify-email", verification)
+        # Verify: the mailbox owner sets the first password here.
+        response = client.post("/auth/verify-email", {**verification, "password": DEFAULT_PASSWORD})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "verified"})
         user.refresh_from_db()
         self.assertTrue(user.email_verified)
+        self.assertTrue(user.check_password(DEFAULT_PASSWORD))
 
         # The verification link is single-use.
-        self.assertError(client.post("/auth/verify-email", verification), 400, "invalid_token")
+        self.assertError(
+            client.post("/auth/verify-email", {**verification, "password": NEW_PASSWORD}),
+            400,
+            "invalid_token",
+        )
 
         # Sign in and access the career area.
         response = client.post("/auth/login", {"email": EMAIL, "password": DEFAULT_PASSWORD})
@@ -107,10 +112,7 @@ class CandidateJourneyTests(ApiTestCase):
         self.assertError(client.post("/auth/logout", csrf=False), 403, "csrf_failed")
 
     def test_session_cookie_flags(self):
-        self.register()
-        user = User.objects.get(email=EMAIL)
-        user.email_verified_at = user.date_joined
-        user.save()
+        make_user(EMAIL, candidate=True)
         client = ApiClient()
         client.post("/auth/login", {"email": EMAIL, "password": DEFAULT_PASSWORD})
         cookie = client.http.cookies["cp_session"]
@@ -118,11 +120,11 @@ class CandidateJourneyTests(ApiTestCase):
         self.assertEqual(cookie["samesite"], "Lax")
         self.assertEqual(cookie["path"], "/")
         self.assertEqual(cookie["domain"], "")
-        self.assertEqual(int(cookie["max-age"]), 14 * 24 * 3600)
+        # Absolute deadline: the remaining lifetime, at most 14 days.
+        self.assertAlmostEqual(int(cookie["max-age"]), 14 * 24 * 3600, delta=2)
 
     def test_login_rotates_session_key(self):
-        self.register()
-        User.objects.filter(email=EMAIL).update(email_verified_at=User.objects.get().date_joined)
+        make_user(EMAIL, candidate=True)
         client = ApiClient()
         client.csrf()
         client.http.get("/api/v1/me")  # anonymous request
@@ -136,9 +138,8 @@ class EnumerationResistanceTests(ApiTestCase):
     def setUp(self):
         super().setUp()
         self.client_ = ApiClient()
-        User.objects.create_user(
-            email=EMAIL, password=DEFAULT_PASSWORD, full_name="Ada", is_candidate=True
-        )
+        make_user(EMAIL, candidate=True)
+        User.objects.filter(email=EMAIL).update(full_name="Ada")
         mail.outbox = []
 
     def test_password_reset_response_identical_for_known_and_unknown(self):
@@ -156,7 +157,7 @@ class EnumerationResistanceTests(ApiTestCase):
     def test_registration_with_existing_email_is_identical_and_creates_nothing(self):
         response = self.client_.post(
             "/auth/register",
-            {"email": EMAIL.upper(), "password": DEFAULT_PASSWORD, "full_name": "Impostor"},
+            {"email": EMAIL.upper(), "full_name": "Impostor"},
         )
         self.assertEqual(response.status_code, 202)
         self.assertEqual(response.json(), {"status": "verification_sent"})
@@ -180,6 +181,7 @@ class EnumerationResistanceTests(ApiTestCase):
         self.assertError(response, 400, "invalid_credentials")
 
     def test_resend_is_identical_for_known_and_unknown(self):
+        User.objects.filter(email=EMAIL).update(email_verified_at=None)
         known = self.client_.post("/auth/verify-email/resend", {"email": EMAIL})
         unknown = self.client_.post("/auth/verify-email/resend", {"email": "x@example.test"})
         self.assertEqual(known.json(), unknown.json())
@@ -188,29 +190,22 @@ class EnumerationResistanceTests(ApiTestCase):
 
 
 class RegistrationValidationTests(ApiTestCase):
-    def test_password_policy_and_unknown_fields(self):
+    def test_password_and_unknown_fields_are_rejected(self):
+        # Registration takes no password: one supplied before verification is refused,
+        # never stored (it could otherwise become a credential after activation).
         client = ApiClient()
-        body = client.post(
-            "/auth/register", {"email": "a@example.test", "password": "short", "full_name": "A"}
-        )
-        self.assertIn("password", self.assertError(body, 400, "invalid_request")["error"]["fields"])
-        response = client.post(
-            "/auth/register",
-            {
-                "email": "a@example.test",
-                "password": DEFAULT_PASSWORD,
-                "full_name": "A",
-                "platform_role": "platform_admin",
-            },
-        )
-        fields = self.assertError(response, 400, "invalid_request")["error"]["fields"]
-        self.assertIn("platform_role", fields)
+        for extra in ({"password": DEFAULT_PASSWORD}, {"platform_role": "platform_admin"}):
+            response = client.post(
+                "/auth/register", {"email": "a@example.test", "full_name": "A", **extra}
+            )
+            fields = self.assertError(response, 400, "invalid_request")["error"]["fields"]
+            self.assertEqual(list(fields), list(extra))
         self.assertFalse(User.objects.exists())
 
     def test_register_requires_csrf(self):
         response = ApiClient().post(
             "/auth/register",
-            {"email": "a@example.test", "password": DEFAULT_PASSWORD, "full_name": "A"},
+            {"email": "a@example.test", "full_name": "A"},
             csrf=False,
         )
         self.assertError(response, 403, "csrf_failed")

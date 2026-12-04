@@ -5,9 +5,16 @@ from __future__ import annotations
 from django.contrib.sessions.models import Session
 
 from apps.audit.models import AuditEvent
-from apps.core.testing import ApiTestCase
+from apps.core.testing import ApiTestCase, totp_code
 from apps.identity.models import UserSession
-from apps.tenancy.testing import add_member, make_org, make_user, signed_in
+from apps.tenancy.testing import (
+    add_member,
+    enroll_totp,
+    make_org,
+    make_user,
+    mfa_client,
+    signed_in,
+)
 
 
 class SessionTests(ApiTestCase):
@@ -35,6 +42,123 @@ class SessionTests(ApiTestCase):
         user = make_user("emp@example.test")
         add_member(user, make_org("acme"))
         client = signed_in(user)
-        self.assertEqual(int(client.http.cookies["cp_session"]["max-age"]), 12 * 3600)
+        self.assertAlmostEqual(
+            int(client.http.cookies["cp_session"]["max-age"]), 12 * 3600, delta=2
+        )
         session = Session.objects.get(session_key=client.session_key)
-        self.assertEqual(session.get_decoded()["_session_expiry"], 12 * 3600)
+        started = session.get_decoded()["cp_authenticated_at"]
+        self.assertAlmostEqual(session.expire_date.timestamp(), started + 12 * 3600, delta=1)
+
+
+DAY = 24 * 3600
+
+
+class AbsoluteDeadlineTests(ApiTestCase):
+    """Review finding 3: 14-day candidate and 12-hour privileged absolute deadlines."""
+
+    def stored(self, client) -> Session:
+        return Session.objects.get(session_key=client.session_key)
+
+    def backdate(self, client, seconds: float) -> None:
+        """Move the recorded sign-in time into the past (as if time had passed)."""
+        from django.contrib.sessions.backends.db import SessionStore
+
+        store = SessionStore(session_key=client.session_key)
+        store["cp_authenticated_at"] = store["cp_authenticated_at"] - seconds
+        store.save()
+
+    def test_candidate_session_ends_after_14_days(self):
+        client = signed_in(make_user("cand@example.test", candidate=True))
+        self.backdate(client, 14 * DAY - 60)
+        self.assertEqual(client.get("/me").status_code, 200)
+        self.backdate(client, 120)
+        self.assertError(client.get("/me"), 401, "not_authenticated")
+        self.assertFalse(UserSession.objects.exists())
+
+    def test_privileged_session_ends_after_12_hours(self):
+        user = make_user("emp@example.test")
+        add_member(user, make_org("acme"), "owner")
+        client = mfa_client(user)
+        self.backdate(client, 12 * 3600 + 1)
+        self.assertError(client.get("/organization/members"), 401, "not_authenticated")
+
+    def test_session_without_a_recorded_sign_in_is_ended(self):
+        from django.contrib.sessions.backends.db import SessionStore
+
+        client = signed_in(make_user("cand@example.test", candidate=True))
+        store = SessionStore(session_key=client.session_key)
+        del store["cp_authenticated_at"]
+        store.save()
+        self.assertError(client.get("/me"), 401, "not_authenticated")
+
+    def test_mfa_rotation_and_organization_switching_keep_the_deadline(self):
+        user = make_user("emp@example.test")
+        org_a, org_b = make_org("acme"), make_org("globex")
+        add_member(user, org_a, "owner")
+        add_member(user, org_b, "recruiter")
+        client = signed_in(user)
+        deadline = self.stored(client).expire_date
+        first_key = client.session_key
+        device = enroll_totp(user)
+        self.assertEqual(
+            client.post("/auth/mfa/verify", {"code": totp_code(device)}).status_code, 200
+        )
+        self.assertNotEqual(client.session_key, first_key)  # rotated
+        self.assertEqual(self.stored(client).expire_date, deadline)
+        for org in (org_a, org_b, org_a):
+            response = client.put("/session/organization", {"organization_id": str(org.id)})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(self.stored(client).expire_date, deadline)
+        self.assertEqual(client.delete("/session/organization").status_code, 204)
+        self.assertEqual(self.stored(client).expire_date, deadline)
+        self.assertEqual(client.post("/auth/sessions/revoke-others").status_code, 200)
+        self.assertEqual(self.stored(client).expire_date, deadline)
+        self.assertLessEqual(int(client.http.cookies["cp_session"]["max-age"]), 12 * 3600)
+
+    def test_candidate_session_that_becomes_privileged_gets_the_privileged_limit(self):
+        user = make_user("cand@example.test", candidate=True)
+        client = signed_in(user)
+        started = self.stored(client).get_decoded()["cp_authenticated_at"]
+        self.assertAlmostEqual(
+            self.stored(client).expire_date.timestamp(), started + 14 * DAY, delta=1
+        )
+        add_member(user, make_org("acme"), "recruiter")
+        # The next request tightens the expiry to 12 hours from the original sign-in.
+        self.assertEqual(client.get("/me").status_code, 200)
+        self.assertAlmostEqual(
+            self.stored(client).expire_date.timestamp(), started + 12 * 3600, delta=1
+        )
+        # MFA in that session does not extend it.
+        device = enroll_totp(user)
+        self.assertEqual(
+            client.post("/auth/mfa/verify", {"code": totp_code(device)}).status_code, 200
+        )
+        self.assertAlmostEqual(
+            self.stored(client).expire_date.timestamp(), started + 12 * 3600, delta=1
+        )
+
+    def test_old_candidate_session_ends_when_it_becomes_privileged(self):
+        user = make_user("cand@example.test", candidate=True)
+        client = signed_in(user)
+        self.backdate(client, 13 * 3600)
+        self.assertEqual(client.get("/me").status_code, 200)  # still a candidate: 14 days
+        add_member(user, make_org("acme"), "owner")
+        self.assertError(client.get("/me"), 401, "not_authenticated")
+
+    def test_platform_role_grant_also_applies_the_privileged_limit(self):
+        user = make_user("cand@example.test", candidate=True)
+        client = signed_in(user)
+        self.backdate(client, 12 * 3600 + 1)
+        user.platform_role = "platform_admin"
+        user.save(update_fields=["platform_role"])
+        self.assertError(client.get("/me"), 401, "not_authenticated")
+
+    def test_losing_privilege_never_extends_the_session(self):
+        user = make_user("emp@example.test", candidate=True)
+        membership = add_member(user, make_org("acme"))
+        client = signed_in(user)
+        deadline = self.stored(client).expire_date
+        membership.status = "removed"
+        membership.save()
+        self.assertEqual(client.get("/me").status_code, 200)
+        self.assertEqual(self.stored(client).expire_date, deadline)

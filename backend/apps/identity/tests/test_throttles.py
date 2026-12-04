@@ -46,7 +46,6 @@ class ThrottleTests(ApiTestCase):
         client = ApiClient()
         body = {
             "email": "a@example.test",
-            "password": "a-very-strong-passphrase-1",
             "full_name": "A",
         }
         for _ in range(3):

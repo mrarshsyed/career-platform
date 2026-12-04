@@ -12,7 +12,7 @@ Route (app)
 ├ ƒ /mfa
 ├ ○ /password-reset
 ├ ƒ /password-reset/confirm
-├ ○ /register
+├ ƒ /register
 ├ ƒ /sign-in
 └ ƒ /verify-email
 
@@ -21,8 +21,7 @@ Route (app)
 
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-
-OK: no Design System Studio or shell previews in the staging build (468 output files scanned, /design-system absent); protected routes /career, /employer, /admin present.
+OK: no Design System Studio or shell previews in the staging build (463 output files scanned, /design-system absent); protected routes /career, /employer, /admin present.
 
 $ rm -rf .next && NEXT_PUBLIC_APP_ENV=production pnpm build && pnpm verify:studio-excluded
 Route (app)
@@ -38,7 +37,7 @@ Route (app)
 ├ ƒ /mfa
 ├ ○ /password-reset
 ├ ƒ /password-reset/confirm
-├ ○ /register
+├ ƒ /register
 ├ ƒ /sign-in
 └ ƒ /verify-email
 
@@ -47,6 +46,5 @@ Route (app)
 
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-
-OK: no Design System Studio or shell previews in the production build (468 output files scanned, /design-system absent); protected routes /career, /employer, /admin present.
+OK: no Design System Studio or shell previews in the production build (463 output files scanned, /design-system absent); protected routes /career, /employer, /admin present.
 

@@ -11,7 +11,7 @@ None of the following is a material conflict. Each is a scoped implementation ch
 | Subdomains | D-001: employer and admin subdomains; cookie and session design pending | Path prefixes `/employer` and `/admin` (as in IMP-031); host-only cookies; same origin | Host routing is infrastructure work (Package 7). Server-side authorization does not depend on the host. |
 | Row-level security | D-023: server authorization and **applicable** RLS | Application-level authorization on every query, plus two-tenant negative tests. **No RLS policies in 2A.** | The only tenant-owned table in 2A is `Membership`, read through one scoped code path. RLS needs a per-request PostgreSQL setting and pooling design, best introduced with the first tenant business records (jobs and applications, Package 5). Recorded as IMP-047. |
 | Shared cache and queue | D-021: Redis/Celery | Database cache for rate-limit counters; synchronous email | Redis and Celery are Package 2B |
-| Email delivery | D-054: SES proposed, provider pending | Console, in-memory and file backends in development and tests; SMTP settings required in staging and production | No provider is approved, so email is not delivered from any deployed environment until it is (IMP-048) |
+| Email delivery | D-054: SES proposed; D-061: SES selected | Console, in-memory and file backends in development and tests; SMTP settings required in staging and production (compatible with the SES SMTP interface) | Provider configuration and live sending need separate deployment approval, so no deployed environment sends email yet (IMP-048, `EMAIL_DELIVERY.md`) |
 | Development simulation | D-006: excluded from production, fail closed | Shell preview harnesses move into the Design System Studio (`/design-system/previews/*`, `.studio.tsx`) with a labelled fixture viewer, so shell layout, navigation, accessibility and responsive tests keep running without a backend | Studio routes are compiled only in development builds and verified absent from staging and production builds |
 | HTTP status of denied pages | API conventions: 401 and 403 | APIs return 401 and 403. Frontend pages redirect unauthenticated callers to sign-in, and render a `noindex` permission-denied page for authenticated callers without access. | Next.js `forbidden()` and `unauthorized()` are still experimental in the installed version, so they are not used |
 
@@ -24,7 +24,7 @@ None of the following is a material conflict. Each is a scoped implementation ch
 - **Platform administration API.** A read-only organization list is the minimum real endpoint needed to prove that only `platform_admin` with MFA gets in.
 - **MFA scope.** MFA is required for every employer role, including `hiring_manager`, because employer access is privileged. Candidate MFA is optional per D-022 and not offered in 2A.
 - **Provisioning.** Done through management commands that send invitation links. There is no self-service employer sign-up (D-044 verification is Package 5).
-- **Registration is not linked from the public site.** The landing page still says registration is not open. The `/register` page works but is reachable only by URL. Opening registration publicly is an owner decision (DEC-2A-1).
+- **Registration is closed by default in staging and production (D-062).** `PUBLIC_REGISTRATION_ENABLED` gates the API and the page (404 when closed). It is open in development and CI. The landing page still says registration is not open, and nothing links to `/register`.
 - **Account menus** show the signed-in name and a working **Sign out**. The other omitted controls stay omitted (IMP-034).
 - **Visual baselines.** The not-found and studio baselines are unchanged by design (IMP-030 is outside this authorization). The public header gets no "Sign in" link, because adding one would change the approved 404 baseline.
 
@@ -43,11 +43,22 @@ None of the following is a material conflict. Each is a scoped implementation ch
 | Rate-limit cache table | Created by migration `core.0001` (idempotent `createcachetable`) | `migrate` alone prepares a database |
 | CI images | Backend job runs in `python:3.13.13-slim-bookworm` pinned by digest; PostgreSQL `16.11` pinned by digest | Same pinning policy as the Playwright image |
 
+## Review checkpoint changes (independent review of PR #8)
+
+| Finding | Change | Evidence |
+|---|---|---|
+| 1. Activation | Registration takes no password; completing verification sets the first password. Any pre-verification password is replaced. Reset links never activate an unverified account. Privileged accounts activate only by invitation: provisioning an existing unverified account discards its password, invalidates earlier links (verification tokens now include the password hash) and revokes sessions. `resend_invitation` added | `test_activation.py`, `ExistingUnverifiedAccountTests` in `test_provisioning.py`, full-stack candidate journey |
+| 2. MFA concurrency | Setup, confirm, verify and `reset_mfa` lock the account row in a transaction. Codes are checked with django-otp's transaction-safe `verify_token` (device row lock). Partial unique indexes: at most one confirmed TOTP and one confirmed recovery-code device per user (`identity.0002`) | `test_mfa_concurrency.py` (PostgreSQL, simultaneous threads). With the locks removed and a 50 ms delay injected, all four race scenarios fail |
+| 3. Absolute deadlines | Sign-in records its time and sets a fixed expiry datetime. `SessionDeadlineMiddleware` re-evaluates 14 days or 12 hours against current privilege on every request; tightens, never extends | `AbsoluteDeadlineTests` in `test_sessions.py`. With the middleware removed, six of the deadline tests fail |
+| 4. Sign-out | Navigates to sign-in only after the backend confirms logout; otherwise a persistent error alert with "Try again" | `account-menu.test.tsx`; full-stack candidate journey (logout request aborted, then retried) |
+| Registration switch (D-062) | `PUBLIC_REGISTRATION_ENABLED`; `GET /auth/registration`; `/register` rendered per request and fails closed | `RegistrationClosedTests`, `RegistrationSwitchTests`, `registration.test.ts`, browser and full-stack specs |
+| SES (D-061) | Decision recorded; staging delivery checks written | `EMAIL_DELIVERY.md` |
+
 ## Limitations (known at design time)
 
 | Limitation | Follow-up |
 |---|---|
-| No email provider: verification, recovery and invitation emails are not delivered from staging or production | Provider approval (D-054); IMP-048 |
+| No provider configuration: verification, recovery and invitation emails are not delivered from staging or production | SES selected (D-061); configuration and live sending need deployment approval; IMP-048 |
 | Emails are sent synchronously, so response timing can hint at account existence | Asynchronous outbox with Celery (Package 2B) |
 | No generated OpenAPI schema; contract tests are integration tests | Add drf-spectacular after a dependency review (IMP-049) |
 | Requirements pinned by version, not by hash | Supply-chain hardening (IMP-049) |
@@ -58,10 +69,10 @@ None of the following is a material conflict. Each is a scoped implementation ch
 | A stale session cookie redirects to the area home rather than the deep link | IMP-051 |
 | Full-stack browser tests run Chromium only, against Django's development server | IMP-053 |
 
-## Owner decisions requested
+## Owner decisions
 
-| ID | Decision |
-|---|---|
-| DEC-2A-1 | When to open public candidate registration, and link it from the landing page and header. The header change needs a re-approved not-found baseline (IMP-030). |
-| DEC-2A-2 | Approve a transactional email provider (SES proposed, D-054) for staging and production |
-| DEC-2A-3 | Confirm the session lifetimes (candidate 14 days; privileged 12 hours) and the MFA-for-every-employer-role rule |
+| ID | Decision | Status |
+|---|---|---|
+| DEC-2A-1 | When to open public candidate registration | Closed by default in staging and production behind a server-side switch (D-062). Opening it (public registration launch) and linking it from the landing page and header need separate approval; the header change also needs a re-approved not-found baseline (IMP-030) |
+| DEC-2A-2 | Transactional email provider | AWS SES selected (D-061). Configuration and live sending need deployment approval |
+| DEC-2A-3 | Session lifetimes and MFA for every employer role | Confirmed: 14-day candidate and 12-hour privileged absolute limits; MFA for every employer role and platform administrators (D-063) |

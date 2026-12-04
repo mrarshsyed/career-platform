@@ -43,9 +43,12 @@ class EmailVerificationTokenGenerator(_TimedTokenGenerator):
     timeout_setting = "EMAIL_VERIFICATION_TIMEOUT"
 
     def _make_hash_value(self, user, timestamp):
-        # Using the token sets email_verified_at, so the same token can never verify twice.
+        # Using the token sets email_verified_at and the password, so the same token can
+        # never verify twice. The password hash is included so that provisioning, which
+        # replaces the unusable password of an unverified account, invalidates every
+        # verification link sent before it (privileged accounts activate by invitation).
         verified = "" if user.email_verified_at is None else user.email_verified_at.isoformat()
-        return f"{user.pk}{user.email}{verified}{user.is_active}{timestamp}"
+        return f"{user.pk}{user.email}{user.password}{verified}{user.is_active}{timestamp}"
 
 
 class PasswordResetTokens(_TimedTokenGenerator):

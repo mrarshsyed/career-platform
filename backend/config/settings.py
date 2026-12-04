@@ -21,6 +21,8 @@ SECRET_KEY = ENV.secret_key
 DEBUG = ENV.debug
 ALLOWED_HOSTS = list(ENV.allowed_hosts)
 FRONTEND_BASE_URL = ENV.frontend_base_url
+# Gates POST /auth/register and the /register page (via GET /auth/registration).
+PUBLIC_REGISTRATION_ENABLED = ENV.public_registration_enabled
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -45,6 +47,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django_otp.middleware.OTPMiddleware",
+    "apps.identity.middleware.SessionDeadlineMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -102,8 +105,11 @@ INVITATION_TIMEOUT = int(timedelta(hours=72).total_seconds())
 # Sessions and cookies.
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_NAME = "cp_session"
-SESSION_COOKIE_AGE = int(timedelta(days=14).total_seconds())
+# Absolute lifetimes, counted from sign-in and never extended by later session writes
+# (apps/identity/sessions.py, SessionDeadlineMiddleware).
+CANDIDATE_SESSION_AGE = int(timedelta(days=14).total_seconds())
 PRIVILEGED_SESSION_AGE = int(timedelta(hours=12).total_seconds())
+SESSION_COOKIE_AGE = CANDIDATE_SESSION_AGE
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = ENV.is_deployed

@@ -11,14 +11,14 @@ export function RegisterForm() {
     await api.post("/auth/register", {
       full_name: value(data, "full_name"),
       email: value(data, "email"),
-      password: value(data, "password"),
     });
     setSent(true);
   });
   if (sent) {
     return (
       <Alert tone="success" live="status" title="Check your email">
-        If the address can be used, we have sent a link to verify it. The link expires in 24 hours.
+        If the address can be used, we have sent a link to verify it and choose your password. The
+        link expires in 24 hours.
       </Alert>
     );
   }
@@ -43,17 +43,10 @@ export function RegisterForm() {
         required
         state={state}
       />
-      <TextField
-        id="register-password"
-        field="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        description="At least 12 characters. Avoid common passwords."
-        minLength={12}
-        required
-        state={state}
-      />
+      <p className="text-body-sm text-muted-foreground">
+        You will choose your password from the link we email you, so only the owner of the address
+        can activate the account.
+      </p>
       <SubmitButton state={state}>Create account</SubmitButton>
     </form>
   );

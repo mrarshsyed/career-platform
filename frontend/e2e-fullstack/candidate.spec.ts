@@ -1,9 +1,16 @@
-import { expect, test } from "@playwright/test";
-import { linkFromMail, PASSWORD, setPasswordFromLink, signIn, uniqueEmail } from "./support";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  apiFromPage,
+  linkFromMail,
+  PASSWORD,
+  setPasswordFromLink,
+  signIn,
+  uniqueEmail,
+} from "./support";
 
 const NEW_PASSWORD = "e2e-only-new-passphrase-4402";
 
-test("a candidate registers, verifies, signs in, recovers the account and signs out", async ({
+test("a candidate registers, verifies by setting a password, signs in, recovers the account and signs out", async ({
   page,
   browser,
 }) => {
@@ -13,21 +20,20 @@ test("a candidate registers, verifies, signs in, recovers the account and signs 
   await page.goto("/register");
   await page.getByLabel("Full name").fill("Casey Candidate");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  // No password at registration: the mailbox owner chooses it from the email link.
+  await expect(page.getByLabel(/password/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Check your email")).toBeVisible();
 
-  // Sign-in is refused before verification.
+  // Nothing can sign in before verification: the account has no password yet.
   await signIn(page, email);
-  await expect(page.getByText("Verify your email address before signing in.")).toBeVisible();
+  await expect(page.getByText("The email or password is incorrect.")).toBeVisible();
 
-  // Verify (single use).
+  // Verify by choosing the password (single use).
   const verifyLink = await linkFromMail(email, "/verify-email");
-  await page.goto(verifyLink);
-  await page.getByRole("button", { name: "Confirm my email address" }).click();
+  await verifyWithPassword(page, verifyLink, PASSWORD);
   await expect(page.getByText("Email verified")).toBeVisible();
-  await page.goto(verifyLink);
-  await page.getByRole("button", { name: "Confirm my email address" }).click();
+  await verifyWithPassword(page, verifyLink, NEW_PASSWORD);
   await expect(
     page.getByText("This link is invalid, has expired or was already used."),
   ).toBeVisible();
@@ -76,8 +82,18 @@ test("a candidate registers, verifies, signs in, recovers the account and signs 
   await expect(page.getByText("The email or password is incorrect.")).toBeVisible();
   await signIn(page, email, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/career$/);
+
+  // A failed sign-out keeps the page, says so and allows a retry.
+  await page.route("**/api/v1/auth/logout", (route) => route.abort("failed"));
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Sign-out failed" })).toBeVisible();
+  await expect(page).toHaveURL(/\/career$/);
+  expect((await apiFromPage(page, "GET", "/me")).status).toBe(200); // still signed in
+
+  // Retrying once the backend is reachable signs out and only then leaves the page.
+  await page.unroute("**/api/v1/auth/logout");
+  await page.getByRole("button", { name: "Try again" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/career");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fcareer/);
@@ -89,3 +105,10 @@ test("a password-reset request looks the same for unknown addresses", async ({ p
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText("If an account uses that address")).toBeVisible();
 });
+
+async function verifyWithPassword(page: Page, link: string, password: string) {
+  await page.goto(link);
+  await page.getByLabel(/^Choose a password/).fill(password);
+  await page.getByLabel(/^Confirm password/).fill(password);
+  await page.getByRole("button", { name: "Verify email and set password" }).click();
+}

@@ -10,6 +10,11 @@ Default deny. Every rule is enforced by the **backend API** on every request. Th
 | Employer (`/employer`, `/session/organization`, `/organization/*`) | Signed in; `is_active`; MFA verified in this session; at least one `active` membership in an `active` organization. Organization-scoped APIs also need a valid active organization, with role rules per action. |
 | Platform administration (`/admin`, `/admin/*` APIs) | Signed in; `is_active`; `platform_role=platform_admin`; MFA verified in this session |
 
+**Every area:**
+- The session must be within its absolute deadline: 14 days from sign-in for candidates, 12 hours from sign-in while the account is privileged. Privilege is re-read on every request (`IDENTITY_AND_SESSIONS.md`).
+- "Signed in" implies an activated account. Accounts get a usable password only by verification (candidates) or by invitation (provisioned accounts), so an unactivated account holds no session and no grant made to it is effective.
+- MFA is required for **every** employer role (`owner`, `admin`, `recruiter`, `hiring_manager`) and for platform administrators.
+
 ## Frontend routes by caller state
 
 **Key:**
@@ -20,7 +25,9 @@ Default deny. Every rule is enforced by the **backend API** on every request. Th
 | Caller | `/career/**` | `/employer/**` | `/admin/**` | Auth pages | `/design-system/**` |
 |---|---|---|---|---|---|
 | Anonymous | Sign in | Sign in | Sign in | Allowed | Development builds only; 404 in staging and production |
-| Candidate, email unverified | Sign in (sign-in refuses unverified accounts) | Sign in | Sign in | Allowed | Same |
+| Candidate, email unverified | Sign in (cannot sign in: no password until verification) | Sign in | Sign in | Allowed | Same |
+| Provisioned account, invitation not completed | Sign in (cannot sign in: no usable password) | Sign in | Sign in | Allowed | Same |
+| Session past its absolute deadline | Sign in | Sign in | Sign in | Allowed | Same |
 | Candidate, verified | **Allowed** | Denied | Denied | Allowed | Same |
 | Employer member, before MFA | Denied (unless also a candidate) | MFA | Denied | Allowed | Same |
 | Employer member, after MFA | Denied (unless also a candidate) | **Allowed** | Denied | Allowed | Same |
@@ -29,7 +36,9 @@ Default deny. Every rule is enforced by the **backend API** on every request. Th
 | Platform admin, after MFA | Denied | Denied (unless also a member) | **Allowed** | Allowed | Same |
 | Backend unreachable or unexpected error | Service unavailable page (fail closed) | Same | Same | Forms show an error | Same |
 
-**Auth pages:** `/sign-in`, `/register`, `/verify-email`, `/password-reset`, `/password-reset/confirm`, `/mfa`. They are public in every environment and contain no account data until signed in.
+**Auth pages:** `/sign-in`, `/verify-email`, `/password-reset`, `/password-reset/confirm`, `/mfa`. They are public in every environment and contain no account data until signed in.
+
+**`/register`:** rendered per request and gated by the backend's `PUBLIC_REGISTRATION_ENABLED` switch through `GET /api/v1/auth/registration`. Closed (the default in staging and production) or unreachable gives `404`. The API (`POST /auth/register`) applies the same switch itself (`403 registration_closed`), so the page is never the only gate.
 
 ## Organization roles (employer API)
 

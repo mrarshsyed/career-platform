@@ -15,7 +15,10 @@ class Command(AuditedCommand):
         parser.add_argument("--email", required=True)
 
     def handle_audited(self, *args, **options):
-        user = User.objects.filter(email=normalize_email(options["email"])).first()
+        # Same account lock as enrollment and verification, so a reset cannot interleave.
+        user = (
+            User.objects.select_for_update().filter(email=normalize_email(options["email"])).first()
+        )
         if user is None:
             raise CommandError("No account with that email.")
         removed = TOTPDevice.objects.filter(user=user).delete()[0]

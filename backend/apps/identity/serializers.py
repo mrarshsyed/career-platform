@@ -33,19 +33,15 @@ def validate_password(password: str, user=None) -> str:
 
 
 class RegisterSerializer(StrictSerializer):
+    """No password: the mailbox owner sets it when completing verification."""
+
     email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(max_length=128, trim_whitespace=False)
     full_name = serializers.CharField(min_length=1, max_length=150)
 
     def validate(self, attrs):
-        from .models import User, normalize_email
+        from .models import normalize_email
 
         attrs["email"] = normalize_email(attrs["email"])
-        candidate = User(email=attrs["email"], full_name=attrs["full_name"])
-        try:
-            validate_password(attrs["password"], user=candidate)
-        except serializers.ValidationError as exc:
-            raise serializers.ValidationError({"password": exc.detail}) from exc
         return attrs
 
 
@@ -61,6 +57,12 @@ class LoginSerializer(StrictSerializer):
 class TokenSerializer(StrictSerializer):
     uid = serializers.CharField(max_length=64)
     token = serializers.CharField(max_length=128)
+
+
+class VerifyEmailSerializer(TokenSerializer):
+    """Completing verification sets the account's first password."""
+
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
 
 
 class PasswordResetConfirmSerializer(TokenSerializer):

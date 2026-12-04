@@ -41,6 +41,7 @@ class EnvSettings:
     default_from_email: str
     email_file_path: str
     trusted_proxy_count: int
+    public_registration_enabled: bool
 
     @property
     def is_deployed(self) -> bool:
@@ -134,6 +135,20 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         problems.append("EMAIL_PORT and TRUSTED_PROXY_COUNT must be non-negative integers.")
         email_port, trusted_proxy_count = 587, 0
 
+    # Public candidate registration (owner decision, Package 2A review): closed by default
+    # in staging and production, open by default in development and test. An explicit
+    # value always wins; anything other than true/false is a configuration error.
+    registration_raw = env.get("PUBLIC_REGISTRATION_ENABLED", "").strip().lower()
+    if registration_raw in ("", None):
+        public_registration_enabled = not deployed
+    elif registration_raw in ("1", "true", "yes", "on"):
+        public_registration_enabled = True
+    elif registration_raw in ("0", "false", "no", "off"):
+        public_registration_enabled = False
+    else:
+        problems.append("PUBLIC_REGISTRATION_ENABLED must be true or false.")
+        public_registration_enabled = False
+
     if problems:
         raise ImproperlyConfigured("Invalid environment configuration:\n- " + "\n- ".join(problems))
 
@@ -157,4 +172,5 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         default_from_email=default_from_email or "no-reply@localhost",
         email_file_path=env.get("EMAIL_FILE_PATH", ""),
         trusted_proxy_count=trusted_proxy_count,
+        public_registration_enabled=public_registration_enabled,
     )

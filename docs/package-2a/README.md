@@ -14,4 +14,5 @@
 | [`IDENTITY_AND_SESSIONS.md`](IDENTITY_AND_SESSIONS.md) | Account model, tokens, session and cookie rules, MFA, rate limits, audit |
 | [`API_V1.md`](API_V1.md) | `/api/v1` contracts: request and response shapes, errors, permissions, MFA flow |
 | [`PERMISSIONS.md`](PERMISSIONS.md) | Route and API permission matrix by role and state |
-| [`DECISIONS_AND_LIMITATIONS.md`](DECISIONS_AND_LIMITATIONS.md) | Implementation decisions, checks against approved architecture, open owner decisions |
+| [`DECISIONS_AND_LIMITATIONS.md`](DECISIONS_AND_LIMITATIONS.md) | Implementation decisions, checks against approved architecture, review-checkpoint changes, owner decisions |
+| [`EMAIL_DELIVERY.md`](EMAIL_DELIVERY.md) | Transactional emails, the SES decision (D-061) and the staging delivery checks |

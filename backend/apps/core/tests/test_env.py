@@ -95,3 +95,27 @@ class EnvValidationTests(SimpleTestCase):
         settings = load_settings({"DJANGO_ENV": "test"})
         self.assertEqual(settings.secret_key, DEV_SECRET_KEY)
         self.assertFalse(settings.is_deployed)
+
+
+class RegistrationSwitchTests(SimpleTestCase):
+    """Owner decision: public registration is closed by default in staging and production."""
+
+    def test_closed_by_default_when_deployed(self):
+        self.assertFalse(load_settings(DEPLOYED).public_registration_enabled)
+        staging = {**DEPLOYED, "DJANGO_ENV": "staging"}
+        self.assertFalse(load_settings(staging).public_registration_enabled)
+
+    def test_open_by_default_in_development_and_test(self):
+        for environment in ("development", "test"):
+            env = {"DJANGO_ENV": environment, "POSTGRES_DB": "d", "POSTGRES_USER": "u"}
+            env["POSTGRES_HOST"] = "h"
+            self.assertTrue(load_settings(env).public_registration_enabled, environment)
+
+    def test_explicit_values(self):
+        opened = {**DEPLOYED, "PUBLIC_REGISTRATION_ENABLED": "true"}
+        self.assertTrue(load_settings(opened).public_registration_enabled)
+        closed = {"DJANGO_ENV": "test", "PUBLIC_REGISTRATION_ENABLED": "false"}
+        self.assertFalse(load_settings(closed).public_registration_enabled)
+        with self.assertRaises(ImproperlyConfigured) as ctx:
+            load_settings({**DEPLOYED, "PUBLIC_REGISTRATION_ENABLED": "maybe"})
+        self.assertIn("PUBLIC_REGISTRATION_ENABLED must be true or false", str(ctx.exception))

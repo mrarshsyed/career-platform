@@ -34,9 +34,16 @@ class TokenTests(ApiTestCase):
             full_name="Grace",
             is_candidate=True,
         )
+        self.user.email_verified_at = self.user.date_joined
+        self.user.save()
 
-    def verify(self, params):
-        return self.client_.post("/auth/verify-email", params)
+    def unverify(self):
+        self.user.email_verified_at = None
+        self.user.set_unusable_password()
+        self.user.save()
+
+    def verify(self, params, password=NEW_PASSWORD):
+        return self.client_.post("/auth/verify-email", {**params, "password": password})
 
     def reset(self, params, password=NEW_PASSWORD):
         return self.client_.post(
@@ -44,6 +51,7 @@ class TokenTests(ApiTestCase):
         )
 
     def test_verification_token_expires_after_24_hours(self):
+        self.unverify()
         emails.send_verification(self.user)
         params = link_params(mail.outbox[-1])
         with mock.patch.object(email_verification_tokens, "_now", return_value=later(24.1)):

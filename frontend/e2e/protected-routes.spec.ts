@@ -42,7 +42,6 @@ test.describe("Protected areas", () => {
 test.describe("Authentication pages", () => {
   for (const [path, heading] of [
     ["/sign-in", "Sign in"],
-    ["/register", "Create a candidate account"],
     ["/verify-email", "Verify your email"],
     ["/password-reset", "Reset your password"],
     ["/password-reset/confirm", "Choose a new password"],
@@ -64,6 +63,16 @@ test.describe("Authentication pages", () => {
       expect(results.violations.map((violation) => violation.id)).toEqual([]);
     });
   }
+
+  test("/register fails closed with a 404 when the backend cannot confirm registration is open", async ({
+    page,
+  }) => {
+    // This suite runs without a backend. The full-stack suite covers open registration.
+    const response = await page.goto("/register");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
+  });
 
   test("a password-reset link without a token explains what to do", async ({ page }) => {
     await page.goto("/password-reset/confirm");

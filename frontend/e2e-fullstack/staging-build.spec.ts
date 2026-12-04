@@ -21,6 +21,20 @@ test.describe("staging build route exclusion", () => {
     });
   }
 
+  test("/register follows the backend registration switch at request time", async ({
+    page,
+    request,
+  }) => {
+    // Guards against the page being prerendered at build time (a permanent 404 or 200).
+    const { open } = (await (await request.get("/api/v1/auth/registration")).json()) as {
+      open: boolean;
+    };
+    const response = await page.goto("/register");
+    expect(response?.status()).toBe(open ? 200 : 404);
+    // The full-stack backend runs DJANGO_ENV=development, where registration is open.
+    expect(open).toBe(true);
+  });
+
   test("the API is reachable on the frontend origin and sends a request ID", async ({
     request,
   }) => {

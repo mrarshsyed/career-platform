@@ -1,10 +1,8 @@
 from django.core.management.base import CommandError
-from django.db import transaction
 
 from apps.audit.services import record
 from apps.core.management.base import AuditedCommand
-from apps.identity import emails
-from apps.identity.provisioning import get_or_create_provisioned_user
+from apps.identity.provisioning import get_or_create_provisioned_user, require_invitation
 from apps.tenancy.models import Membership, Organization
 
 
@@ -44,10 +42,5 @@ class Command(AuditedCommand):
                 "source": "provision_organization",
             },
         )
-        if not user.has_usable_password():
-            transaction.on_commit(
-                lambda: emails.send_invitation(
-                    user, f"You have been made the owner of {organization.name}."
-                )
-            )
+        require_invitation(user, f"You have been made the owner of {organization.name}.")
         return f"Created organization {organization.id} with owner account {user.pk}"

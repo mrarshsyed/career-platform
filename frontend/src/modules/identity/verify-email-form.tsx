@@ -4,17 +4,23 @@ import Link from "next/link";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { ApiError, api } from "@/lib/api/client";
-import { FormError, SubmitButton, TextField, useFormAction, value } from "./form-kit";
+import { FieldErrors, FormError, SubmitButton, TextField, useFormAction, value } from "./form-kit";
 
 /**
- * Verification needs a click (POST), so a mail scanner that opens the link does not
- * use the single-use token. Without a link, offers to resend one.
+ * Completing verification sets the account's first password, so only the mailbox
+ * owner can activate it. Verification needs a submission (POST), so a mail scanner
+ * that opens the link does not use the single-use token. Without a link, offers to
+ * resend one.
  */
 export function VerifyEmailForm({ uid, token }: { uid: string | null; token: string | null }) {
   const [result, setResult] = useState<"verified" | "invalid" | "resent" | null>(null);
-  const confirm = useFormAction(async () => {
+  const confirm = useFormAction(async (data) => {
+    const password = value(data, "password");
+    if (password !== value(data, "confirm_password")) {
+      throw new FieldErrors({ confirm_password: ["The passwords do not match."] });
+    }
     try {
-      await api.post("/auth/verify-email", { uid, token });
+      await api.post("/auth/verify-email", { uid, token, password });
       setResult("verified");
     } catch (error) {
       if (error instanceof ApiError && error.code === "invalid_token") {
@@ -32,7 +38,7 @@ export function VerifyEmailForm({ uid, token }: { uid: string | null; token: str
   if (result === "verified") {
     return (
       <Alert tone="success" live="status" title="Email verified">
-        Your account is ready.{" "}
+        Your password is set and your account is ready.{" "}
         <Link className="underline" href="/sign-in">
           Sign in
         </Link>
@@ -50,9 +56,29 @@ export function VerifyEmailForm({ uid, token }: { uid: string | null; token: str
   return (
     <div className="flex flex-col gap-6">
       {uid && token && result !== "invalid" && (
-        <form className="flex flex-col gap-4" onSubmit={confirm.onSubmit}>
+        <form className="flex flex-col gap-4" onSubmit={confirm.onSubmit} noValidate>
           <FormError state={confirm.state} />
-          <SubmitButton state={confirm.state}>Confirm my email address</SubmitButton>
+          <TextField
+            id="verify-password"
+            field="password"
+            label="Choose a password"
+            type="password"
+            autoComplete="new-password"
+            description="At least 12 characters. Avoid common passwords."
+            minLength={12}
+            required
+            state={confirm.state}
+          />
+          <TextField
+            id="verify-confirm-password"
+            field="confirm_password"
+            label="Confirm password"
+            type="password"
+            autoComplete="new-password"
+            required
+            state={confirm.state}
+          />
+          <SubmitButton state={confirm.state}>Verify email and set password</SubmitButton>
         </form>
       )}
       {result === "invalid" && (

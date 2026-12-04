@@ -43,11 +43,14 @@ Employer and administrator accounts are never created by public registration:
 python manage.py provision_organization --name "Acme" --slug acme --owner-email owner@example.test --owner-name "Owner"
 python manage.py provision_member --organization acme --email recruiter@example.test --name "Recruiter" --role recruiter
 python manage.py provision_platform_admin --email admin@example.test --name "Admin"
+python manage.py resend_invitation --email recruiter@example.test
 python manage.py reset_mfa --email someone@example.test
 ```
 
-Each sends a 72-hour invitation link when the account has no password, and each is audited with its own request ID.
+Each provisioning command sends a 72-hour invitation link unless the account is already verified with its own password. An existing unverified account loses any earlier password and links and can only activate through the invitation. Every command is audited with its own request ID.
 
 ## Environments
 
 `DJANGO_ENV` is required: `development`, `test`, `staging` or `production`. Staging and production refuse to start without a strong `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, https `DJANGO_CSRF_TRUSTED_ORIGINS` and `FRONTEND_BASE_URL`, PostgreSQL settings and `EMAIL_HOST`/`DEFAULT_FROM_EMAIL`. No `.env` files are committed; secrets come from the deployment environment.
+
+`PUBLIC_REGISTRATION_ENABLED` (`true` or `false`) gates candidate registration (API and page). It defaults to closed in staging and production and open in development and test (D-062).

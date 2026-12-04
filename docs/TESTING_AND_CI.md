@@ -125,11 +125,23 @@ Milestone 1.3: baselines were rendered by the manual baseline workflow (dispatch
 
 | Layer | Location | Covers |
 |---|---|---|
-| Backend integration (PostgreSQL) | `backend/apps/*/tests/` (94 tests, Django test runner) | Candidate journey; expired, reused, tampered and cross-purpose tokens; CSRF on anonymous and authenticated writes; rate limits; identical recovery and registration responses; session revocation and cookie flags; MFA enrollment, verification, replay, recovery codes and per-session scope; two-organization isolation (list, read, modify, id substitution in path, body, query and session); suspension and removal on the next request; candidate privacy; platform-admin role plus MFA; append-only audit (model and trigger) with no secrets; provisioning commands; environment validation |
+| Backend integration (PostgreSQL) | `backend/apps/*/tests/` (128 tests after the review checkpoint, Django test runner) | Candidate journey; expired, reused, tampered and cross-purpose tokens; CSRF on anonymous and authenticated writes; rate limits; identical recovery and registration responses; session revocation and cookie flags; MFA enrollment, verification, replay, recovery codes and per-session scope; two-organization isolation (list, read, modify, id substitution in path, body, query and session); suspension and removal on the next request; candidate privacy; platform-admin role plus MFA; append-only audit (model and trigger) with no secrets; provisioning commands; environment validation |
 | Unit | `src/lib/auth/access.test.ts`, `src/design-system/previews/shell-previews.test.tsx` | Route-boundary decisions per caller state, safe `next` paths, post-sign-in destinations; preview harness re-basing, fixture account and marker |
 | Browser (no backend) | `e2e/protected-routes.spec.ts` | Anonymous redirects with the full path, fail-closed rendering for an unconfirmable session, auth pages render with `noindex` and zero axe violations |
 | Browser (studio previews) | `e2e/shells.spec.ts`, `accessibility.spec.ts`, `responsive.spec.ts` | Unchanged shell checks, now against `/design-system/previews/<area>` (development builds only) |
-| Full stack | `e2e-fullstack/` with `playwright.fullstack.config.ts` | Staging build + Django + PostgreSQL: candidate register/verify/sign-in/recover/sign-out, single-use links, employer and admin MFA gating, suspension denied on the next request, studio and previews absent (404), protected routes redirect |
+| Full stack | `e2e-fullstack/` with `playwright.fullstack.config.ts` | Staging build + Django + PostgreSQL: candidate register/verify (setting the password)/sign-in/recover/sign-out, single-use links, sign-out failure and retry, employer and admin MFA gating, suspension denied on the next request, studio and previews absent (404), protected routes redirect, `/register` follows the backend switch at request time |
+
+#### Review checkpoint additions (PR #8 independent review)
+
+| Layer | Location | Covers |
+|---|---|---|
+| Backend integration | `apps/identity/tests/test_activation.py` | No password at registration; verification sets the first password and replaces any earlier one; policy checked only after a valid token; reset links never activate; privileged accounts cannot activate by verification; registration switch closed and open |
+| Backend integration | `apps/tenancy/tests/test_provisioning.py` (`ExistingUnverifiedAccountTests`) | Provisioning an existing unverified account (member, organization owner, platform admin) discards its password, invalidates the old verification link, revokes sessions and requires the invitation; MFA still required afterwards; `resend_invitation` |
+| Backend integration | `apps/identity/tests/test_sessions.py` (`AbsoluteDeadlineTests`) | 14-day and 12-hour deadlines; MFA rotation, organization switching and other writes keep the deadline; a candidate session that becomes privileged gets the 12-hour limit from its original sign-in; missing sign-in time fails closed |
+| Backend concurrency (PostgreSQL, `TransactionTestCase`) | `apps/identity/tests/test_mfa_concurrency.py` | Four simultaneous submissions of one recovery code, one TOTP code, or one enrollment confirmation: exactly one succeeds; one confirmed device; database uniqueness of confirmed devices. The append-only audit trigger is suspended only during this class's table cleanup |
+| Backend unit | `apps/core/tests/test_env.py` (`RegistrationSwitchTests`) | Registration closed by default when deployed, open in development and test, explicit values, invalid values rejected |
+| Unit | `src/components/layout/account-menu.test.tsx`, `src/lib/auth/registration.test.ts` | Sign-out success and failure with retry; the `/register` gate fails closed |
+| Browser (no backend) | `e2e/protected-routes.spec.ts` | `/register` returns 404 when the backend cannot confirm registration is open |
 
 CI jobs added in `.github/workflows/ci.yml`:
 

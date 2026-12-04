@@ -1,6 +1,6 @@
-$ DJANGO_ENV=test python manage.py test --verbosity 2
-Found 94 test(s).
-Creating test database for alias 'default' ('test_cp_test')...
+$ DJANGO_ENV=test python manage.py test --verbosity 2   (PostgreSQL 16, local)
+Found 128 test(s).
+Creating test database for alias 'default' ('test_cp_dev')...
 Operations to perform:
   Synchronize unmigrated apps: django_otp, rest_framework
   Apply all migrations: audit, auth, contenttypes, core, identity, otp_static, otp_totp, sessions, tenancy
@@ -27,12 +27,13 @@ Running migrations:
   Applying auth.0011_update_proxy_permissions... OK
   Applying auth.0012_alter_user_first_name_max_length... OK
   Applying core.0001_rate_limit_cache_table... OK
-  Applying otp_static.0001_initial... OK
-  Applying otp_static.0002_throttling... OK
-  Applying otp_static.0003_add_timestamps... OK
   Applying otp_totp.0001_initial... OK
   Applying otp_totp.0002_auto_20190420_0723... OK
   Applying otp_totp.0003_add_timestamps... OK
+  Applying otp_static.0001_initial... OK
+  Applying otp_static.0002_throttling... OK
+  Applying otp_static.0003_add_timestamps... OK
+  Applying identity.0002_one_confirmed_mfa_device_per_user... OK
   Applying sessions.0001_initial... OK
 System check identified no issues (0 silenced).
 test_anonymous (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_anonymous) ... ok
@@ -55,6 +56,18 @@ test_non_object_json (apps.core.tests.test_api_basics.ApiBasicsTests.test_non_ob
 test_request_id_generated_or_kept (apps.core.tests.test_api_basics.ApiBasicsTests.test_request_id_generated_or_kept) ... ok
 test_security_headers (apps.core.tests.test_api_basics.ApiBasicsTests.test_security_headers) ... ok
 test_unknown_route_returns_json_404 (apps.core.tests.test_api_basics.ApiBasicsTests.test_unknown_route_returns_json_404) ... ok
+test_a_reset_link_never_activates_an_unverified_account (apps.identity.tests.test_activation.ActivationTests.test_a_reset_link_never_activates_an_unverified_account) ... ok
+test_platform_admin_cannot_activate_by_verification (apps.identity.tests.test_activation.ActivationTests.test_platform_admin_cannot_activate_by_verification) ... ok
+test_policy_errors_need_a_valid_link_first (apps.identity.tests.test_activation.ActivationTests.test_policy_errors_need_a_valid_link_first) ... ok
+test_privileged_accounts_cannot_activate_by_verification (apps.identity.tests.test_activation.ActivationTests.test_privileged_accounts_cannot_activate_by_verification) ... ok
+test_registering_an_unverified_address_sends_a_fresh_verification_link (apps.identity.tests.test_activation.ActivationTests.test_registering_an_unverified_address_sends_a_fresh_verification_link) ... ok
+test_registration_never_stores_a_password (apps.identity.tests.test_activation.ActivationTests.test_registration_never_stores_a_password) ... ok
+test_verification_replaces_any_earlier_password (apps.identity.tests.test_activation.ActivationTests.test_verification_replaces_any_earlier_password) ... ok
+test_verification_requires_a_valid_password_and_keeps_the_link (apps.identity.tests.test_activation.ActivationTests.test_verification_requires_a_valid_password_and_keeps_the_link) ... ok
+test_existing_accounts_still_work (apps.identity.tests.test_activation.RegistrationClosedTests.test_existing_accounts_still_work) ... ok
+test_register_api_is_closed (apps.identity.tests.test_activation.RegistrationClosedTests.test_register_api_is_closed) ... ok
+test_status_endpoint_reports_closed (apps.identity.tests.test_activation.RegistrationClosedTests.test_status_endpoint_reports_closed) ... ok
+test_status_endpoint_reports_open (apps.identity.tests.test_activation.RegistrationOpenTests.test_status_endpoint_reports_open) ... ok
 test_full_journey (apps.identity.tests.test_candidate_journey.CandidateJourneyTests.test_full_journey) ... ok
 test_login_rotates_session_key (apps.identity.tests.test_candidate_journey.CandidateJourneyTests.test_login_rotates_session_key) ... ok
 test_logout_is_idempotent_and_needs_csrf (apps.identity.tests.test_candidate_journey.CandidateJourneyTests.test_logout_is_idempotent_and_needs_csrf) ... ok
@@ -65,7 +78,7 @@ test_password_reset_response_identical_for_known_and_unknown (apps.identity.test
 test_registration_with_existing_email_is_identical_and_creates_nothing (apps.identity.tests.test_candidate_journey.EnumerationResistanceTests.test_registration_with_existing_email_is_identical_and_creates_nothing) ... ok
 test_resend_is_identical_for_known_and_unknown (apps.identity.tests.test_candidate_journey.EnumerationResistanceTests.test_resend_is_identical_for_known_and_unknown) ... ok
 test_login_requires_csrf (apps.identity.tests.test_candidate_journey.RegistrationValidationTests.test_login_requires_csrf) ... ok
-test_password_policy_and_unknown_fields (apps.identity.tests.test_candidate_journey.RegistrationValidationTests.test_password_policy_and_unknown_fields) ... ok
+test_password_and_unknown_fields_are_rejected (apps.identity.tests.test_candidate_journey.RegistrationValidationTests.test_password_and_unknown_fields_are_rejected) ... ok
 test_register_requires_csrf (apps.identity.tests.test_candidate_journey.RegistrationValidationTests.test_register_requires_csrf) ... ok
 test_candidates_cannot_use_mfa_endpoints (apps.identity.tests.test_mfa.MfaEnrollmentTests.test_candidates_cannot_use_mfa_endpoints) ... ok
 test_employer_must_enroll_then_gets_access (apps.identity.tests.test_mfa.MfaEnrollmentTests.test_employer_must_enroll_then_gets_access) ... ok
@@ -76,6 +89,14 @@ test_recovery_code_works_once (apps.identity.tests.test_mfa.MfaEnrollmentTests.t
 test_reset_mfa_command_removes_devices_and_sessions (apps.identity.tests.test_mfa.MfaEnrollmentTests.test_reset_mfa_command_removes_devices_and_sessions) ... ok
 test_totp_code_cannot_be_replayed (apps.identity.tests.test_mfa.MfaEnrollmentTests.test_totp_code_cannot_be_replayed) ... ok
 test_verify_requires_exactly_one_field_and_rejects_unknown (apps.identity.tests.test_mfa.MfaEnrollmentTests.test_verify_requires_exactly_one_field_and_rejects_unknown) ... ok
+test_candidate_session_ends_after_14_days (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_candidate_session_ends_after_14_days) ... ok
+test_candidate_session_that_becomes_privileged_gets_the_privileged_limit (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_candidate_session_that_becomes_privileged_gets_the_privileged_limit) ... ok
+test_losing_privilege_never_extends_the_session (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_losing_privilege_never_extends_the_session) ... ok
+test_mfa_rotation_and_organization_switching_keep_the_deadline (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_mfa_rotation_and_organization_switching_keep_the_deadline) ... ok
+test_old_candidate_session_ends_when_it_becomes_privileged (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_old_candidate_session_ends_when_it_becomes_privileged) ... ok
+test_platform_role_grant_also_applies_the_privileged_limit (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_platform_role_grant_also_applies_the_privileged_limit) ... ok
+test_privileged_session_ends_after_12_hours (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_privileged_session_ends_after_12_hours) ... ok
+test_session_without_a_recorded_sign_in_is_ended (apps.identity.tests.test_sessions.AbsoluteDeadlineTests.test_session_without_a_recorded_sign_in_is_ended) ... ok
 test_privileged_session_lifetime_is_12_hours (apps.identity.tests.test_sessions.SessionTests.test_privileged_session_lifetime_is_12_hours) ... ok
 test_revoke_other_sessions_keeps_current (apps.identity.tests.test_sessions.SessionTests.test_revoke_other_sessions_keeps_current) ... ok
 test_revoke_others_requires_session (apps.identity.tests.test_sessions.SessionTests.test_revoke_others_requires_session) ... ok
@@ -113,7 +134,13 @@ test_role_rules (apps.tenancy.tests.test_membership_access.MembershipAccessTests
 test_stale_selection_cleared_when_other_membership_remains (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_stale_selection_cleared_when_other_membership_remains) ... ok
 test_suspended_membership_loses_access_on_next_request (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_suspended_membership_loses_access_on_next_request) ... ok
 test_suspended_organization_loses_access (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_suspended_organization_loses_access) ... ok
-test_existing_account_with_password_gets_no_invitation (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_existing_account_with_password_gets_no_invitation) ... ok
+test_provision_member (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provision_member) ... ok
+test_provision_organization_owner (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provision_organization_owner) ... ok
+test_provision_platform_admin (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provision_platform_admin) ... ok
+test_provisioning_revokes_existing_sessions_of_unverified_accounts (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provisioning_revokes_existing_sessions_of_unverified_accounts) ... ok
+test_resend_invitation_refuses_unprovisioned_accounts (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_resend_invitation_refuses_unprovisioned_accounts) ... ok
+test_resend_invitation_replaces_the_previous_link (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_resend_invitation_replaces_the_previous_link) ... ok
+test_existing_verified_account_gets_no_invitation_and_still_needs_mfa (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_existing_verified_account_gets_no_invitation_and_still_needs_mfa) ... ok
 test_failed_command_leaves_nothing (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_failed_command_leaves_nothing) ... ok
 test_provision_member_and_one_membership_per_org (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_provision_member_and_one_membership_per_org) ... ok
 test_provision_organization_then_owner_onboards_with_mfa (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_provision_organization_then_owner_onboards_with_mfa) ... ok
@@ -129,9 +156,17 @@ test_secret_key_rules (apps.core.tests.test_env.EnvValidationTests.test_secret_k
 test_staging_has_same_rules (apps.core.tests.test_env.EnvValidationTests.test_staging_has_same_rules) ... ok
 test_test_environment_defaults (apps.core.tests.test_env.EnvValidationTests.test_test_environment_defaults) ... ok
 test_valid_production (apps.core.tests.test_env.EnvValidationTests.test_valid_production) ... ok
+test_closed_by_default_when_deployed (apps.core.tests.test_env.RegistrationSwitchTests.test_closed_by_default_when_deployed) ... ok
+test_explicit_values (apps.core.tests.test_env.RegistrationSwitchTests.test_explicit_values) ... ok
+test_open_by_default_in_development_and_test (apps.core.tests.test_env.RegistrationSwitchTests.test_open_by_default_in_development_and_test) ... ok
+test_second_confirmed_device_is_rejected_by_the_database (apps.identity.tests.test_mfa_concurrency.DeviceUniquenessConstraintTests.test_second_confirmed_device_is_rejected_by_the_database) ... ok
+test_concurrent_confirmations_create_one_confirmed_device (apps.identity.tests.test_mfa_concurrency.EnrollmentRaceTests.test_concurrent_confirmations_create_one_confirmed_device) ... ok
+test_concurrent_setup_leaves_one_pending_device (apps.identity.tests.test_mfa_concurrency.EnrollmentRaceTests.test_concurrent_setup_leaves_one_pending_device) ... ok
+test_one_recovery_code_is_accepted_exactly_once (apps.identity.tests.test_mfa_concurrency.RecoveryCodeRaceTests.test_one_recovery_code_is_accepted_exactly_once) ... ok
+test_one_totp_code_is_accepted_exactly_once (apps.identity.tests.test_mfa_concurrency.TotpReplayRaceTests.test_one_totp_code_is_accepted_exactly_once) ... ok
 
 ----------------------------------------------------------------------
-Ran 94 tests in 3.352s
+Ran 128 tests in 7.422s
 
 OK
-Destroying test database for alias 'default' ('test_cp_test')...
+Destroying test database for alias 'default' ('test_cp_dev')...

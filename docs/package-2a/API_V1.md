@@ -37,9 +37,10 @@
 | 400 | `invalid_token` | Verification, reset or invitation token is invalid, expired or already used |
 | 400 | `invalid_credentials` | Sign-in failed (unknown email, wrong password or inactive account; indistinguishable) |
 | 400 | `invalid_code` | MFA code or recovery code wrong |
-| 401 | `not_authenticated` | No valid session |
+| 401 | `not_authenticated` | No valid session (including a session past its absolute deadline) |
 | 403 | `csrf_failed` | CSRF check failed |
-| 403 | `email_not_verified` | Correct password, but the email is not verified yet |
+| 403 | `email_not_verified` | Correct password, but the email is not verified yet. Unreachable for accounts created by the current flows, which have no usable password until they are verified; kept for older rows |
+| 403 | `registration_closed` | `POST /auth/register` while public registration is switched off |
 | 403 | `mfa_required` | Privileged access needs MFA in this session |
 | 403 | `permission_denied` | Authenticated, but role or state does not allow the action |
 | 403 | `no_active_organization` | Organization-scoped endpoint called without a valid active organization |
@@ -107,22 +108,35 @@
 | Method and path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /auth/csrf` | Public | none | `200 {"csrf":"issued"}` and cookie `cp_csrftoken` | none |
-| `POST /auth/register` | Public | `{"email","password","full_name"}` | `202 {"status":"verification_sent"}`, always the same | `400 invalid_request` (email format, password policy, `full_name` 1–150 characters); `429` |
-| `POST /auth/verify-email` | Public | `{"uid","token"}` | `200 {"status":"verified"}` | `400 invalid_token` (expired, reused, tampered, unknown `uid`); `429` |
+| `GET /auth/registration` | Public | none | `200 {"open": true or false}`: the server-side registration switch, used by the `/register` page | none |
+| `POST /auth/register` | Public, **only while registration is open** | `{"email","full_name"}`. No password. | `202 {"status":"verification_sent"}`, always the same | `403 registration_closed` (checked before CSRF, throttling and validation); `400 invalid_request` (email format, `full_name` 1–150 characters, any other field such as `password`); `429` |
+| `POST /auth/verify-email` | Public | `{"uid","token","password"}` | `200 {"status":"verified"}`; the account's first password is set and the email verified; any sessions are revoked | `400 invalid_token` (expired, reused, tampered, unknown `uid`, or an account that activates by invitation instead); `400 invalid_request` (`password` missing or failing the policy, checked only after the token is valid; the link stays usable); `429` |
 | `POST /auth/verify-email/resend` | Public | `{"email"}` | `202 {"status":"verification_sent"}`, always the same | `400 invalid_request`; `429` |
 | `POST /auth/login` | Public | `{"email","password"}` | `200 {"user": Me}`; session created and rotated | `400 invalid_credentials`; `403 email_not_verified`; `429` |
 | `POST /auth/logout` | Public (idempotent) | none | `204`; current session ended | `403 csrf_failed` |
 | `POST /auth/password-reset/request` | Public | `{"email"}` | `202 {"status":"reset_requested"}`, always the same | `400 invalid_request` (malformed email only); `429` |
-| `POST /auth/password-reset/confirm` | Public | `{"uid","token","new_password"}` | `200 {"status":"password_reset"}`; all of the user's sessions revoked; the caller is **not** signed in | `400 invalid_token`; `400 invalid_request` (password policy); `429` |
+| `POST /auth/password-reset/confirm` | Public | `{"uid","token","new_password"}`, with a reset or an invitation token | `200 {"status":"password_reset"}`; all of the user's sessions revoked; the caller is **not** signed in | `400 invalid_token` (also: a reset token for an unverified account); `400 invalid_request` (password policy); `429` |
 | `POST /auth/sessions/revoke-others` | Session | none | `200 {"revoked": <int>}` | `401` |
 
-**Registration:**
-- Creates an unverified candidate and emails a verification link.
-- If the email already exists, no account is created, and the existing owner receives a notice instead.
-- The response is identical in both cases.
+**Registration switch:**
+- `PUBLIC_REGISTRATION_ENABLED` (backend environment) gates `POST /auth/register` and, through `GET /auth/registration`, the `/register` page.
+- Default: closed in staging and production, open in development and test (CI). An explicit `true` or `false` always wins; any other value stops the backend at startup.
+- While closed, existing accounts are unaffected: verification of already-registered accounts, sign-in, recovery and invitations keep working.
+
+**Registration and activation (review finding 1):**
+- Registration creates an unverified candidate **without a usable password** and emails a verification link. A password cannot be supplied: the field is rejected.
+- The mailbox owner sets the first password when completing verification (`POST /auth/verify-email` with `password`). Any password an account held before verification is replaced, so a password chosen by someone who does not control the mailbox never becomes a credential.
+- If the email already exists, no account is created. An unverified candidate receives a fresh verification link; any other account receives an "account already exists" notice. The response is identical in every case.
+- Only plain candidate accounts activate by verification. A privileged account (any active membership or the platform-admin role) activates only by completing its invitation; its verification links are refused and no new ones are sent.
+
+**Password recovery:**
+- For a verified account, the request emails a reset link (1 h, single-use).
+- For an unverified candidate, it emails the verification link instead, because that is where the first password is set. For an unverified privileged account it sends nothing (the invitation is the only activation path).
+- A reset token never activates an unverified account. The response is always the same.
 
 **Sign-in:**
-- Sign-in is refused (`email_not_verified`) until verification.
+- Accounts cannot sign in before activation, because they have no usable password.
+- The session receives an absolute deadline from sign-in (14 days, or 12 hours while privileged; see `IDENTITY_AND_SESSIONS.md`).
 - Privileged users receive a session that is authenticated but not MFA-verified.
 
 ### MFA (privileged users only)
@@ -142,6 +156,13 @@ POST /auth/login ──► Me.mfa = {required:true, verified:false}
    └─ enrolled=true  ─► POST /auth/mfa/verify {code | recovery_code} ─► session verified
 Employer/admin endpoints before verification ─► 403 mfa_required
 ```
+
+**Concurrency (review finding 2):**
+- Setup, confirmation and verification each run in one transaction that first locks the account row (`SELECT … FOR UPDATE`), so they are serialized per user.
+- Codes are checked with django-otp's transaction-safe `verify_token`, which also locks the device row. One recovery code or one TOTP time step is accepted by at most one request; simultaneous duplicates get `400 invalid_code`.
+- Concurrent confirmations produce exactly one confirmed TOTP device and one recovery-code set; the others get `409 conflict`.
+- Partial unique indexes allow at most one confirmed TOTP device and one confirmed recovery-code device per user, even without the lock (migration `identity.0002`).
+- A failed attempt's django-otp throttle increment commits; the failure is audited after the transaction.
 
 ### Current user and organization context
 
@@ -185,9 +206,17 @@ Run by an operator with server access. Each command is audited, with the actor r
 
 | Command | Effect |
 |---|---|
-| `provision_organization --name --slug --owner-email --owner-name` | Creates the organization, and the owner account if it does not exist (password unusable). Emails a 72 h invitation link to set a password. Audits `organization.created` and `membership.created`. |
-| `provision_member --organization <slug> --email --name --role` | Adds a membership, creating the account if needed, and sends an invitation link if the account has no password. Audits `membership.created`. |
-| `provision_platform_admin --email --name` | Grants `platform_admin`, creating the account if needed, and sends an invitation link. Audits `platform_role.granted`. |
-| `reset_mfa --email` | Deletes the user's MFA devices and revokes their sessions. Audits `mfa.reset` and `session.revoked` (reason `mfa_reset`). |
+| `provision_organization --name --slug --owner-email --owner-name` | Creates the organization, and the owner account if it does not exist (password unusable). Sends an invitation unless the account is already verified with its own password. Audits `organization.created` and `membership.created`. |
+| `provision_member --organization <slug> --email --name --role` | Adds a membership, creating the account if needed. Same invitation rule. Audits `membership.created`. |
+| `provision_platform_admin --email --name` | Grants `platform_admin`, creating the account if needed. Same invitation rule. Audits `platform_role.granted`. |
+| `resend_invitation --email` | Sends a new invitation to a provisioned account that has not completed one; the previous link stops working. Audits `invitation.resent`. |
+| `reset_mfa --email` | Deletes the user's MFA devices and revokes their sessions, under the same account lock as enrollment. Audits `mfa.reset` and `session.revoked` (reason `mfa_reset`). |
+
+**Invitation rule (review finding 1).** An account that is not yet verified, or has no usable password, must complete an invitation (72 h, single-use) before it can sign in. For an existing unverified account, provisioning:
+- discards any password set before verification;
+- invalidates outstanding verification and invitation links, which are bound to the password hash;
+- revokes any sessions.
+
+The privileges granted are therefore not effective until the mailbox owner completes the invitation, and MFA is still required after that. An existing **verified** account that set its own password (for example a candidate added to an employer) needs no invitation; it must still pass MFA before any privileged access.
 
 Provisioned accounts are not candidates. Public registration with an existing email never creates or upgrades an account.

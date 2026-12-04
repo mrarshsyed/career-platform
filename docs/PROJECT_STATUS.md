@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current package | **Package 2A: Identity and Tenant Isolation** |
-| Status | **Implemented. Awaiting independent review and owner approval.** Not merged, not deployed. |
+| Status | **Review findings addressed. Awaiting independent re-review and owner approval.** Not merged, not deployed. |
 | Branch / base | `milestone/package-2a-identity-tenancy` from `main` at `8dc4a4f` (Package 1, PR #7) |
 | Date | 2026-12-04 |
 | Next | Package 2B (S3/scanning, Redis/Celery, AI gateway). **Not started; requires explicit approval.** |
@@ -20,24 +20,28 @@
 | Area | Status |
 |---|---|
 | Backend foundation | **Implemented:** Django 5.2 LTS / DRF modular monolith (`backend/`), PostgreSQL migrations, startup environment validation, development/test/staging/production settings, request IDs, uniform error envelope |
-| Identity | **Implemented:** candidate-only registration, email verification, sign-in, sign-out, password recovery (24 h / 1 h / 72 h single-use tokens), session registry and revocation, rate limits, identical recovery responses, cookie sessions with CSRF on every write |
-| MFA | **Implemented:** TOTP with recovery codes (django-otp) required for every employer member and platform administrator before privileged access; per-session verification |
+| Identity | **Implemented:** candidate-only registration (closed by default in staging and production behind a server-side switch, D-062), email verification that sets the first password, sign-in, sign-out (redirects only after confirmed logout), password recovery (24 h / 1 h / 72 h single-use tokens), invitation-only activation for privileged accounts, session registry and revocation, absolute session deadlines (14 days / 12 hours, D-063), rate limits, identical recovery responses, cookie sessions with CSRF on every write |
+| MFA | **Implemented:** TOTP with recovery codes (django-otp) required for every employer member and platform administrator before privileged access; per-session verification; verification and enrollment serialized with row locks and backed by unique indexes |
 | Tenancy | **Implemented:** users, organizations, memberships (one per user per organization), active organization re-validated on every request, member list/read/update scoped to it |
 | Protected areas | **Implemented:** `/career`, `/employer`, `/admin` require a session confirmed by the backend on every request; sign-in and MFA redirects; permission-denied and fail-closed pages |
 | Audit | **Implemented:** append-only (model guard and PostgreSQL trigger), allow-listed metadata, request IDs |
 | Provisioning | **Implemented:** operator commands for organizations, members and platform administrators, with invitation links |
-| Email delivery from deployed environments | **Missing:** no provider approved (IMP-048, DEC-2A-2) |
+| Email delivery from deployed environments | **Missing:** AWS SES selected (D-061); configuration and live sending need deployment approval (IMP-048, `package-2a/EMAIL_DELIVERY.md`) |
 | Deployment | **Missing:** Package 7 |
 | Shell previews | Moved to `/design-system/previews/<area>`, development builds only |
 
-Design record and contracts: `package-2a/`. Evidence: `audit-logs/package-2a/README.md`. New register entries: IMP-046–IMP-053.
+Design record and contracts: `package-2a/`. Evidence: `audit-logs/package-2a/README.md`. New register entries: IMP-046–IMP-059 (IMP-055–IMP-058 are the independent review findings, all resolved).
 
-### Decisions requested from the product owner
+### Owner decisions at the review checkpoint
 
-1. Review and approve Package 2A.
-2. DEC-2A-1: when to open public candidate registration (and link it, which changes the header baseline).
-3. DEC-2A-2: transactional email provider for staging and production.
-4. DEC-2A-3: confirm session lifetimes (14 days / 12 hours) and MFA for every employer role.
+- D-061: AWS SES is the transactional email provider (configuration and live sending need deployment approval).
+- D-062: public candidate registration closed by default in staging and production, behind a server-side switch.
+- D-063: 14-day candidate and 12-hour privileged absolute session limits; MFA for every employer role.
+
+### Next owner actions
+
+1. Independent re-review of PR #8, then merge approval.
+2. Separately: deployment, SES configuration and live sending, public registration launch, Package 2B.
 
 ---
 

@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.middleware.csrf import get_token
 from django.utils import timezone
 from django_otp import login as otp_login
+from django_otp import verify_token
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework import serializers, status
@@ -36,8 +37,8 @@ from .serializers import (
     MfaVerifySerializer,
     PasswordResetConfirmSerializer,
     RegisterSerializer,
-    TokenSerializer,
     TotpCodeSerializer,
+    VerifyEmailSerializer,
     validate_password,
     validated,
 )
@@ -61,6 +62,29 @@ def _invalid_code() -> ApiError:
 
 def _conflict(message: str) -> ApiError:
     return ApiError("conflict", message, status.HTTP_409_CONFLICT)
+
+
+def _invalid_password(exc: serializers.ValidationError, field: str) -> ApiError:
+    return ApiError(
+        "invalid_request",
+        "The request is invalid.",
+        status.HTTP_400_BAD_REQUEST,
+        {field: exc.detail},
+    )
+
+
+def _can_activate_by_verification(user: User) -> bool:
+    """Only plain candidate accounts activate through email verification. Privileged
+    accounts (any active membership or the platform-admin role) activate only by
+    completing their invitation."""
+    return (
+        user.is_active and user.is_candidate and not user.email_verified and not is_privileged(user)
+    )
+
+
+def _lock_user(user: User) -> User:
+    """Lock the account row: serializes MFA enrollment and verification per user."""
+    return User.objects.select_for_update().get(pk=user.pk)
 
 
 def _user_for_uid(uid: str, *, lock: bool = False) -> User | None:
@@ -87,20 +111,45 @@ class CsrfView(PublicView):
         return Response({"csrf": "issued"})
 
 
+def _registration_closed() -> ApiError:
+    return ApiError(
+        "registration_closed",
+        "Registration is not open.",
+        status.HTTP_403_FORBIDDEN,
+    )
+
+
+class RegistrationStatusView(PublicView):
+    """Lets the frontend gate the /register page with the same server-side switch."""
+
+    def get(self, request):
+        return Response({"open": bool(settings.PUBLIC_REGISTRATION_ENABLED)})
+
+
 class RegisterView(PublicView):
     throttle_classes = [scoped(IpThrottle, "register_ip"), scoped(EmailThrottle, "register_email")]
+
+    def initial(self, request, *args, **kwargs):
+        # Checked before CSRF, throttling and validation: a closed endpoint reveals nothing.
+        if not settings.PUBLIC_REGISTRATION_ENABLED:
+            raise _registration_closed()
+        super().initial(request, *args, **kwargs)
 
     def post(self, request):
         data = validated(RegisterSerializer, request)
         existing = User.objects.filter(email=data["email"]).first()
         if existing is not None:
-            emails.send_account_exists(existing)
+            if _can_activate_by_verification(existing):
+                emails.send_verification(existing)  # a new link; the password is set there
+            else:
+                emails.send_account_exists(existing)
         else:
             try:
                 with transaction.atomic():
+                    # No password: the mailbox owner sets it when completing verification.
                     user = User.objects.create_user(
                         email=data["email"],
-                        password=data["password"],
+                        password=None,
                         full_name=data["full_name"],
                         is_candidate=True,
                     )
@@ -115,14 +164,40 @@ class VerifyEmailView(PublicView):
     throttle_classes = [scoped(IpThrottle, "verify_ip")]
 
     def post(self, request):
-        data = validated(TokenSerializer, request)
+        data = validated(VerifyEmailSerializer, request)
         with transaction.atomic():
             user = _user_for_uid(data["uid"], lock=True)
-            valid = user is not None and email_verification_tokens.check_token(user, data["token"])
+            valid = (
+                user is not None
+                and email_verification_tokens.check_token(user, data["token"])
+                and _can_activate_by_verification(user)
+            )
             if valid:
+                # Validated only after the token, so policy errors reveal nothing to a
+                # caller without a valid link, and a policy failure does not use the link.
+                try:
+                    validate_password(data["password"], user=user)
+                except serializers.ValidationError as exc:
+                    raise _invalid_password(exc, "password") from exc
+                user.set_password(data["password"])
                 user.email_verified_at = timezone.now()
-                user.save(update_fields=["email_verified_at"])
-                record("email.verified", "success", actor=user, target_user=user)
+                user.save(update_fields=["password", "email_verified_at"])
+                revoked = sessions.revoke(user)
+                record(
+                    "email.verified",
+                    "success",
+                    actor=user,
+                    target_user=user,
+                    metadata={"source": "verification"},
+                )
+                if revoked:
+                    record(
+                        "session.revoked",
+                        "success",
+                        actor=user,
+                        target_user=user,
+                        metadata={"reason": "activation", "count": revoked},
+                    )
         if not valid:
             if user is not None:
                 record("email.verification_failed", "failure", target_user=user)
@@ -139,7 +214,7 @@ class ResendVerificationView(PublicView):
     def post(self, request):
         data = validated(EmailSerializer, request)
         user = User.objects.filter(email=normalize_email(data["email"])).first()
-        if user is not None and user.is_active and user.is_candidate and not user.email_verified:
+        if user is not None and _can_activate_by_verification(user):
             emails.send_verification(user)
         return Response({"status": "verification_sent"}, status.HTTP_202_ACCEPTED)
 
@@ -165,8 +240,7 @@ class LoginView(PublicView):
                 status.HTTP_403_FORBIDDEN,
             )
         login(request._request, user)  # rotates the session key; registers the session
-        if is_privileged(user):
-            request._request.session.set_expiry(settings.PRIVILEGED_SESSION_AGE)
+        sessions.start(request._request, user)  # absolute deadline from now
         request.user = user
         return Response({"user": build_me(request)})
 
@@ -187,7 +261,12 @@ class PasswordResetRequestView(PublicView):
         data = validated(EmailSerializer, request)
         user = User.objects.filter(email=normalize_email(data["email"])).first()
         if user is not None and user.is_active:
-            emails.send_password_reset(user)
+            if user.email_verified:
+                emails.send_password_reset(user)
+            elif _can_activate_by_verification(user):
+                # Not activated yet: the verification link is where the password is set.
+                emails.send_verification(user)
+            # An unverified privileged account activates only through its invitation.
         return Response({"status": "reset_requested"}, status.HTTP_202_ACCEPTED)
 
 
@@ -200,7 +279,10 @@ class PasswordResetConfirmView(PublicView):
             user = _user_for_uid(data["uid"], lock=True)
             source = None
             if user is not None and user.is_active:
-                if password_reset_tokens.check_token(user, data["token"]):
+                # A reset link never activates an unverified account; only the
+                # verification link (candidates) or the invitation link (provisioned
+                # accounts) prove mailbox control at activation.
+                if user.email_verified and password_reset_tokens.check_token(user, data["token"]):
                     source = "reset"
                 elif invitation_tokens.check_token(user, data["token"]):
                     source = "invitation"
@@ -211,16 +293,11 @@ class PasswordResetConfirmView(PublicView):
             try:
                 validate_password(data["new_password"], user=user)
             except serializers.ValidationError as exc:
-                raise ApiError(
-                    "invalid_request",
-                    "The request is invalid.",
-                    status.HTTP_400_BAD_REQUEST,
-                    {"new_password": exc.detail},
-                ) from exc
+                raise _invalid_password(exc, "new_password") from exc
             user.set_password(data["new_password"])
             fields = ["password"]
             if user.email_verified_at is None:
-                user.email_verified_at = timezone.now()  # the link proves mailbox control
+                user.email_verified_at = timezone.now()  # the invitation proves mailbox control
                 fields.append("email_verified_at")
             user.save(update_fields=fields)
             revoked = sessions.revoke(user)
@@ -290,10 +367,10 @@ class TotpSetupView(APIView):
 
     def post(self, request):
         validated(EmptySerializer, request)
-        user = request.user
-        if mfa_enrolled(user):
-            raise _conflict("Two-factor authentication is already set up.")
         with transaction.atomic():
+            user = _lock_user(request.user)
+            if mfa_enrolled(user):
+                raise _conflict("Two-factor authentication is already set up.")
             TOTPDevice.objects.filter(user=user, confirmed=False).delete()
             device = TOTPDevice.objects.create(user=user, name="authenticator", confirmed=False)
         uri = device.config_url
@@ -313,12 +390,39 @@ class TotpConfirmView(APIView):
     def post(self, request):
         data = validated(TotpCodeSerializer, request)
         user = request.user
-        if mfa_enrolled(user):
-            raise _conflict("Two-factor authentication is already set up.")
-        device = TOTPDevice.objects.filter(user=user, confirmed=False).order_by("-id").first()
-        if device is None:
-            raise _conflict("Start two-factor setup first.")
-        if not device.verify_token(data["code"]):
+        codes = None
+        with transaction.atomic():
+            # The account row lock serializes enrollment: a concurrent confirmation waits,
+            # then sees the device confirmed below and gets 409. The partial unique
+            # indexes (identity.0002) back this with a database guarantee.
+            _lock_user(user)
+            if mfa_enrolled(user):
+                raise _conflict("Two-factor authentication is already set up.")
+            device = TOTPDevice.objects.filter(user=user, confirmed=False).order_by("-id").first()
+            if device is None:
+                raise _conflict("Start two-factor setup first.")
+            # django-otp's transaction-safe API: locks the device row while verifying.
+            # A failed attempt's throttle increment commits with this transaction.
+            if verify_token(user, device.persistent_id, data["code"]) is not None:
+                device.refresh_from_db()
+                device.confirmed = True
+                device.save(update_fields=["confirmed"])
+                StaticDevice.objects.filter(user=user).delete()
+                recovery = StaticDevice.objects.create(
+                    user=user, name=RECOVERY_DEVICE_NAME, confirmed=True
+                )
+                codes = [StaticToken.random_token() for _ in range(RECOVERY_CODE_COUNT)]
+                StaticToken.objects.bulk_create(
+                    [StaticToken(device=recovery, token=code) for code in codes]
+                )
+                record(
+                    "mfa.enrolled",
+                    "success",
+                    actor=user,
+                    target_user=user,
+                    metadata={"method": "totp"},
+                )
+        if codes is None:
             record(
                 "mfa.verification_failed",
                 "failure",
@@ -327,20 +431,6 @@ class TotpConfirmView(APIView):
                 metadata={"method": "totp_setup"},
             )
             raise _invalid_code()
-        with transaction.atomic():
-            device.confirmed = True
-            device.save(update_fields=["confirmed"])
-            StaticDevice.objects.filter(user=user).delete()
-            recovery = StaticDevice.objects.create(
-                user=user, name=RECOVERY_DEVICE_NAME, confirmed=True
-            )
-            codes = [StaticToken.random_token() for _ in range(RECOVERY_CODE_COUNT)]
-            StaticToken.objects.bulk_create(
-                [StaticToken(device=recovery, token=code) for code in codes]
-            )
-            record(
-                "mfa.enrolled", "success", actor=user, target_user=user, metadata={"method": "totp"}
-            )
         _complete_mfa(request, device)
         return Response({"recovery_codes": codes, "user": build_me(request)})
 
@@ -352,17 +442,26 @@ class MfaVerifyView(APIView):
     def post(self, request):
         data = validated(MfaVerifySerializer, request)
         user = request.user
-        if not mfa_enrolled(user):
-            raise _conflict("Two-factor authentication is not set up.")
         if "code" in data:
-            method = "totp"
-            devices = TOTPDevice.objects.filter(user=user, confirmed=True)
-            token = data["code"]
+            method, model, token = "totp", TOTPDevice, data["code"]
         else:
-            method = "recovery_code"
-            devices = StaticDevice.objects.filter(user=user, confirmed=True)
+            method, model = "recovery_code", StaticDevice
             token = data["recovery_code"].strip().lower().replace("-", "").replace(" ", "")
-        device = next((d for d in devices if d.verify_token(token)), None)
+        device = None
+        remaining = 0
+        with transaction.atomic():
+            # Serialize per account, then verify with django-otp's transaction-safe API,
+            # which locks the device row: two concurrent submissions of one recovery code
+            # cannot both find it, and a TOTP step cannot be accepted twice.
+            _lock_user(user)
+            if not mfa_enrolled(user):
+                raise _conflict("Two-factor authentication is not set up.")
+            for candidate in model.objects.filter(user=user, confirmed=True).order_by("id"):
+                device = verify_token(user, candidate.persistent_id, token)
+                if device is not None:
+                    break
+            if device is not None and method == "recovery_code":
+                remaining = device.token_set.count()
         if device is None:
             record(
                 "mfa.verification_failed",
@@ -378,7 +477,7 @@ class MfaVerifyView(APIView):
                 "success",
                 actor=user,
                 target_user=user,
-                metadata={"count": device.token_set.count()},
+                metadata={"count": remaining},
             )
         _complete_mfa(request, device)
         return Response({"user": build_me(request)})

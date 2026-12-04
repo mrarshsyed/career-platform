@@ -1,19 +1,19 @@
 # Package 2A evidence: Identity and Tenant Isolation
 
-Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md). Every log in this folder is real command output captured in the implementation environment on 2026-12-04. CI links are listed in the pull request.
+Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md). Every log in this folder is real command output captured in the implementation environment on 2026-12-04, regenerated after the review checkpoint fixes. CI links are listed in the pull request.
 
 ## Implemented, simulated and missing
 
 | Item | Status |
 |---|---|
 | Backend foundation, migrations, environment validation | Implemented |
-| Registration, verification, sign-in, sign-out, recovery, session revocation | Implemented |
-| TOTP MFA with recovery codes for employer members and platform administrators | Implemented |
+| Registration (closed by default when deployed, D-062), verification that sets the first password, sign-in, sign-out with confirmed logout, recovery, session revocation, absolute session deadlines | Implemented |
+| TOTP MFA with recovery codes for employer members and platform administrators; concurrency-safe verification and enrollment | Implemented |
 | Organizations, memberships, active organization re-validated per request | Implemented |
 | Protected `/career`, `/employer`, `/admin` (server boundary + API) | Implemented |
 | Audit trail (append-only, request IDs, no secrets) | Implemented |
-| Controlled provisioning (operator commands with invitations) | Implemented |
-| Email delivery | **Simulated** locally and in CI (console, in-memory and file backends). **Missing** in deployed environments until a provider is approved (IMP-048) |
+| Controlled provisioning (operator commands with invitations; invitation-only activation for unverified accounts) | Implemented |
+| Email delivery | **Simulated** locally and in CI (console, in-memory and file backends). **Missing** in deployed environments: AWS SES is selected (D-061) but configuration and live sending need deployment approval (IMP-048, `docs/package-2a/EMAIL_DELIVERY.md`) |
 | Shells in the studio | **Simulated** with a labelled fixture account, development builds only |
 | Business modules, deployment, RLS, OpenAPI schema | **Missing** by design (later packages; IMP-047, IMP-049) |
 
@@ -29,6 +29,16 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | Backend checks and existing frontend CI pass | `backend-ruff.log`, `backend-checks.log`, `backend-migrations.log`, `backend-tests.log`, `frontend-quality.log`; CI run linked in the PR |
 | Protected routes and development-only exclusion in staging and production builds | `frontend-builds.log` (route check for both), `e2e/protected-routes.spec.ts` and `e2e-fullstack/staging-build.spec.ts` |
 
+### Review checkpoint (independent review of PR #8)
+
+| Finding | Evidence |
+|---|---|
+| 1. A password supplied before verification never becomes a credential; privileged accounts activate only by invitation | `apps/identity/tests/test_activation.py`; `apps/tenancy/tests/test_provisioning.py::ExistingUnverifiedAccountTests` (member, organization owner, platform admin, session revocation, `resend_invitation`); `e2e-fullstack/candidate.spec.ts` (no password field at registration; sign-in fails before verification; verification sets the password) |
+| 2. MFA verification and enrollment are concurrency-safe on PostgreSQL | `apps/identity/tests/test_mfa_concurrency.py`. Four simultaneous submissions, 5 repetitions per scenario: one recovery code, one TOTP code, one enrollment confirmation, concurrent setup, plus database uniqueness of confirmed devices. Check that the tests detect races: with the row locks removed and a 50 ms delay injected between reading and using the code, all four race scenarios failed locally (one recovery code accepted up to 4 times; enrollment confirmed 4 times). The run was not kept as a log because it used temporarily modified code |
+| 3. Absolute 14-day and 12-hour deadlines that no session write extends; privilege gained later is capped from the original sign-in | `apps/identity/tests/test_sessions.py::AbsoluteDeadlineTests`. With `SessionDeadlineMiddleware` removed, 6 of these tests fail; the rotation test still passes because the fixed expiry is set at sign-in |
+| 4. Sign-out redirects only after confirmed logout; failure shows an error and allows retry | `src/components/layout/account-menu.test.tsx` (`frontend-quality.log`); `e2e-fullstack/candidate.spec.ts` (logout request aborted, error shown, still signed in, retry succeeds) |
+| Registration switch (D-062) | `apps/identity/tests/test_activation.py::RegistrationClosedTests`, `apps/core/tests/test_env.py::RegistrationSwitchTests`, `src/lib/auth/registration.test.ts`, `e2e/protected-routes.spec.ts` (404 without a backend), `e2e-fullstack/staging-build.spec.ts` (`/register` follows the switch at request time); `frontend-builds.log` shows `/register` as dynamic (`ƒ`) |
+
 ## Logs
 
 | File | Command |
@@ -36,7 +46,7 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | `backend-ruff.log` | `ruff check . && ruff format --check .` |
 | `backend-checks.log` | `check --deploy --fail-level WARNING` (staging-like synthetic settings) and the refused incomplete production start |
 | `backend-migrations.log` | `makemigrations --check --dry-run`, `showmigrations` |
-| `backend-tests.log` | `manage.py test --verbosity 2` on PostgreSQL 16 (94 tests) |
+| `backend-tests.log` | `manage.py test --verbosity 2` on PostgreSQL 16 (128 tests) |
 | `frontend-quality.log` | format, lint, type check, unit tests |
 | `frontend-builds.log` | staging and production builds with `verify:studio-excluded` |
 | `frontend-e2e-chromium-local.log` | Chromium desktop and mobile browser tests without the visual project (local Chromium; visual baselines are authoritative only in the CI container) |
@@ -51,6 +61,7 @@ Scope, contracts and decisions: [`docs/package-2a/`](../../package-2a/README.md)
 | `tenancy` | `0001_initial` | `Organization`, `Membership` with unique (`user`, `organization`) |
 | `audit` | `0001_initial` | `AuditEvent` |
 | `audit` | `0002_append_only_trigger` | PostgreSQL trigger rejecting `UPDATE`, `DELETE` and `TRUNCATE` |
+| `identity` | `0002_one_confirmed_mfa_device_per_user` | Partial unique indexes: at most one confirmed TOTP device and one confirmed recovery-code device per user (on django-otp's tables; reversible) |
 
 ## Visual baselines
 
