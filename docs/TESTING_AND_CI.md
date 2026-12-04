@@ -117,6 +117,28 @@ Milestone 1.3: baselines were rendered by the manual baseline workflow (dispatch
 | Unit | `src/components/states/status-state.test.tsx` | Every state has icon plus text; unavailable copy names the package |
 | Unit | `src/config/navigation.test.ts` | Required destinations, unique segments, known icons, all modules unavailable, D-001 base paths, no hardcoded hosts, active-path matching, preview availability per environment |
 | Unit | `src/components/layout/shells.test.tsx`, `src/modules/public/landing-page.test.tsx` | Shell landmarks, skip link, `aria-current`, drawer, account menu; landing honesty checks (no statistics, testimonials, pricing or operational claims) |
-| Browser | `e2e/shells.spec.ts` | Each shell renders with the preview label and unavailable state; unknown sections HTTP 404; responsive top/bottom navigation and sidebar/drawer; density per experience; skip link, menu and drawer keyboard/focus; dark theme; RTL mirroring; reduced motion |
+| Browser | `e2e/shells.spec.ts` | (Package 2A: now at `/design-system/previews/<area>`.) Each shell renders with the preview label and unavailable state; unknown sections HTTP 404; responsive top/bottom navigation and sidebar/drawer; density per experience; skip link, menu and drawer keyboard/focus; dark theme; RTL mirroring; reduced motion |
 | Accessibility | `e2e/accessibility.spec.ts` | Zero axe violations on `/`, `/career`, `/career/opportunities`, `/employer/pipeline`, `/admin/security` in light and dark, shell 404, open drawer and component gallery |
 | Browser | `e2e/responsive.spec.ts` | Reflow 320–1920 px for `/`, `/career`, `/employer`, `/admin` |
+
+### Package 2A additions
+
+| Layer | Location | Covers |
+|---|---|---|
+| Backend integration (PostgreSQL) | `backend/apps/*/tests/` (94 tests, Django test runner) | Candidate journey; expired, reused, tampered and cross-purpose tokens; CSRF on anonymous and authenticated writes; rate limits; identical recovery and registration responses; session revocation and cookie flags; MFA enrollment, verification, replay, recovery codes and per-session scope; two-organization isolation (list, read, modify, id substitution in path, body, query and session); suspension and removal on the next request; candidate privacy; platform-admin role plus MFA; append-only audit (model and trigger) with no secrets; provisioning commands; environment validation |
+| Unit | `src/lib/auth/access.test.ts`, `src/design-system/previews/shell-previews.test.tsx` | Route-boundary decisions per caller state, safe `next` paths, post-sign-in destinations; preview harness re-basing, fixture account and marker |
+| Browser (no backend) | `e2e/protected-routes.spec.ts` | Anonymous redirects with the full path, fail-closed rendering for an unconfirmable session, auth pages render with `noindex` and zero axe violations |
+| Browser (studio previews) | `e2e/shells.spec.ts`, `accessibility.spec.ts`, `responsive.spec.ts` | Unchanged shell checks, now against `/design-system/previews/<area>` (development builds only) |
+| Full stack | `e2e-fullstack/` with `playwright.fullstack.config.ts` | Staging build + Django + PostgreSQL: candidate register/verify/sign-in/recover/sign-out, single-use links, employer and admin MFA gating, suspension denied on the next request, studio and previews absent (404), protected routes redirect |
+
+CI jobs added in `.github/workflows/ci.yml`:
+
+- **Backend:** pinned Python image and PostgreSQL service. Runs ruff, a startup-validation negative check, `check --deploy --fail-level WARNING` with staging-like synthetic settings, `makemigrations --check`, `migrate` and the integration tests.
+- **Full stack:** starts the backend in the pinned Python image with file email, installs Chromium for the pinned Playwright version, runs the staging build route check, then `pnpm test:e2e:fullstack`.
+
+Running the full-stack suite locally (backend already running on `127.0.0.1:8000` with `DJANGO_ENV=development`, `FRONTEND_BASE_URL=http://127.0.0.1:3200` and `EMAIL_FILE_PATH=<repo>/backend/.e2e-mail`; the test process needs the same database variables for the operator commands):
+
+```sh
+cd frontend
+E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack
+```

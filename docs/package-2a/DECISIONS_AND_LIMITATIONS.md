@@ -28,6 +28,21 @@ None of the following is a material conflict. Each is a scoped implementation ch
 - **Account menus** show the signed-in name and a working **Sign out**. The other omitted controls stay omitted (IMP-034).
 - **Visual baselines.** The not-found and studio baselines are unchanged by design (IMP-030 is outside this authorization). The public header gets no "Sign in" link, because adding one would change the approved 404 baseline.
 
+## Decisions made during implementation
+
+| Topic | Decision | Why |
+|---|---|---|
+| Optimistic redirect | `frontend/src/proxy.ts` redirects requests for `/career`, `/employer` and `/admin` that carry **no** `cp_session` cookie to `/sign-in?next=<full path>` | Layouts cannot see the request path, so without it a deep link would lose its destination. It is a convenience only; the server route boundary and the API are the security checks |
+| Route boundary in pages and layouts | Every area layout **and** page calls `requireArea`, which asks the backend `/me` (deduplicated per request with React `cache`) | Layouts are not re-rendered on client-side navigation |
+| Full reload after auth changes | Sign-in, MFA and sign-out navigate with a full document load | Drops client-side caches of pages rendered for the previous session state |
+| Shell previews | One dynamic studio route `/design-system/previews/[area]` replaces the three `.preview.tsx` route trees; the `preview.tsx` page extension is removed | Same exclusion mechanism as the studio (D-018); fewer files |
+| `reset_mfa` | Also revokes the user's sessions (audited as `session.revoked`, reason `mfa_reset`) | A session verified with the lost device must not stay valid |
+| MFA device throttling | django-otp's own per-device exponential delay after a wrong code is kept, in addition to the documented rate limits | Established library behaviour |
+| Last-owner guard | Kept as an invariant although the API cannot currently trigger it (IMP-052) | Future "leave organization" flow |
+| `check --deploy` | `security.W005`, `W008` and `W021` are silenced explicitly with reasons in `config/settings.py`; CI fails on any other warning | Host-only HSTS until the subdomain topology is decided (D-001); TLS redirect at the proxy |
+| Rate-limit cache table | Created by migration `core.0001` (idempotent `createcachetable`) | `migrate` alone prepares a database |
+| CI images | Backend job runs in `python:3.13.13-slim-bookworm` pinned by digest; PostgreSQL `16.11` pinned by digest | Same pinning policy as the Playwright image |
+
 ## Limitations (known at design time)
 
 | Limitation | Follow-up |
@@ -39,6 +54,9 @@ None of the following is a material conflict. Each is a scoped implementation ch
 | No deployment pipeline. The deployment verification in `SECURITY_RELEASE_GATES.md` is unimplemented. | Package 7 |
 | Rate limits key on `REMOTE_ADDR` until `TRUSTED_PROXY_COUNT` is set for the real proxy chain | Package 7 |
 | No RLS policies | IMP-047, Package 5 |
+| Denied and unavailable area pages return HTTP 200 | IMP-046 |
+| A stale session cookie redirects to the area home rather than the deep link | IMP-051 |
+| Full-stack browser tests run Chromium only, against Django's development server | IMP-053 |
 
 ## Owner decisions requested
 

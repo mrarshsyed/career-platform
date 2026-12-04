@@ -1,0 +1,12 @@
+$ DJANGO_ENV=staging (synthetic values, generated secret) python manage.py check --deploy --fail-level WARNING
+System check identified no issues (3 silenced).
+
+$ DJANGO_ENV=production python manage.py check   (expected to refuse)
+    raise ImproperlyConfigured("Invalid environment configuration:\n- " + "\n- ".join(problems))
+django.core.exceptions.ImproperlyConfigured: Invalid environment configuration:
+- DJANGO_SECRET_KEY is required in staging and production.
+- DJANGO_ALLOWED_HOSTS is required in staging and production.
+- DJANGO_CSRF_TRUSTED_ORIGINS is required in staging and production.
+- FRONTEND_BASE_URL must be an https origin in staging and production.
+- PostgreSQL settings missing: POSTGRES_DB, POSTGRES_USER, POSTGRES_HOST.
+- EMAIL_HOST and DEFAULT_FROM_EMAIL are required in staging and production.

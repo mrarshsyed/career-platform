@@ -167,7 +167,7 @@ Every request here requires all of:
 |---|---|---|---|---|
 | `GET /organization/members` | any active role | none | `200 {"organization": Organization, "members": [Member]}` (all statuses, active organization only) | `401`; `403 mfa_required`, `no_active_organization` |
 | `GET /organization/members/{membership_id}` | any active role | none | `200 Member` | `404 not_found` (other organization or unknown) |
-| `PATCH /organization/members/{membership_id}` | `owner`, `admin` | `{"role"?, "status"?}` (at least one) | `200 Member` | `403 permission_denied` (role not allowed; `admin` modifying an `owner` or granting `owner`; changing one's own membership); `404 not_found`; `409 conflict` (would leave no active owner); `400 invalid_request` (unknown field such as `organization_id`, invalid value) |
+| `PATCH /organization/members/{membership_id}` | `owner`, `admin` | `{"role"?, "status"?}` (at least one) | `200 Member` | `403 permission_denied` (role not allowed; `admin` modifying an `owner` or granting `owner`; changing one's own membership); `404 not_found`; `409 conflict` (would leave no active owner; a defensive invariant that the current role rules make unreachable, IMP-052); `400 invalid_request` (unknown field such as `organization_id`, invalid value) |
 
 `status` values: `active`, `suspended`, `removed`. `role` values: `owner`, `admin`, `recruiter`, `hiring_manager`. Each change is audited as `membership.updated`.
 
@@ -188,6 +188,6 @@ Run by an operator with server access. Each command is audited, with the actor r
 | `provision_organization --name --slug --owner-email --owner-name` | Creates the organization, and the owner account if it does not exist (password unusable). Emails a 72 h invitation link to set a password. Audits `organization.created` and `membership.created`. |
 | `provision_member --organization <slug> --email --name --role` | Adds a membership, creating the account if needed, and sends an invitation link if the account has no password. Audits `membership.created`. |
 | `provision_platform_admin --email --name` | Grants `platform_admin`, creating the account if needed, and sends an invitation link. Audits `platform_role.granted`. |
-| `reset_mfa --email` | Deletes the user's MFA devices. Audits `mfa.reset`. |
+| `reset_mfa --email` | Deletes the user's MFA devices and revokes their sessions. Audits `mfa.reset` and `session.revoked` (reason `mfa_reset`). |
 
 Provisioned accounts are not candidates. Public registration with an existing email never creates or upgrades an account.

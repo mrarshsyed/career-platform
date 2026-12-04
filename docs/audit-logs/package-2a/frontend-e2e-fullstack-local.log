@@ -1,0 +1,62 @@
+[WebServer] ▲ Next.js 16.5.0 (Turbopack)
+[WebServer] ✓ Running next.config.ts took 45ms
+[WebServer] - Experiments (use with caution):
+[WebServer]   ⨯ agentUpgrade
+[WebServer] 
+[WebServer]   Creating an optimized production build ...
+[WebServer] ✓ Compiled successfully in 373ms
+[WebServer]   Running TypeScript ...
+[WebServer]   Finished TypeScript in 1961ms ...
+[WebServer]   Collecting page data using 3 workers ...
+[WebServer]   Generating static pages using 3 workers (0/13) ...
+[WebServer]   Generating static pages using 3 workers (3/13) 
+[WebServer]   Generating static pages using 3 workers (6/13) 
+[WebServer]   Generating static pages using 3 workers (9/13) 
+[WebServer] ✓ Generating static pages using 3 workers (13/13) in 291ms
+[WebServer]   Finalizing page optimization ...
+[WebServer] 
+[WebServer] Route (app)
+[WebServer] ┌ ○ /
+[WebServer] ├ ○ /_not-found
+[WebServer] ├ ƒ /admin
+[WebServer] ├ ƒ /admin/[section]
+[WebServer] ├ ○ /brand/icon.svg
+[WebServer] ├ ƒ /career
+[WebServer] ├ ƒ /career/[section]
+[WebServer] ├ ƒ /employer
+[WebServer] ├ ƒ /employer/[section]
+[WebServer] ├ ƒ /mfa
+[WebServer] ├ ○ /password-reset
+[WebServer] ├ ƒ /password-reset/confirm
+[WebServer] ├ ○ /register
+[WebServer] ├ ƒ /sign-in
+[WebServer] └ ƒ /verify-email
+[WebServer] 
+[WebServer] 
+[WebServer] ƒ Proxy (Middleware)
+[WebServer] 
+[WebServer] ○  (Static)   prerendered as static content
+[WebServer] ƒ  (Dynamic)  server-rendered on demand
+[WebServer] 
+[WebServer] ▲ Next.js 16.5.0
+[WebServer] - Local:         http://127.0.0.1:3200
+[WebServer] - Network:       http://127.0.0.1:3200
+[WebServer] ✓ Ready in 115ms
+[WebServer] ✓ Running next.config.ts took 38ms
+
+Running 12 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:6:1 › a candidate registers, verifies, signs in, recovers the account and signs out (4.5s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:86:1 › a password-reset request looks the same for unknown addresses (416ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (5.6s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (2.2s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (276ms)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (296ms)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (250ms)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (296ms)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (282ms)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (264ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (253ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (23ms)
+
+  12 passed (20.7s)
