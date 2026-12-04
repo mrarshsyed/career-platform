@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.administration",
     "apps.notifications",
     "apps.files",
+    "apps.ai",
 ]
 
 MIDDLEWARE = [
@@ -251,6 +252,17 @@ CLAMAV_PORT = ENV.clamav_port
 CLAMAV_CONNECT_TIMEOUT = 5
 CLAMAV_READ_TIMEOUT = 60
 CLAMAV_CHUNK_BYTES = 64 * 1024
+
+# AI gateway (apps/ai, docs/package-2b/AI_GATEWAY.md). The API key is used only in the
+# Kimi adapter's Authorization header; it is never logged, stored or returned.
+AI_PROVIDER = ENV.ai_provider
+AI_GATEWAY_ENABLED = ENV.ai_gateway_enabled
+AI_KIMI_BASE_URL = ENV.ai_kimi_base_url
+AI_KIMI_MODEL = ENV.ai_kimi_model
+AI_KIMI_API_KEY = ENV.ai_kimi_api_key
+AI_MAX_TASK_TIMEOUT_SECONDS = 120
+AI_MAX_INPUT_CHARS = 50_000
+AI_MAX_RESPONSE_BYTES = 1024 * 1024
 
 # Temporary working name (D-012: the permanent brand is undecided). Used in email
 # subjects and as the issuer shown in authenticator apps.

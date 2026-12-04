@@ -94,6 +94,23 @@ class EnvValidationTests(SimpleTestCase):
         self.assertInvalid({**DEPLOYED, "S3_SSE": "aws:kms"}, "S3_KMS_KEY_ID")
         self.assertInvalid({**DEPLOYED, "CLAMAV_PORT": "99999"}, "CLAMAV_PORT")
 
+    def test_ai_gateway_settings(self):
+        settings = load_settings(DEPLOYED)
+        self.assertEqual((settings.ai_provider, settings.ai_gateway_enabled), ("disabled", False))
+        self.assertInvalid({**DEPLOYED, "AI_PROVIDER": "openai"}, "AI_PROVIDER must be")
+        self.assertInvalid({**DEPLOYED, "AI_PROVIDER": "test"}, "AI_PROVIDER=test is not allowed")
+        self.assertEqual(
+            load_settings({"DJANGO_ENV": "test", "AI_PROVIDER": "test"}).ai_provider, "test"
+        )
+        self.assertInvalid({**DEPLOYED, "AI_PROVIDER": "kimi"}, "AI_KIMI_MODEL and AI_KIMI_API_KEY")
+        kimi = {**DEPLOYED, "AI_PROVIDER": "kimi", "AI_KIMI_MODEL": "m", "AI_KIMI_API_KEY": "k"}
+        self.assertEqual(load_settings(kimi).ai_kimi_base_url, "https://api.moonshot.ai/v1")
+        self.assertInvalid({**kimi, "AI_KIMI_BASE_URL": "http://api.example.test/v1"}, "https://")
+        secret = "sk-synthetic-value-that-must-never-appear"
+        with self.assertRaises(ImproperlyConfigured) as ctx:
+            load_settings({**kimi, "AI_KIMI_API_KEY": secret, "AI_KIMI_BASE_URL": "http://x"})
+        self.assertNotIn(secret, str(ctx.exception))
+
     def test_integers(self):
         self.assertInvalid({**DEPLOYED, "TRUSTED_PROXY_COUNT": "-1"}, "TRUSTED_PROXY_COUNT")
         self.assertInvalid({**DEPLOYED, "EMAIL_PORT": "x"}, "EMAIL_PORT")

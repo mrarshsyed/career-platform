@@ -50,6 +50,11 @@ class EnvSettings:
     s3_kms_key_id: str
     clamav_host: str
     clamav_port: int
+    ai_provider: str
+    ai_gateway_enabled: bool
+    ai_kimi_base_url: str
+    ai_kimi_model: str
+    ai_kimi_api_key: str
 
     @property
     def is_deployed(self) -> bool:
@@ -193,6 +198,24 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         problems.append("CLAMAV_PORT must be a TCP port number.")
         clamav_port = 3310
 
+    # AI gateway (Package 2B). Off by default everywhere; the test provider exists only
+    # in development and test; Kimi needs a key and a model, and https when deployed.
+    ai_provider = env.get("AI_PROVIDER", "disabled").strip().lower() or "disabled"
+    if ai_provider not in ("disabled", "test", "kimi"):
+        problems.append("AI_PROVIDER must be disabled, test or kimi.")
+    elif ai_provider == "test" and deployed:
+        problems.append("AI_PROVIDER=test is not allowed in staging and production.")
+    ai_gateway_enabled = _bool(env.get("AI_GATEWAY_ENABLED"))
+    ai_kimi_base_url = env.get("AI_KIMI_BASE_URL", "https://api.moonshot.ai/v1").strip().rstrip("/")
+    ai_kimi_model = env.get("AI_KIMI_MODEL", "").strip()
+    ai_kimi_api_key = env.get("AI_KIMI_API_KEY", "")
+    if ai_provider == "kimi":
+        if not (ai_kimi_model and ai_kimi_api_key):
+            problems.append("AI_KIMI_MODEL and AI_KIMI_API_KEY are required for AI_PROVIDER=kimi.")
+        scheme = urlsplit(ai_kimi_base_url).scheme
+        if scheme not in ("http", "https") or (deployed and scheme != "https"):
+            problems.append("AI_KIMI_BASE_URL must be an https:// URL in staging and production.")
+
     if problems:
         raise ImproperlyConfigured("Invalid environment configuration:\n- " + "\n- ".join(problems))
 
@@ -225,4 +248,9 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         s3_kms_key_id=s3_kms_key_id,
         clamav_host=clamav_host,
         clamav_port=clamav_port,
+        ai_provider=ai_provider,
+        ai_gateway_enabled=ai_gateway_enabled,
+        ai_kimi_base_url=ai_kimi_base_url,
+        ai_kimi_model=ai_kimi_model,
+        ai_kimi_api_key=ai_kimi_api_key,
     )
