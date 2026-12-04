@@ -11,4 +11,4 @@ Code owned by one application area. Each area is logically separated inside a si
 
 Rules: a module may import from `@/components`, `@/lib` and `@/config`, never from another module. Route files stay in `src/app/` and stay thin; they compose code from a module.
 
-Empty in Milestone 1.1. No screens, routes or navigation exist yet.
+Package 1: `public/` holds the landing page. Navigation for every area is centralized in `src/config/navigation.ts`; the candidate, employer and admin modules have no screens yet (their routes render explicit unavailable states).
