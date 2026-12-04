@@ -66,18 +66,42 @@ test.describe("Accessibility (axe-core)", () => {
     expect(summarise(results.violations)).toEqual([]);
   });
 
-  test("not-found page has no serious or critical violations", async ({ page }, testInfo) => {
-    await page.goto("/this-route-does-not-exist");
-    await expect(page.getByRole("heading", { level: 1, name: "404" })).toBeVisible();
-
-    const results = await analyse(page, testInfo);
-    const blocking = results.violations.filter(
-      (violation) => violation.impact === "serious" || violation.impact === "critical",
-    );
-
-    expect(results.passes.length).toBeGreaterThan(5);
-    expect(summarise(blocking)).toEqual([]);
+  test("toast messages are announced through the polite Status messages region", async ({
+    page,
+  }) => {
+    await page.goto("/design-system/components");
+    const region = page.getByRole("region", { name: "Status messages" });
+    await expect(region).toHaveAttribute("aria-live", "polite");
+    await expect(page.getByRole("region", { name: "Notifications" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Show success toast" }).click();
+    await expect(region.getByText("Saved")).toBeVisible();
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`branded not-found page has no violations in the ${theme} theme`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/this-route-does-not-exist");
+      await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+      const results = await analyse(page, testInfo);
+      expect(results.passes.length).toBeGreaterThan(5);
+      expect(summarise(results.violations)).toEqual([]);
+    });
+
+    test(`global error fallback has no violations in the ${theme} theme`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/design-system/error-fallback");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Something went wrong" }),
+      ).toBeVisible();
+      const results = await analyse(page, testInfo);
+      expect(results.passes.length).toBeGreaterThan(5);
+      expect(summarise(results.violations)).toEqual([]);
+    });
+  }
 
   for (const theme of ["light", "dark"] as const) {
     test(`design system studio has no violations in the ${theme} theme`, async ({

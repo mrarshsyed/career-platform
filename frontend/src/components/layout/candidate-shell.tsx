@@ -29,10 +29,7 @@ export function CandidateShell({ children }: { children: ReactNode }) {
   const profile = utility("profile");
 
   return (
-    <div
-      data-experience="candidate"
-      className="bg-neutral-50 dark:bg-background flex min-h-dvh flex-col"
-    >
+    <div data-experience="candidate" className="bg-canvas flex min-h-dvh flex-col">
       <SkipLink />
       <header className="bg-card border-border sticky top-0 z-40 border-b shadow-xs">
         <PreviewBanner area="Candidate" />

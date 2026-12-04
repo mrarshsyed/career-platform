@@ -33,7 +33,7 @@ function GradientTile({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center bg-linear-to-br text-white shadow-md",
+        "inline-flex shrink-0 items-center justify-center bg-linear-to-br text-brand-foreground shadow-md",
         gradient,
         size === "lg" ? "size-20 rounded-2xl shadow-xl" : "size-10 rounded-xl",
       )}
@@ -118,7 +118,7 @@ function SectionIntro({
 }) {
   return (
     <div className="mx-auto mb-14 flex max-w-2xl flex-col items-center gap-3 text-center">
-      <p className="text-label-lg text-primary-600 dark:text-primary-300">{eyebrow}</p>
+      <p className="text-label-lg text-emphasis-foreground">{eyebrow}</p>
       <h2 id={id} className="text-h1 text-foreground font-bold">
         {title}
       </h2>
@@ -145,7 +145,7 @@ function Capabilities() {
           {capabilities.map((capability) => (
             <li
               key={capability.title}
-              className="border-border bg-card hover:border-primary-200 dark:hover:border-primary-800 rounded-2xl border p-6 transition-shadow duration-(--motion-hover-duration) ease-(--motion-hover-easing) hover:shadow-lg"
+              className="border-border bg-card hover:border-primary-border rounded-2xl border p-6 transition-shadow duration-(--motion-hover-duration) ease-(--motion-hover-easing) hover:shadow-lg"
             >
               <GradientTile icon={capability.icon} gradient={capability.gradient} />
               <div className="mt-4 mb-2 flex flex-wrap items-center gap-2">
@@ -166,7 +166,7 @@ function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-title"
-      className="bg-neutral-50 dark:bg-card scroll-mt-16 py-20 sm:py-24"
+      className="bg-canvas-alternate scroll-mt-16 py-20 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-6">
         <SectionIntro
@@ -205,7 +205,7 @@ function Availability() {
       id="availability"
       aria-labelledby="availability-title"
       data-theme="dark"
-      className="to-primary-950 relative scroll-mt-16 overflow-hidden bg-linear-to-br from-neutral-900 py-20 sm:py-24"
+      className="to-primary-950 from-card relative scroll-mt-16 overflow-hidden bg-linear-to-br py-20 sm:py-24"
     >
       <div
         aria-hidden="true"
@@ -216,7 +216,7 @@ function Availability() {
         className="bg-secondary-500/10 pointer-events-none absolute end-0 bottom-0 size-96 rounded-full blur-3xl"
       />
       <div className="relative mx-auto flex max-w-3xl flex-col items-center px-6 text-center">
-        <span className="text-label-sm text-foreground/80 mb-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5">
+        <span className="text-label-sm text-foreground/80 mb-6 inline-flex items-center gap-2 rounded-full bg-foreground/10 px-3 py-1.5">
           <Icon name="info" className="size-3.5" />
           Availability
         </span>

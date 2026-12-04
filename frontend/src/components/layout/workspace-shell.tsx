@@ -28,7 +28,7 @@ export function WorkspaceShell({
   return (
     <div
       data-experience={navigation.area}
-      className="bg-neutral-50 dark:bg-background min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]"
+      className="bg-canvas min-h-dvh lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]"
     >
       <SkipLink />
       <aside className="bg-card border-border sticky top-0 hidden h-dvh flex-col border-e lg:flex">

@@ -30,7 +30,14 @@ test.describe("Responsive rendering", () => {
 
   // WCAG 2.2 SC 1.4.10 (Reflow) requires content to work at 320 CSS px wide.
   for (const width of [320, 375, 768, 1024, 1440, 1920]) {
-    for (const path of ["/", "/career", "/employer", "/admin"]) {
+    for (const path of [
+      "/",
+      "/career",
+      "/employer",
+      "/admin",
+      "/this-route-does-not-exist",
+      "/design-system/error-fallback",
+    ]) {
       test(`${path} reflows at ${String(width)}px wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(path);

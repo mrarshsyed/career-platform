@@ -33,6 +33,11 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export const DEFAULT_TOAST_DURATION = 6000;
+/**
+ * Accessible name of the live region. Deliberately not "Notifications", which names the
+ * candidate shell's notifications link (IMP-039).
+ */
+export const TOAST_REGION_LABEL = "Status messages";
 
 /**
  * Toast notifications. Messages are announced through a polite live region
@@ -61,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <section
-        aria-label="Notifications"
+        aria-label={TOAST_REGION_LABEL}
         aria-live="polite"
         className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-end gap-2 sm:start-auto sm:end-4 sm:w-96"
       >

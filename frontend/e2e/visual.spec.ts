@@ -10,9 +10,11 @@ test.describe("Visual regression @visual", () => {
   // and shell baselines are added only after independent visual review
   // (docs/audit-logs/package-1/README.md, IMP-030).
 
+  // Branded 404 (IMP-042). Baselines re-rendered in the pinned container with owner approval
+  // during the Package 1 finalization checkpoint.
   test("not-found page", async ({ page }) => {
     await page.goto("/this-route-does-not-exist");
-    await expect(page.getByRole("heading", { level: 1, name: "404" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
     await expect(page).toHaveScreenshot("not-found.png", { fullPage: true });

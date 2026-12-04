@@ -25,7 +25,7 @@ export function Logo({ variant = "full", tone = "color", className = "" }: LogoP
           aria-hidden="true"
           className={`text-label-md inline-flex size-8 shrink-0 items-center justify-center rounded-lg font-bold ${
             tone === "color"
-              ? "bg-(image:--brand-gradient) text-white"
+              ? "bg-(image:--brand-gradient) text-brand-foreground"
               : "border-2 border-current text-current"
           }`}
         >

@@ -38,7 +38,7 @@ export function Avatar({ name, size = "md", decorative = false, className }: Ava
     <span
       {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-(image:--brand-gradient) font-semibold text-white",
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-(image:--brand-gradient) font-semibold text-brand-foreground",
         sizes[size],
         className,
       )}

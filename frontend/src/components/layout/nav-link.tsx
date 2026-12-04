@@ -8,11 +8,10 @@ import { Icon, type IconName } from "../icons/icons";
 
 /**
  * Brand-tinted active state shared by every navigation variant (reference:
- * `text-primary-700 bg-primary-50`). Brand palette steps are permitted for
- * brand accents (DESIGN_SYSTEM.md); dark equivalents keep AA contrast.
+ * `text-primary-700 bg-primary-50`), expressed with the `primary-surface`
+ * semantic roles so each theme supplies its own AA-checked values.
  */
-export const activeNavClass =
-  "bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-200";
+export const activeNavClass = "bg-primary-surface text-primary-surface-foreground";
 
 export type NavLinkVariant = "top" | "bottom" | "sidebar";
 
@@ -53,7 +52,7 @@ export function AreaNavLink({
           "text-label-sm flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center",
           "transition-colors duration-(--motion-hover-duration) ease-(--motion-hover-easing)",
           active
-            ? "text-primary-700 dark:text-primary-200"
+            ? "text-primary-surface-foreground"
             : "text-muted-foreground hover:text-foreground",
         )}
       >

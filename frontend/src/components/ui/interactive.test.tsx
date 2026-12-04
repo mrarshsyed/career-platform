@@ -220,8 +220,10 @@ describe("Toast", () => {
         <Trigger tone="success" />
       </ToastProvider>,
     );
-    const region = screen.getByRole("region", { name: "Notifications" });
+    const region = screen.getByRole("region", { name: "Status messages" });
     expect(region).toHaveAttribute("aria-live", "polite");
+    // The region must not reuse the accessible name of the candidate "Notifications" link.
+    expect(screen.queryByRole("region", { name: "Notifications" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Notify success" }));
     expect(within(region).getByText("success message")).toBeInTheDocument();
     act(() => {

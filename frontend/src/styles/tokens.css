@@ -190,6 +190,8 @@
   --text-code-sm--font-weight: 400;
   --color-background: var(--color-neutral-0);
   --color-foreground: var(--color-neutral-900);
+  --color-canvas: var(--color-neutral-50);
+  --color-canvas-alternate: var(--color-neutral-50);
   --color-card: var(--color-neutral-0);
   --color-card-foreground: var(--color-neutral-900);
   --color-popover: var(--color-neutral-0);
@@ -200,6 +202,11 @@
   --color-primary: var(--color-primary-600);
   --color-primary-hover: var(--color-primary-700);
   --color-primary-foreground: var(--color-neutral-0);
+  --color-primary-surface: var(--color-primary-50);
+  --color-primary-surface-foreground: var(--color-primary-700);
+  --color-primary-border: var(--color-primary-200);
+  --color-emphasis-foreground: var(--color-primary-600);
+  --color-brand-foreground: var(--color-neutral-0);
   --color-secondary: var(--color-neutral-100);
   --color-secondary-foreground: var(--color-neutral-900);
   --color-accent: var(--color-neutral-100);
@@ -238,6 +245,8 @@
   color-scheme: light;
   --color-background: var(--color-neutral-0);
   --color-foreground: var(--color-neutral-900);
+  --color-canvas: var(--color-neutral-50);
+  --color-canvas-alternate: var(--color-neutral-50);
   --color-card: var(--color-neutral-0);
   --color-card-foreground: var(--color-neutral-900);
   --color-popover: var(--color-neutral-0);
@@ -248,6 +257,11 @@
   --color-primary: var(--color-primary-600);
   --color-primary-hover: var(--color-primary-700);
   --color-primary-foreground: var(--color-neutral-0);
+  --color-primary-surface: var(--color-primary-50);
+  --color-primary-surface-foreground: var(--color-primary-700);
+  --color-primary-border: var(--color-primary-200);
+  --color-emphasis-foreground: var(--color-primary-600);
+  --color-brand-foreground: var(--color-neutral-0);
   --color-secondary: var(--color-neutral-100);
   --color-secondary-foreground: var(--color-neutral-900);
   --color-accent: var(--color-neutral-100);
@@ -312,6 +326,8 @@
   color-scheme: dark;
   --color-background: var(--color-neutral-950);
   --color-foreground: var(--color-neutral-50);
+  --color-canvas: var(--color-neutral-950);
+  --color-canvas-alternate: var(--color-neutral-900);
   --color-card: var(--color-neutral-900);
   --color-card-foreground: var(--color-neutral-50);
   --color-popover: var(--color-neutral-900);
@@ -322,6 +338,11 @@
   --color-primary: var(--color-primary-400);
   --color-primary-hover: var(--color-primary-300);
   --color-primary-foreground: var(--color-neutral-950);
+  --color-primary-surface: var(--color-primary-950);
+  --color-primary-surface-foreground: var(--color-primary-200);
+  --color-primary-border: var(--color-primary-800);
+  --color-emphasis-foreground: var(--color-primary-300);
+  --color-brand-foreground: var(--color-neutral-0);
   --color-secondary: var(--color-neutral-800);
   --color-secondary-foreground: var(--color-neutral-50);
   --color-accent: var(--color-neutral-800);
@@ -389,6 +410,8 @@
     color-scheme: dark;
     --color-background: var(--color-neutral-950);
     --color-foreground: var(--color-neutral-50);
+    --color-canvas: var(--color-neutral-950);
+    --color-canvas-alternate: var(--color-neutral-900);
     --color-card: var(--color-neutral-900);
     --color-card-foreground: var(--color-neutral-50);
     --color-popover: var(--color-neutral-900);
@@ -399,6 +422,11 @@
     --color-primary: var(--color-primary-400);
     --color-primary-hover: var(--color-primary-300);
     --color-primary-foreground: var(--color-neutral-950);
+    --color-primary-surface: var(--color-primary-950);
+    --color-primary-surface-foreground: var(--color-primary-200);
+    --color-primary-border: var(--color-primary-800);
+    --color-emphasis-foreground: var(--color-primary-300);
+    --color-brand-foreground: var(--color-neutral-0);
     --color-secondary: var(--color-neutral-800);
     --color-secondary-foreground: var(--color-neutral-50);
     --color-accent: var(--color-neutral-800);
