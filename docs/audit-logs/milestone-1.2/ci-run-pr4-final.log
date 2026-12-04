@@ -1,0 +1,188 @@
+# GitHub Actions CI on PR #4, head 05afda7ccec2f09c1035ef3ca41e4a16fa126c44, workflow run 47289222982
+# https://github.com/mrarshsyed/career-platform/actions/runs/47289222982
+# Retrieved 2026-12-04T07:29:35Z via the check-runs and job-logs REST API
+
+## Check runs
+CI result: success
+Browser tests (chromium): success
+Quality (format, lint, types, unit tests, build): success
+Browser tests (firefox): success
+Dependency audit: success
+Repository guards: success
+Browser tests (webkit): success
+
+## Job 144893404741
+echo "design-reference/ unchanged."
+design-reference/ unchanged.
+echo "No tracked environment files."
+No tracked environment files.
+
+## Job 144893404841
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm format:check
+> prettier --check .
+All matched files use Prettier code style!
+##[group]Run pnpm lint
+> eslint --max-warnings=0 .
+##[group]Run pnpm typecheck
+> next typegen && tsc --noEmit
+✓ Types generated successfully
+##[group]Run pnpm test
+> vitest run
+ Test Files  6 passed (6)
+      Tests  40 passed (40)
+##[group]Run pnpm build
+> next build
+
+## Job 144893404742
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm audit --audit-level=high
+No known vulnerabilities found
+
+## Job 144893404929
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm test:e2e --project=desktop-chromium --project=mobile-chromium
+> playwright test --project=desktop-chromium --project=mobile-chromium
+  ✓   2 [desktop-chromium] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (1.5s)
+  ✓   1 [desktop-chromium] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (1.5s)
+  ✓   3 [desktop-chromium] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (405ms)
+  ✓   5 [desktop-chromium] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (256ms)
+  ✓   4 [desktop-chromium] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (838ms)
+  ✓   6 [desktop-chromium] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (366ms)
+  ✓   7 [desktop-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (435ms)
+  ✓   8 [desktop-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (419ms)
+  ✓   9 [desktop-chromium] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (449ms)
+  ✓  10 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (402ms)
+  ✓  11 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (415ms)
+  ✓  12 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (413ms)
+  ✓  13 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (445ms)
+  ✓  14 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (411ms)
+  ✓  15 [desktop-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (499ms)
+  ✓  16 [desktop-chromium] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (472ms)
+  ✓  17 [desktop-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (599ms)
+  ✓  18 [desktop-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (538ms)
+  ✓  19 [mobile-chromium] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (1.8s)
+  ✓  20 [mobile-chromium] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (1.8s)
+  ✓  21 [mobile-chromium] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (447ms)
+  ✓  23 [mobile-chromium] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (297ms)
+  ✓  22 [mobile-chromium] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (910ms)
+  ✓  24 [mobile-chromium] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (469ms)
+  ✓  25 [mobile-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (505ms)
+  ✓  26 [mobile-chromium] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (480ms)
+  ✓  27 [mobile-chromium] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (519ms)
+  ✓  28 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (521ms)
+  ✓  29 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (555ms)
+  ✓  30 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (569ms)
+  ✓  31 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (580ms)
+  ✓  32 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (641ms)
+  ✓  33 [mobile-chromium] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (754ms)
+  ✓  34 [mobile-chromium] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (795ms)
+  ✓  35 [mobile-chromium] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (651ms)
+  ✓  36 [mobile-chromium] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (508ms)
+  36 passed (23.4s)
+
+## Job 144893404815
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm test:e2e --project=desktop-firefox --project=narrow-firefox
+> playwright test --project=desktop-firefox --project=narrow-firefox
+  ✓   2 [desktop-firefox] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (3.3s)
+  ✓   1 [desktop-firefox] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (3.0s)
+  ✓   3 [desktop-firefox] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (689ms)
+  ✓   5 [desktop-firefox] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (604ms)
+  ✓   4 [desktop-firefox] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (1.0s)
+  ✓   7 [desktop-firefox] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (779ms)
+  ✓   6 [desktop-firefox] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (899ms)
+  ✓   8 [desktop-firefox] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (845ms)
+  ✓   9 [desktop-firefox] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (780ms)
+  ✓  10 [desktop-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (825ms)
+  ✓  11 [desktop-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (930ms)
+  ✓  12 [desktop-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (695ms)
+  ✓  13 [desktop-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (991ms)
+  ✓  14 [desktop-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (857ms)
+  ✓  15 [desktop-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (763ms)
+  ✓  16 [desktop-firefox] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (852ms)
+  ✓  17 [desktop-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (954ms)
+  ✓  18 [desktop-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (2.2s)
+  ✓  19 [narrow-firefox] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (2.9s)
+  ✓  21 [narrow-firefox] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (785ms)
+  ✓  22 [narrow-firefox] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (1.0s)
+  ✓  20 [narrow-firefox] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (2.9s)
+  ✓  23 [narrow-firefox] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (843ms)
+  ✓  24 [narrow-firefox] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (737ms)
+  ✓  26 [narrow-firefox] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (824ms)
+  ✓  25 [narrow-firefox] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (899ms)
+  ✓  27 [narrow-firefox] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (848ms)
+  ✓  28 [narrow-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (838ms)
+  ✓  29 [narrow-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (854ms)
+  ✓  30 [narrow-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (846ms)
+  ✓  32 [narrow-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (872ms)
+  ✓  31 [narrow-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (1.2s)
+  ✓  33 [narrow-firefox] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (874ms)
+  ✓  34 [narrow-firefox] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (935ms)
+  ✓  36 [narrow-firefox] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (846ms)
+  ✓  35 [narrow-firefox] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (1.8s)
+  36 passed (33.2s)
+
+## Job 144893404527
+##[group]Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+##[group]Run pnpm install --frozen-lockfile
+##[group]Run pnpm test:e2e --project=desktop-webkit --project=tablet-webkit --project=mobile-webkit
+> playwright test --project=desktop-webkit --project=tablet-webkit --project=mobile-webkit
+  ✓   2 [desktop-webkit] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (3.4s)
+  ✓   1 [desktop-webkit] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (4.0s)
+  ✓   3 [desktop-webkit] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (1.5s)
+  ✓   4 [desktop-webkit] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (1.7s)
+  ✓   5 [desktop-webkit] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (1.7s)
+  ✓   6 [desktop-webkit] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (1.7s)
+  ✓   7 [desktop-webkit] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (1.6s)
+  ✓   8 [desktop-webkit] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (1.5s)
+  ✓   9 [desktop-webkit] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (1.6s)
+  ✓  10 [desktop-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (1.3s)
+  ✓  11 [desktop-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (1.6s)
+  ✓  12 [desktop-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (1.6s)
+  ✓  13 [desktop-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (1.7s)
+  ✓  14 [desktop-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (1.9s)
+  ✓  15 [desktop-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (2.2s)
+  ✓  16 [desktop-webkit] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (2.0s)
+  ✓  17 [desktop-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (2.1s)
+  ✓  18 [desktop-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (1.6s)
+  ✓  19 [tablet-webkit] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (3.6s)
+  ✓  20 [tablet-webkit] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (3.4s)
+  ✓  21 [tablet-webkit] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (1.6s)
+  ✓  22 [tablet-webkit] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (1.9s)
+  ✓  23 [tablet-webkit] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (1.6s)
+  ✓  24 [tablet-webkit] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (1.8s)
+  ✓  25 [tablet-webkit] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (1.6s)
+  ✓  26 [tablet-webkit] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (1.6s)
+  ✓  27 [tablet-webkit] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (1.6s)
+  ✓  28 [tablet-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (1.4s)
+  ✓  29 [tablet-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (1.5s)
+  ✓  30 [tablet-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (1.8s)
+  ✓  31 [tablet-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (1.5s)
+  ✓  32 [tablet-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (2.1s)
+  ✓  33 [tablet-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (2.0s)
+  ✓  34 [tablet-webkit] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (2.3s)
+  ✓  35 [tablet-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (2.0s)
+  ✓  36 [tablet-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (1.4s)
+  ✓  37 [mobile-webkit] › e2e/accessibility.spec.ts:25:3 › Accessibility (axe-core) › foundation page has no accessibility violations (3.4s)
+  ✓  38 [mobile-webkit] › e2e/accessibility.spec.ts:36:3 › Accessibility (axe-core) › not-found page has no serious or critical violations (3.0s)
+  ✓  39 [mobile-webkit] › e2e/accessibility.spec.ts:49:3 › Accessibility (axe-core) › foundation page is keyboard reachable without traps (1.3s)
+  ✓  40 [mobile-webkit] › e2e/foundation.spec.ts:5:3 › Foundation page › serves the placeholder with hardened headers (1.5s)
+  ✓  41 [mobile-webkit] › e2e/foundation.spec.ts:24:3 › Foundation page › renders the labelled development placeholder content (1.7s)
+  ✓  42 [mobile-webkit] › e2e/foundation.spec.ts:42:3 › Foundation page › applies Tailwind CSS utilities (1.5s)
+  ✓  43 [mobile-webkit] › e2e/not-found.spec.ts:7:5 › Unknown routes › /this-route-does-not-exist returns the not-found page with HTTP 404 (1.6s)
+  ✓  44 [mobile-webkit] › e2e/not-found.spec.ts:7:5 › Unknown routes › /career/unknown/deeply/nested returns the not-found page with HTTP 404 (1.3s)
+  ✓  46 [mobile-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 320px wide (1.4s)
+  ✓  45 [mobile-webkit] › e2e/responsive.spec.ts:23:3 › Responsive rendering › fits the project's viewport without horizontal scrolling (1.7s)
+  ✓  47 [mobile-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 375px wide (1.8s)
+  ✓  48 [mobile-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 768px wide (2.1s)
+  ✓  49 [mobile-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1024px wide (2.1s)
+  ✓  50 [mobile-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1440px wide (2.4s)
+  ✓  51 [mobile-webkit] › e2e/responsive.spec.ts:34:5 › Responsive rendering › reflows at 1920px wide (3.2s)
+  ✓  52 [mobile-webkit] › e2e/responsive.spec.ts:44:3 › Responsive rendering › caps the content width on wide screens (3.4s)
+  ✓  53 [mobile-webkit] › e2e/visual.spec.ts:8:3 › Visual regression @visual › foundation page (1.9s)
+  ✓  54 [mobile-webkit] › e2e/visual.spec.ts:16:3 › Visual regression @visual › not-found page (1.3s)
+  54 passed (1.2m)
