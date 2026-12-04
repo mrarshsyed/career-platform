@@ -1,22 +1,11 @@
 /**
- * Application shell previews (Package 1, D-006).
+ * Application shell previews (Package 1, moved into the studio in Package 2A).
  *
- * The candidate, employer and Super Admin shells have no authentication until
- * Package 2. Until then they exist only in development builds, exactly like
- * the Design System Studio (D-018): their route files use the `preview.tsx`
- * page extension, which `next.config.ts` registers only for development. In
- * staging and production builds the routes are not compiled and return 404.
- * The layouts also check the environment at render time (defence in depth).
- *
- * This is not a security boundary. Real authorization is server-side and
- * arrives with Package 2.
+ * `/career`, `/employer` and `/admin` are authenticated areas since Package 2A.
+ * Their shells can still be inspected without an account at
+ * `/design-system/previews/<area>`, which is part of the Design System Studio and
+ * therefore exists only in development builds (`.studio.tsx`, D-018). The
+ * preview banner renders this marker so the build check can prove the previews
+ * are absent from staging and production output.
  */
-import type { AppEnvironment } from "./app-environment.ts";
-
-export const PREVIEW_PAGE_EXTENSION = "preview.tsx";
-/** Unique string rendered only by shell previews; the exclusion check searches build output for it. */
 export const PREVIEW_BUILD_MARKER = "cp-shell-preview-v1";
-
-export function isShellPreviewEnabled(appEnvironment: AppEnvironment | null): boolean {
-  return appEnvironment === "development";
-}

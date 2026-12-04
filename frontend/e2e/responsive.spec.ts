@@ -32,9 +32,10 @@ test.describe("Responsive rendering", () => {
   for (const width of [320, 375, 768, 1024, 1440, 1920]) {
     for (const path of [
       "/",
-      "/career",
-      "/employer",
-      "/admin",
+      "/design-system/previews/career",
+      "/design-system/previews/employer",
+      "/design-system/previews/admin",
+      "/sign-in",
       "/this-route-does-not-exist",
       "/design-system/error-fallback",
     ]) {

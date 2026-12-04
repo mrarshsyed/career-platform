@@ -4,17 +4,22 @@ import { collectBrowserErrors } from "./console";
 const SHELLS = [
   {
     area: "candidate",
-    home: "/career",
-    section: "/career/opportunities",
+    home: "/design-system/previews/career",
+    section: "/design-system/previews/career/opportunities",
     heading: "Opportunities",
   },
   {
     area: "employer",
-    home: "/employer",
-    section: "/employer/pipeline",
+    home: "/design-system/previews/employer",
+    section: "/design-system/previews/employer/pipeline",
     heading: "Recruitment pipeline",
   },
-  { area: "admin", home: "/admin", section: "/admin/security", heading: "Security and audit" },
+  {
+    area: "admin",
+    home: "/design-system/previews/admin",
+    section: "/design-system/previews/admin/security",
+    heading: "Security and audit",
+  },
 ] as const;
 
 const isNarrow = (projectName: string) =>
@@ -28,7 +33,7 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(scrollWidth, "page must not scroll horizontally").toBeLessThanOrEqual(clientWidth);
 }
 
-test.describe("Application shell previews (development build)", () => {
+test.describe("Application shell previews (Design System Studio, development build)", () => {
   for (const shell of SHELLS) {
     test(`${shell.area}: renders, labels the preview and shows an unavailable state`, async ({
       page,
@@ -62,7 +67,7 @@ test.describe("Application shell previews (development build)", () => {
   test("candidate: desktop top navigation or mobile bottom navigation, with the current page marked", async ({
     page,
   }, testInfo) => {
-    await page.goto("/career");
+    await page.goto("/design-system/previews/career");
     const narrow = isNarrow(testInfo.project.name) || (page.viewportSize()?.width ?? 0) < 1024;
     const visible = page.getByRole("navigation", {
       name: narrow ? "Candidate mobile" : "Candidate",
@@ -99,7 +104,7 @@ test.describe("Application shell previews (development build)", () => {
       !isNarrow(testInfo.project.name) && (page.viewportSize()?.width ?? 0) >= 1024,
       "Bottom navigation is shown below the lg breakpoint only",
     );
-    await page.goto("/career");
+    await page.goto("/design-system/previews/career");
     await page.evaluate(() => {
       window.scrollTo(0, document.body.scrollHeight);
     });
@@ -110,7 +115,7 @@ test.describe("Application shell previews (development build)", () => {
   });
 
   test("workspaces: sidebar from lg, navigation drawer below it", async ({ page }) => {
-    await page.goto("/employer");
+    await page.goto("/design-system/previews/employer");
     const wide = (page.viewportSize()?.width ?? 0) >= 1024;
     const sidebar = page
       .getByRole("complementary")
@@ -155,7 +160,7 @@ test.describe("Keyboard and focus", () => {
   });
 
   test("skip link is the first stop and moves focus to the main content", async ({ page }) => {
-    await page.goto("/career");
+    await page.goto("/design-system/previews/career");
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to main content" });
     await expect(skip).toBeFocused();
@@ -165,7 +170,7 @@ test.describe("Keyboard and focus", () => {
   });
 
   test("account menu opens with the keyboard and Escape returns focus", async ({ page }) => {
-    await page.goto("/admin");
+    await page.goto("/design-system/previews/admin");
     const trigger = page.getByRole("button", { name: "Account menu" });
     await trigger.focus();
     await page.keyboard.press("ArrowDown");
@@ -177,7 +182,7 @@ test.describe("Keyboard and focus", () => {
 
   test("navigation drawer traps focus, closes with Escape and restores focus", async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto("/admin");
+    await page.goto("/design-system/previews/admin");
     const opener = page.getByRole("button", { name: "Open navigation" });
     await opener.click();
     const drawer = page.getByRole("dialog", { name: "Super Admin" });
@@ -215,7 +220,7 @@ test.describe("Keyboard and focus", () => {
 test.describe("Themes, direction and motion", () => {
   test("shells follow the dark theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto("/admin");
+    await page.goto("/design-system/previews/admin");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const background = await page
       .locator("body")
@@ -225,7 +230,7 @@ test.describe("Themes, direction and motion", () => {
 
   test("layouts mirror in RTL without horizontal overflow", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/employer");
+    await page.goto("/design-system/previews/employer");
     await page.evaluate(() => {
       document.documentElement.dir = "rtl";
       document.documentElement.lang = "ar";
@@ -237,7 +242,7 @@ test.describe("Themes, direction and motion", () => {
   });
 
   test("reduced motion removes transition durations; full motion keeps them", async ({ page }) => {
-    await page.goto("/career/grow");
+    await page.goto("/design-system/previews/career/grow");
     const link = page.locator('a[aria-current="page"]').first();
     const duration = () => link.evaluate((element) => getComputedStyle(element).transitionDuration);
     // Engines serialise the reduced-motion duration (0.01ms) differently: Chromium "1e-05s",

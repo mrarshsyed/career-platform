@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "audit:deps": "pnpm audit --audit-level=high"
+    "audit:deps": "pnpm audit --audit-level=high",
+    "test:e2e:fullstack": "playwright test -c playwright.fullstack.config.ts"
   },
   "dependencies": {
     "next": "16.5.0",

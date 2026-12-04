@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import { resolveAppEnvironment, type AppEnvironment } from "./src/config/app-environment.ts";
-import { isShellPreviewEnabled, PREVIEW_PAGE_EXTENSION } from "./src/config/preview.ts";
 import { isStudioEnabled, STUDIO_PAGE_EXTENSION } from "./src/config/studio.ts";
 
 /**
@@ -17,18 +16,24 @@ function configEnvironment(): AppEnvironment | null {
 }
 
 /**
- * Route files named `*.studio.tsx` (Design System Studio, D-018) and
- * `*.preview.tsx` (unprotected application shell previews, Package 1 / D-006)
- * exist only in development builds. Staging and production builds never
- * compile those routes or their code.
+ * Route files named `*.studio.tsx` (Design System Studio, D-018, including the
+ * shell previews under /design-system/previews) exist only in development
+ * builds. Staging and production builds never compile those routes or their code.
  */
 export function pageExtensionsFor(appEnvironment: AppEnvironment | null): string[] {
-  return [
-    "tsx",
-    "ts",
-    ...(isStudioEnabled(appEnvironment) ? [STUDIO_PAGE_EXTENSION] : []),
-    ...(isShellPreviewEnabled(appEnvironment) ? [PREVIEW_PAGE_EXTENSION] : []),
-  ];
+  return ["tsx", "ts", ...(isStudioEnabled(appEnvironment) ? [STUDIO_PAGE_EXTENSION] : [])];
+}
+
+/**
+ * Development and CI only: forward same-origin `/api/v1` calls to the Django
+ * backend. Deployed environments route `/api/v1` at the reverse proxy instead
+ * (Package 7), so no rewrite is compiled unless BACKEND_INTERNAL_URL is set at
+ * build time. See docs/package-2a/IDENTITY_AND_SESSIONS.md.
+ */
+export function apiRewritesFor(backendUrl: string | undefined) {
+  const origin = backendUrl?.trim().replace(/\/+$/, "");
+  if (!origin) return [];
+  return [{ source: "/api/v1/:path*", destination: `${origin}/api/v1/:path*` }];
 }
 
 /**
@@ -42,6 +47,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   pageExtensions: pageExtensionsFor(configEnvironment()),
+  rewrites: () => Promise.resolve(apiRewritesFor(process.env.BACKEND_INTERNAL_URL)),
   // Do not let `next dev` generate or rewrite AGENTS.md / CLAUDE.md files.
   // Repository agent rules are owned by the root AGENTS.md (governance, D-010).
   agentRules: false,

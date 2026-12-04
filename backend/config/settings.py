@@ -1,0 +1,226 @@
+"""Django settings for the career platform backend (Package 2A).
+
+Every value that varies by environment comes from ``config.env.load_settings``,
+which validates the environment at import time. See
+docs/package-2a/IDENTITY_AND_SESSIONS.md.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import timedelta
+from pathlib import Path
+
+from config.env import load_settings
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+ENV = load_settings(os.environ)
+
+DJANGO_ENV = ENV.environment
+SECRET_KEY = ENV.secret_key
+DEBUG = ENV.debug
+ALLOWED_HOSTS = list(ENV.allowed_hosts)
+FRONTEND_BASE_URL = ENV.frontend_base_url
+# Gates POST /auth/register and the /register page (via GET /auth/registration).
+PUBLIC_REGISTRATION_ENABLED = ENV.public_registration_enabled
+
+INSTALLED_APPS = [
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "rest_framework",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_static",
+    "apps.core",
+    "apps.audit",
+    "apps.identity",
+    "apps.tenancy",
+    "apps.administration",
+]
+
+MIDDLEWARE = [
+    "apps.core.middleware.RequestIdMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "apps.identity.middleware.SessionDeadlineMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+# No server-rendered pages in 2A; the template engine exists only because
+# Django's error handlers and email rendering rely on it.
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {"context_processors": []},
+    }
+]
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": ENV.db_name,
+        "USER": ENV.db_user,
+        "PASSWORD": ENV.db_password,
+        "HOST": ENV.db_host,
+        "PORT": ENV.db_port,
+        "CONN_MAX_AGE": 0 if DJANGO_ENV == "test" else 60,
+        # Explicit transaction.atomic() in services, so failure audit events are never
+        # rolled back together with the failed request.
+        "ATOMIC_REQUESTS": False,
+    }
+}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "identity.User"
+AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 12},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+if DJANGO_ENV == "test":
+    # Fast hashing for the test suite only; every other environment keeps PBKDF2.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Token lifetimes (seconds). See apps/identity/tokens.py.
+EMAIL_VERIFICATION_TIMEOUT = int(timedelta(hours=24).total_seconds())
+PASSWORD_RESET_TIMEOUT = int(timedelta(hours=1).total_seconds())
+INVITATION_TIMEOUT = int(timedelta(hours=72).total_seconds())
+
+# Sessions and cookies.
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_NAME = "cp_session"
+# Absolute lifetimes, counted from sign-in and never extended by later session writes
+# (apps/identity/sessions.py, SessionDeadlineMiddleware).
+CANDIDATE_SESSION_AGE = int(timedelta(days=14).total_seconds())
+PRIVILEGED_SESSION_AGE = int(timedelta(hours=12).total_seconds())
+SESSION_COOKIE_AGE = CANDIDATE_SESSION_AGE
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = ENV.is_deployed
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+CSRF_COOKIE_NAME = "cp_csrftoken"
+CSRF_COOKIE_HTTPONLY = False  # The frontend reads it and echoes it in X-CSRFToken.
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = ENV.is_deployed
+CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
+CSRF_TRUSTED_ORIGINS = list(ENV.csrf_trusted_origins)
+CSRF_FAILURE_VIEW = "apps.core.errors.csrf_failure"
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+if ENV.is_deployed:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = int(timedelta(days=365).total_seconds())
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False  # Subdomain topology is pending (D-001).
+    SECURE_SSL_REDIRECT = False  # TLS terminates at the proxy, which redirects.
+
+# Deliberate deviations from `check --deploy`, so CI can fail on any other warning:
+# W005/W021: subdomain topology is pending (D-001), so HSTS stays host-only and is
+# not preloaded. W008: HTTPS redirection is done by the reverse proxy (Package 7).
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W008", "security.W021"]
+
+# Rate-limit counters: a database cache shared by every process (Redis is Package 2B).
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+        if DJANGO_ENV == "test"
+        else {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "cp_cache",
+        }
+    )
+}
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.core.authentication.CsrfEnforcedSessionAuthentication"
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "apps.core.errors.exception_handler",
+    "NUM_PROXIES": ENV.trusted_proxy_count,
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+    "DEFAULT_THROTTLE_RATES": {
+        "register_ip": "10/hour",
+        "register_email": "3/hour",
+        "verify_ip": "30/hour",
+        "verify_resend_email": "3/hour",
+        "login_ip": "30/hour",
+        "login_email": "10/hour",
+        "reset_request_ip": "10/hour",
+        "reset_request_email": "3/hour",
+        "reset_confirm_ip": "30/hour",
+        "mfa_ip": "30/hour",
+        "mfa_user": "10/15m",
+    },
+}
+
+# Email.
+DEFAULT_FROM_EMAIL = ENV.default_from_email
+if DJANGO_ENV == "test":
+    EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+elif DJANGO_ENV == "development":
+    if ENV.email_file_path:
+        EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+        EMAIL_FILE_PATH = ENV.email_file_path
+    else:
+        EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = ENV.email_host
+    EMAIL_PORT = ENV.email_port
+    EMAIL_HOST_USER = ENV.email_host_user
+    EMAIL_HOST_PASSWORD = ENV.email_host_password
+    EMAIL_USE_TLS = ENV.email_use_tls
+    EMAIL_TIMEOUT = 10
+
+# Temporary working name (D-012: the permanent brand is undecided). Used in email
+# subjects and as the issuer shown in authenticator apps.
+PLATFORM_NAME = "Career platform"
+OTP_TOTP_ISSUER = PLATFORM_NAME
+
+LANGUAGE_CODE = "en"
+TIME_ZONE = "UTC"
+USE_I18N = False
+USE_TZ = True
+STATIC_URL = "static/"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"redact": {"()": "apps.core.logging.RedactingFilter"}},
+    "formatters": {
+        "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["redact"],
+            "formatter": "plain",
+        }
+    },
+    "root": {"handlers": ["console"], "level": "WARNING" if DJANGO_ENV == "test" else "INFO"},
+    "loggers": {
+        # Request logging never includes bodies; 4xx noise is dropped in tests.
+        "django.request": {"level": "ERROR" if DJANGO_ENV == "test" else "WARNING"},
+    },
+}

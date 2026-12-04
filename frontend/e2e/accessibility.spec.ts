@@ -25,10 +25,10 @@ test.describe("Accessibility (axe-core)", () => {
   for (const theme of ["light", "dark"] as const) {
     for (const path of [
       "/",
-      "/career",
-      "/career/opportunities",
-      "/employer/pipeline",
-      "/admin/security",
+      "/design-system/previews/career",
+      "/design-system/previews/career/opportunities",
+      "/design-system/previews/employer/pipeline",
+      "/design-system/previews/admin/security",
     ]) {
       test(`${path} has no accessibility violations in the ${theme} theme`, async ({
         page,
@@ -49,7 +49,7 @@ test.describe("Accessibility (axe-core)", () => {
 
   test("shell 404 and open overlays have no violations", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto("/admin/not-a-real-section");
+    await page.goto("/design-system/previews/admin/not-a-real-section");
     await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
     expect(summarise((await analyse(page, testInfo)).violations)).toEqual([]);
 

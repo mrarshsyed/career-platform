@@ -1,0 +1,13 @@
+$ rm -rf .next   (clean state, as in CI: lint runs before typegen)
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm lint
+(no findings)
+$ pnpm typecheck
+Generating route types...
+✓ Types generated successfully
+(no errors)
+$ pnpm test
+ Test Files  21 passed (21)
+      Tests  273 passed (273)

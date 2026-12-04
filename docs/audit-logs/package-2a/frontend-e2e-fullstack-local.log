@@ -1,0 +1,78 @@
+$ NEXT_PUBLIC_APP_ENV=staging BACKEND_INTERNAL_URL=http://127.0.0.1:8000 pnpm test:e2e:fullstack (local backend: DJANGO_ENV=development on PostgreSQL 16, file email; local Chromium)
+
+
+> career-platform-frontend@0.1.0 test:e2e:fullstack /home/user/career-platform/frontend
+> playwright test -c playwright.fullstack.config.ts
+
+[WebServer] 
+[WebServer] > career-platform-frontend@0.1.0 build /home/user/career-platform/frontend
+[WebServer] > next build
+[WebServer] 
+[WebServer] ▲ Next.js 16.5.0 (Turbopack)
+[WebServer] ✓ Running next.config.ts took 3.8s
+[WebServer] - Experiments (use with caution):
+[WebServer]   ⨯ agentUpgrade
+[WebServer] 
+[WebServer]   Creating an optimized production build ...
+[WebServer] ✓ Compiled successfully in 8.7s
+[WebServer]   Running TypeScript ...
+[WebServer]   Finished TypeScript in 5.9s ...
+[WebServer]   Collecting page data using 3 workers ...
+[WebServer]   Generating static pages using 3 workers (0/13) ...
+[WebServer]   Generating static pages using 3 workers (3/13) 
+[WebServer]   Generating static pages using 3 workers (6/13) 
+[WebServer]   Generating static pages using 3 workers (9/13) 
+[WebServer] ✓ Generating static pages using 3 workers (13/13) in 311ms
+[WebServer]   Finalizing page optimization ...
+[WebServer] 
+[WebServer] Route (app)
+[WebServer] ┌ ○ /
+[WebServer] ├ ○ /_not-found
+[WebServer] ├ ƒ /admin
+[WebServer] ├ ƒ /admin/[section]
+[WebServer] ├ ○ /brand/icon.svg
+[WebServer] ├ ƒ /career
+[WebServer] ├ ƒ /career/[section]
+[WebServer] ├ ƒ /employer
+[WebServer] ├ ƒ /employer/[section]
+[WebServer] ├ ƒ /mfa
+[WebServer] ├ ○ /password-reset
+[WebServer] ├ ƒ /password-reset/confirm
+[WebServer] ├ ƒ /register
+[WebServer] ├ ƒ /sign-in
+[WebServer] └ ƒ /verify-email
+[WebServer] 
+[WebServer] 
+[WebServer] ƒ Proxy (Middleware)
+[WebServer] 
+[WebServer] ○  (Static)   prerendered as static content
+[WebServer] ƒ  (Dynamic)  server-rendered on demand
+[WebServer] 
+[WebServer] 
+[WebServer] > career-platform-frontend@0.1.0 start /home/user/career-platform/frontend
+[WebServer] > next start --hostname 127.0.0.1 --port 3200
+[WebServer] 
+[WebServer] ▲ Next.js 16.5.0
+[WebServer] - Local:         http://127.0.0.1:3200
+[WebServer] - Network:       http://127.0.0.1:3200
+[WebServer] ✓ Ready in 125ms
+[WebServer] ✓ Running next.config.ts took 43ms
+
+Running 13 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (6.0s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (513ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (6.7s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (3.2s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (362ms)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (313ms)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (335ms)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (305ms)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (291ms)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (282ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (304ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (321ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (12ms)
+
+  13 passed (44.3s)
+exit=0

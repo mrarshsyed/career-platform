@@ -224,3 +224,15 @@ Architecture approval is not implementation or release authorization.
 ## D-060 — Accelerated production launch
 Status: approved by product owner in conversation; consolidated 2026-12-04. Integrated packages 0–7 supersede D-011 future sequencing; preserve completed 1.1–1.3. Real candidate intelligence, employer jobs/applications and essential admin/security at launch; progressive advanced activation. ChatGPT specifies/reviews, Claude implements/tests, owner approves; no Codex, no automatic merge/deploy. Two-to-three-day target not a guarantee; security gates mandatory. Detailed scope and contracts pending.
 Architecture approval is not implementation or release authorization.
+
+## D-061 — Transactional email provider: AWS SES
+Status: approved by product owner, 2026-12-04 (Package 2A review checkpoint). AWS SES is the selected transactional email provider for verification, password recovery and invitation emails, resolving the provider question left open in D-054 for transactional mail. Scope: the choice only. Provider configuration (sending identity, domain authentication, credentials, region, sandbox exit) and any live sending require separate deployment approval. The staging delivery checks are recorded in docs/package-2a/EMAIL_DELIVERY.md. Rationale: owner selection, consistent with the SES proposal in D-054.
+Architecture approval is not implementation or release authorization.
+
+## D-062 — Public candidate registration closed by default
+Status: approved by product owner, 2026-12-04 (Package 2A review checkpoint). Public candidate registration is closed by default in staging and production. A server-side switch (PUBLIC_REGISTRATION_ENABLED) gates both the registration API and the /register page; the flow stays open and testable in development and CI. Opening registration in staging or production (public registration launch) requires separate owner approval. Resolves DEC-2A-1 for this checkpoint.
+Architecture approval is not implementation or release authorization.
+
+## D-063 — Absolute session limits and MFA for every employer role
+Status: approved by product owner, 2026-12-04 (Package 2A review checkpoint). Sessions have absolute deadlines from sign-in: 14 days for candidates and 12 hours for privileged sessions (any active employer membership or the platform-admin role). Later session writes never extend them, and a session that becomes privileged is limited to the privileged lifetime from its original sign-in. MFA is mandatory for every employer role and for platform administrators. Resolves DEC-2A-3.
+Architecture approval is not implementation or release authorization.

@@ -1,12 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminNavigation, employerNavigation } from "@/config/navigation";
-import { PREVIEW_BUILD_MARKER } from "@/config/preview";
 import { AreaPlaceholderPage } from "./area-placeholder-page";
 import { CandidateShell } from "./candidate-shell";
 import { PublicFooter } from "./public-footer";
 import { PublicHeader } from "./public-header";
 import { WorkspaceShell } from "./workspace-shell";
+
+const viewer = { fullName: "Ada Lovelace", email: "ada@example.test" };
 
 const pathname = vi.hoisted(() => ({ current: "/career" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
@@ -22,10 +23,10 @@ beforeEach(() => {
 });
 
 describe("CandidateShell", () => {
-  it("renders desktop and mobile navigation, entry points, a skip link and the preview label", () => {
+  it("renders desktop and mobile navigation, entry points, a skip link and the signed-in account", () => {
     pathname.current = "/career/grow";
     const { container } = render(
-      <CandidateShell>
+      <CandidateShell viewer={viewer}>
         <p>content</p>
       </CandidateShell>,
     );
@@ -65,8 +66,14 @@ describe("CandidateShell", () => {
       "href",
       "/career/profile",
     );
-    expect(screen.getByText(/Not signed in/)).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveAttribute("data-preview-marker", PREVIEW_BUILD_MARKER);
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("ada@example.test")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    // Real shells carry no preview banner.
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });
 
@@ -77,7 +84,7 @@ describe("WorkspaceShell", () => {
   ])("renders the $area workspace with grouped sidebar navigation", ({ navigation }) => {
     pathname.current = `${navigation.basePath}/settings`;
     const { container } = render(
-      <WorkspaceShell navigation={navigation}>
+      <WorkspaceShell navigation={navigation} viewer={viewer}>
         <p>content</p>
       </WorkspaceShell>,
     );
@@ -96,7 +103,7 @@ describe("WorkspaceShell", () => {
   it("opens the mobile navigation drawer as a modal dialog", () => {
     pathname.current = "/admin";
     render(
-      <WorkspaceShell navigation={adminNavigation}>
+      <WorkspaceShell navigation={adminNavigation} viewer={viewer}>
         <p>content</p>
       </WorkspaceShell>,
     );
