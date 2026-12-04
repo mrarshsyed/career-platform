@@ -1,0 +1,14 @@
+# src/modules/
+
+Code owned by one application area. Each area is logically separated inside a single Next.js codebase (D-001). Host and subdomain routing is deferred to infrastructure setup.
+
+| Folder | Application | Planned URL (D-001) |
+|---|---|---|
+| `public/` | Public website and SEO job listings | apex domain |
+| `candidate/` | Candidate application | `/career` |
+| `employer/` | Employer application | employer subdomain |
+| `admin/` | Super Admin application | admin subdomain |
+
+Rules: a module may import from `@/components`, `@/lib` and `@/config`, never from another module. Route files stay in `src/app/` and stay thin; they compose code from a module.
+
+Empty in Milestone 1.1. No screens, routes or navigation exist yet.

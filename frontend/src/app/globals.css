@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/*
+ * Foundation stylesheet (Milestone 1.1).
+ * Brand tokens, typography and the design system are delivered in
+ * Milestone 1.3 (design tokens) and 1.4 (component library). Do not add
+ * visual tokens here before then.
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
