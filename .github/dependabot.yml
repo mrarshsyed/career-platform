@@ -1,0 +1,37 @@
+# Dependency update proposals (Milestone 1.2). Every update arrives as a pull
+# request that must pass CI and be reviewed and approved by the owner.
+# No auto-merge is configured anywhere in this repository.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps(frontend)"
+    groups:
+      # Patch and minor updates of tooling only; runtime packages and every
+      # major update stay in individual pull requests for focused review.
+      dev-tooling-minor:
+        dependency-type: development
+        update-types: [minor, patch]
+        # @playwright/test must change together with the pinned Playwright
+        # container image in .github/workflows/*.yml, so it always gets its
+        # own pull request. CI fails with a clear message until the image
+        # tag and digest are updated in that same pull request.
+        exclude-patterns: ["@playwright/test"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps(ci)"
