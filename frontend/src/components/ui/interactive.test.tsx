@@ -24,6 +24,28 @@ describe("Tabs", () => {
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel A");
   });
 
+  it.each(["missing", "c"])("falls back from unavailable default tab %s", (defaultValue) => {
+    render(<Tabs label="Sections" items={items} defaultValue={defaultValue} />);
+    expect(screen.getByRole("tab", { name: "First" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel A");
+  });
+
+  it("keeps a tab reachable after the selection is disabled or removed", () => {
+    const { rerender } = render(<Tabs label="Sections" items={items} defaultValue="b" />);
+    rerender(
+      <Tabs
+        label="Sections"
+        items={items.map((item) => (item.id === "b" ? { ...item, disabled: true } : item))}
+        defaultValue="b"
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "First" })).toHaveAttribute("tabindex", "0");
+    rerender(
+      <Tabs label="Sections" items={items.filter((item) => item.id !== "b")} defaultValue="b" />,
+    );
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Panel A");
+  });
+
   it("moves with arrow keys, Home and End, skipping disabled tabs", () => {
     render(<Tabs label="Sections" items={items} />);
     const first = screen.getByRole("tab", { name: "First" });
@@ -193,6 +215,26 @@ describe("Tooltip", () => {
     expect(tooltip).toBeVisible();
     expect(trigger).toHaveAccessibleDescription("More information");
     fireEvent.keyDown(document, { key: "Escape" });
+    expect(tooltip).not.toBeVisible();
+  });
+
+  it("stays visible while either hover or keyboard focus remains", () => {
+    render(
+      <Tooltip content="More information">
+        <button type="button">Help</button>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "Help" });
+    const tooltip = screen.getByRole("tooltip", { hidden: true });
+    const wrapper = trigger.parentElement as HTMLElement;
+    fireEvent.pointerEnter(wrapper);
+    fireEvent.focus(trigger);
+    fireEvent.pointerLeave(wrapper);
+    expect(tooltip).toBeVisible();
+    fireEvent.pointerEnter(wrapper);
+    fireEvent.blur(trigger);
+    expect(tooltip).toBeVisible();
+    fireEvent.pointerLeave(wrapper);
     expect(tooltip).not.toBeVisible();
   });
 });

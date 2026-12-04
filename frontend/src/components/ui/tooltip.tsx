@@ -17,12 +17,15 @@ export interface TooltipProps {
  */
 export function Tooltip({ content, children, side = "top" }: TooltipProps) {
   const id = useId();
-  const [visible, setVisible] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const visible = (hovered || focused) && !dismissed;
 
   useEffect(() => {
     if (!visible) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setVisible(false);
+      if (event.key === "Escape") setDismissed(true);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -36,16 +39,18 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
     <span
       className="relative inline-flex"
       onPointerEnter={() => {
-        setVisible(true);
+        if (!focused) setDismissed(false);
+        setHovered(true);
       }}
       onPointerLeave={() => {
-        setVisible(false);
+        setHovered(false);
       }}
       onFocus={() => {
-        setVisible(true);
+        setDismissed(false);
+        setFocused(true);
       }}
       onBlur={() => {
-        setVisible(false);
+        setFocused(false);
       }}
     >
       {cloneElement(children, { "aria-describedby": id })}
@@ -54,8 +59,10 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
         role="tooltip"
         hidden={!visible}
         className={cn(
-          "bg-foreground text-background text-body-xs pointer-events-none absolute start-1/2 z-50 w-max max-w-64 -translate-x-1/2 rounded-md px-2 py-1 shadow-md rtl:translate-x-1/2",
-          side === "top" ? "bottom-full mb-2" : "top-full mt-2",
+          "bg-foreground text-background text-body-xs absolute start-1/2 z-50 w-max max-w-64 -translate-x-1/2 rounded-md px-2 py-1 shadow-md rtl:translate-x-1/2",
+          // Extend the hover target across the gap between the trigger and the tooltip.
+          "before:absolute before:inset-x-0 before:h-2 before:content-['']",
+          side === "top" ? "bottom-full mb-2 before:top-full" : "top-full mt-2 before:bottom-full",
         )}
       >
         {content}

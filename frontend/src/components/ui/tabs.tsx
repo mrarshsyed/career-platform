@@ -30,7 +30,8 @@ export interface TabsProps {
 export function Tabs({ items, label, defaultValue, className }: TabsProps) {
   const baseId = useId();
   const enabled = items.filter((item) => !item.disabled);
-  const [selected, setSelected] = useState(defaultValue ?? enabled[0]?.id);
+  const [selection, setSelected] = useState(defaultValue);
+  const selected = enabled.find((item) => item.id === selection)?.id ?? enabled[0]?.id;
   const listRef = useRef<HTMLDivElement>(null);
 
   function focusTab(id: string) {
