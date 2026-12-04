@@ -9,8 +9,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "verify:studio-excluded": "node scripts/verify-studio-exclusion.mjs",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
+    "tokens:generate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-tokens.ts",
     "lint": "eslint --max-warnings=0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

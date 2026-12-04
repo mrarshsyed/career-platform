@@ -1,7 +1,30 @@
 import type { NextConfig } from "next";
+import { resolveAppEnvironment, type AppEnvironment } from "./src/config/app-environment.ts";
+import { isStudioEnabled, STUDIO_PAGE_EXTENSION } from "./src/config/studio.ts";
 
 /**
- * Foundation configuration (Milestones 1.1 and 1.2).
+ * Environment as seen while loading the config. An invalid or missing value in a
+ * production build is reported by the app itself (fail closed); here it only
+ * means "not development", so the Design System Studio is left out.
+ */
+function configEnvironment(): AppEnvironment | null {
+  try {
+    return resolveAppEnvironment(process.env.NEXT_PUBLIC_APP_ENV, process.env.NODE_ENV);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Route files named `*.studio.tsx` exist only in development builds (D-018).
+ * Staging and production builds never compile the studio route or its code.
+ */
+export function pageExtensionsFor(appEnvironment: AppEnvironment | null): string[] {
+  return isStudioEnabled(appEnvironment) ? ["tsx", "ts", STUDIO_PAGE_EXTENSION] : ["tsx", "ts"];
+}
+
+/**
+ * Foundation configuration (Milestones 1.1–1.3).
  *
  * Kept deliberately minimal. Rendering options such as `cacheComponents`
  * are not enabled here: per D-004 they are chosen per module in later
@@ -10,6 +33,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  pageExtensions: pageExtensionsFor(configEnvironment()),
   // Do not let `next dev` generate or rewrite AGENTS.md / CLAUDE.md files.
   // Repository agent rules are owned by the root AGENTS.md (governance, D-010).
   agentRules: false,
