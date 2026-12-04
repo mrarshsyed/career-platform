@@ -10,3 +10,5 @@ next-env.d.ts
 pnpm-lock.yaml
 # Binary screenshot baselines
 e2e/__screenshots__/
+# Generated design tokens (pnpm tokens:generate); kept byte-identical to the generator output
+src/styles/tokens.css
