@@ -21,6 +21,10 @@ Branch `milestone/package-1-shared-foundation`, based on `main` at `32a47e5` (PR
 
 Not run here: Firefox and WebKit projects and the `@visual` screenshot comparisons (pinned container, IMP-019); they run in GitHub Actions. An earlier local run showed one failure of an unchanged studio density test under load that did not reproduce in 6 repeats (IMP-036).
 
+## Stabilization checkpoint
+
+See `STABILIZATION.md`: CI results for run `47328706657` and the fix for the Firefox/WebKit reduced-motion assertion, studio flake investigation, self-review findings and fixes, deferred functionality by package, Radix recommendations, branded 404 recommendation and the development-preview enablement analysis.
+
 ## Implemented, simulated, missing
 
 - **Implemented:** shared components and states; candidate, employer and Super Admin shells with centralized typed navigation; public layout and landing page; route-level loading, error and not-found boundaries; development-only exclusion of shells and component gallery, with build verification.

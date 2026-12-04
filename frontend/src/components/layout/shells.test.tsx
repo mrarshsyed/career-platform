@@ -72,9 +72,9 @@ describe("CandidateShell", () => {
 
 describe("WorkspaceShell", () => {
   it.each([
-    [employerNavigation, "standard"],
-    [adminNavigation, "compact"],
-  ])("renders the $area workspace with grouped sidebar navigation", (navigation) => {
+    { area: "employer", navigation: employerNavigation },
+    { area: "admin", navigation: adminNavigation },
+  ])("renders the $area workspace with grouped sidebar navigation", ({ navigation }) => {
     pathname.current = `${navigation.basePath}/settings`;
     const { container } = render(
       <WorkspaceShell navigation={navigation}>
@@ -160,5 +160,19 @@ describe("Public layout", () => {
       "aria-expanded",
       "false",
     );
+  });
+
+  it("returns focus to the toggle when Escape closes the menu from inside the panel", () => {
+    render(<PublicHeader />);
+    const toggle = screen.getByRole("button", { name: "Open menu" });
+    fireEvent.click(toggle);
+    const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(panel).not.toBeNull();
+    expect(panel).not.toHaveAttribute("hidden");
+    const firstLink = within(panel as HTMLElement).getAllByRole("link")[0];
+    firstLink?.focus();
+    expect(firstLink).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveFocus();
   });
 });

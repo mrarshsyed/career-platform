@@ -123,6 +123,27 @@ describe("Form fields", () => {
     expect(screen.getByRole("radio", { name: "Yes" })).not.toBeChecked();
   });
 
+  it("names choices and switches from the label only and exposes the description separately", () => {
+    render(
+      <>
+        <Checkbox label="Remote" description="Work from anywhere" />
+        <Radio label="Hybrid" name="mode" description="Two office days" aria-describedby="extra" />
+        <Switch label="Email updates" description="Weekly digest" />
+        <p id="extra">Extra hint</p>
+      </>,
+    );
+    // Exact names: a name that folded in the description would not match.
+    expect(screen.getByRole("checkbox", { name: "Remote" })).toHaveAccessibleDescription(
+      "Work from anywhere",
+    );
+    expect(screen.getByRole("radio", { name: "Hybrid" })).toHaveAccessibleDescription(
+      "Two office days Extra hint",
+    );
+    expect(screen.getByRole("switch", { name: "Email updates" })).toHaveAccessibleDescription(
+      "Weekly digest",
+    );
+  });
+
   it("toggles a switch (native button: Space and Enter activate it) and reports changes", () => {
     const onChange = vi.fn();
     render(<Switch label="Email updates" onCheckedChange={onChange} />);

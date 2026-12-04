@@ -182,6 +182,11 @@ test.describe("Keyboard and focus", () => {
     await opener.click();
     const drawer = page.getByRole("dialog", { name: "Super Admin" });
     await expect(drawer).toBeVisible();
+    // The page behind a modal drawer must not scroll.
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe(
+      "hidden",
+    );
+    let landedInside = 0;
     for (let index = 0; index < 20; index += 1) {
       await page.keyboard.press("Tab");
       // A modal dialog keeps focus inside itself; browsers may also pass focus to their
@@ -194,10 +199,16 @@ test.describe("Keyboard and focus", () => {
             : "behind",
       );
       expect(placement, "focus must not reach content behind the modal drawer").not.toBe("behind");
+      if (placement === "inside") landedInside += 1;
     }
+    // Guard against a false pass where focus sat in browser chrome for every press.
+    expect(landedInside).toBeGreaterThan(0);
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(opener).toBeFocused();
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe(
+      "hidden",
+    );
   });
 });
 
@@ -229,7 +240,10 @@ test.describe("Themes, direction and motion", () => {
     await page.goto("/career/grow");
     const link = page.locator('a[aria-current="page"]').first();
     const duration = () => link.evaluate((element) => getComputedStyle(element).transitionDuration);
-    expect(["0s", "1e-05s"]).toContain(await duration());
+    // Engines serialise the reduced-motion duration (0.01ms) differently: Chromium "1e-05s",
+    // Firefox and WebKit "0.00001s". Compare the numeric value rather than the string.
+    const seconds = (value: string) => Number.parseFloat(value);
+    expect(seconds(await duration())).toBeLessThanOrEqual(0.0001);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     expect(await duration()).toBe("0.15s");
   });

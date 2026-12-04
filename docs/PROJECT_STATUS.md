@@ -29,6 +29,8 @@
 | Authentication, data, AI, business modules | **Missing** by design (Packages 2–6) |
 | Visual baselines for new pages | **Missing** until visual approval (IMP-030); foundation baselines removed with the placeholder |
 
+Stabilization checkpoint (2026-12-04): CI cross-engine failure fixed (test defect), self-review accessibility fixes, deferred-functionality map, Radix recommendations, branded 404 recommendation and preview-enable verification in `audit-logs/package-1/STABILIZATION.md` (IMP-038–IMP-043). No new dependencies, CI changes or baselines.
+
 Evidence: `audit-logs/package-1/README.md` (commands, results, deviations, security, CI recommendation). Screenshots: `screenshots/package-1/`. New register entries: IMP-028–IMP-037 (IMP-020 partly addressed).
 
 ### Decisions requested from the product owner
@@ -37,6 +39,7 @@ Evidence: `audit-logs/package-1/README.md` (commands, results, deviations, secur
 2. Approve or adjust intentional visual deviations (IMP-028, IMP-029, IMP-034).
 3. Approve rendering visual baselines for the landing page and shells after review (IMP-030).
 4. Decide on Radix primitive approval before complex inputs (IMP-033) and on change-aware CI (IMP-035).
+5. Approve or reject the branded 404 recommendation (IMP-042) and the toast region label (IMP-039).
 
 ---
 

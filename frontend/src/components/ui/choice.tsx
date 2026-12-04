@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -18,19 +18,40 @@ export interface ChoiceProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   readonly description?: ReactNode;
 }
 
+/**
+ * The whole row stays the click target, but the accessible name comes from the label text only
+ * (`aria-labelledby`); the description is exposed as the accessible description instead of
+ * being folded into the name.
+ */
 function ChoiceRow({
   type,
   label,
   description,
   className,
+  "aria-describedby": ariaDescribedBy,
   ...rest
 }: ChoiceProps & { type: "checkbox" | "radio" }) {
+  const baseId = useId();
+  const labelId = `${baseId}-label`;
+  const descriptionId = `${baseId}-description`;
+  const describedByIds =
+    [description ? descriptionId : null, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
   return (
     <label className={cn(rowBase, description ? "items-start py-1" : undefined, className)}>
-      <input type={type} className={cn(inputBase, description ? "mt-1" : undefined)} {...rest} />
+      <input
+        type={type}
+        className={cn(inputBase, description ? "mt-1" : undefined)}
+        aria-labelledby={labelId}
+        aria-describedby={describedByIds}
+        {...rest}
+      />
       <span className="flex flex-col">
-        <span>{label}</span>
-        {description && <span className="text-body-sm text-muted-foreground">{description}</span>}
+        <span id={labelId}>{label}</span>
+        {description && (
+          <span id={descriptionId} className="text-body-sm text-muted-foreground">
+            {description}
+          </span>
+        )}
       </span>
     </label>
   );

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { IconButton } from "../ui/button";
 
-/** Disclosure menu for the public navigation below the `md` breakpoint. Escape closes it. */
+/**
+ * Disclosure menu for the public navigation below the `md` breakpoint. Escape closes it and,
+ * when focus was inside the panel (which is about to be hidden), returns focus to the toggle.
+ */
 export function PublicMobileMenu({
   items,
 }: {
@@ -12,11 +15,17 @@ export function PublicMobileMenu({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      const root = rootRef.current;
+      if (root?.contains(document.activeElement)) {
+        root.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
+      }
+      setOpen(false);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -25,7 +34,7 @@ export function PublicMobileMenu({
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div ref={rootRef} className="md:hidden">
       <IconButton
         label={open ? "Close menu" : "Open menu"}
         icon={open ? "x" : "menu"}

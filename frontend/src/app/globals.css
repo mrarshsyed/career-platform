@@ -38,6 +38,11 @@
     color: var(--color-foreground);
   }
 
+  /* Lock page scroll behind a modal <dialog> (Dialog, Drawer, ConfirmDialog). */
+  html:has(dialog[open]:modal) {
+    overflow: hidden;
+  }
+
   :focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: var(--focus-ring-offset);

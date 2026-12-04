@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface SwitchProps extends Omit<
@@ -27,9 +27,16 @@ export function Switch({
   className,
   id,
   disabled,
+  "aria-describedby": ariaDescribedBy,
   ...rest
 }: SwitchProps) {
   const [internal, setInternal] = useState(defaultChecked);
+  // Name from the label text only; the description becomes the accessible description.
+  const baseId = useId();
+  const labelId = `${baseId}-label`;
+  const descriptionId = `${baseId}-description`;
+  const describedByIds =
+    [description ? descriptionId : null, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
   const isOn = checked ?? internal;
   return (
     <label
@@ -44,6 +51,8 @@ export function Switch({
         role="switch"
         id={id}
         aria-checked={isOn}
+        aria-labelledby={labelId}
+        aria-describedby={describedByIds}
         disabled={disabled}
         onClick={() => {
           const next = !isOn;
@@ -67,8 +76,14 @@ export function Switch({
         />
       </button>
       <span className="flex flex-col">
-        <span className="text-body-md text-foreground">{label}</span>
-        {description && <span className="text-body-sm text-muted-foreground">{description}</span>}
+        <span id={labelId} className="text-body-md text-foreground">
+          {label}
+        </span>
+        {description && (
+          <span id={descriptionId} className="text-body-sm text-muted-foreground">
+            {description}
+          </span>
+        )}
       </span>
     </label>
   );
