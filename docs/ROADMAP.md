@@ -1,0 +1,5 @@
+# Roadmap
+Status: proposed sequencing, not authorization.
+0.1 Figma import/audit submitted (PR #1); 0.2 independent review; 0.3 product knowledge; 0.4 governance; 0.5 Next.js foundation; 0.6 design system; 0.7 shells/navigation; 0.8 screen-by-screen migration; 0.9 staging verification. Each has a separate approval gate. No backend introduced during frontend migration.
+Subsequent phases, subject to owner discovery and architecture approval: identity/tenancy/security, admin, candidate registration/onboarding, CV parsing and Digital Twin, Career Home/profile, employer and jobs/public SEO, matching, applications, AI Apply, assessments, interviews, Grow, Career Agent, monetization and controlled launch. Private beta scope to be defined before implementation.
+Current authorization: documentation and review only. Next engineering task must have approved requirements, file scope, acceptance tests and explicit exclusions.
