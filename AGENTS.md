@@ -45,7 +45,7 @@ Read `docs/DECISIONS.md` (D-001 through D-010) and `docs/ENGINEERING_GOVERNANCE.
 
 ```
 design-reference/   original Figma export (read-only)
-frontend/           future Next.js app (not started)
+frontend/           Next.js app (foundation, Milestone 1.1)
 backend/            future backend (stack undecided)
 infrastructure/     future deployment config
 docs/               documentation and evidence

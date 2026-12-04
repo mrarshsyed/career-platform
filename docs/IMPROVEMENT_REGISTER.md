@@ -13,5 +13,8 @@ Approved policy: D-009. Initial entries below are based on Claude's reported aud
 | IMP-008 | 209 of 582 buttons without identified handlers in static scan; audit | Interaction inventory | Pending | Classify individually; new interactions require approval | Screen migration | Unverified |
 | IMP-009 | Overlapping Grow screens and duplicate routes; audit | Product/navigation | Pending | Owner approval | TBD | Open |
 | IMP-010 | Simulated authentication and operational data; audit | Backend functionality | High | Future approved milestone | Identity and backend | Deferred |
+| IMP-011 | No lint or format tooling in `frontend/`; FRONTEND_FOUNDATION.md | Quality tooling | High | Approved roadmap | 1.2 | Open |
+| IMP-012 | Next.js 16.5 template enables `cacheComponents`/`partialPrefetching`; not enabled in 1.1 because it changes rendering for every route (D-004); FRONTEND_FOUNDATION.md T-8 | Architecture | Medium | Owner decision | Before 1.5 | Open |
+| IMP-013 | TypeScript 7.0.2 is npm `latest`; frontend uses 5.9.3 because Next.js 16.5 templates declare `^5`; FRONTEND_FOUNDATION.md T-3 | Dependency | Low | Verify compatibility first | TBD | Open |
 
 For each new entry record source evidence, affected files, category, priority, approval status, milestone, resolution and test evidence. Do not mark resolved without verification. Preserve original design-reference.

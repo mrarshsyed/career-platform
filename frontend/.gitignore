@@ -1,0 +1,34 @@
+# Frontend-specific ignores (the repository root .gitignore also applies).
+
+# dependencies
+/node_modules
+/.pnpm-store
+
+# next.js build output and caches
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# testing (configured in a later milestone)
+/coverage
+
+# environment files: never commit real values; only the example is tracked
+.env
+.env.*
+!.env.example
+
+# keys and certificates
+*.pem
+*.key
+
+# debug logs
+npm-debug.log*
+pnpm-debug.log*
+
+# hosting provider artefacts (no hosting decided)
+.vercel
+
+# OS
+.DS_Store
