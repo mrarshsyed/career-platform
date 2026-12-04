@@ -11,8 +11,12 @@
 next-env.d.ts
 *.tsbuildinfo
 
-# testing (configured in a later milestone)
+# testing output (screenshot baselines in e2e/__screenshots__ ARE committed)
 /coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
 
 # environment files: never commit real values; only the example is tracked
 .env

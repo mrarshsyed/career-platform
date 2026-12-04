@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /**
- * Milestone 1.1 foundation configuration.
+ * Foundation configuration (Milestones 1.1 and 1.2).
  *
  * Kept deliberately minimal. Rendering options such as `cacheComponents`
  * are not enabled here: per D-004 they are chosen per module in later
