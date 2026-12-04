@@ -7,13 +7,13 @@ Added to the exact pins in `backend/requirements.txt` and `backend/requirements-
 | Package | Version | Purpose | Why this choice |
 |---|---|---|---|
 | celery | 5.7.0 | Background jobs: worker and periodic scheduler (beat) | Approved direction (D-021, D-025). The 5.7 line is the current maintained release. The previous 5.6 line requires a redis client below 6.5, which no longer receives fixes. |
-| kombu | 5.7.0 | Celery's messaging layer (Redis transport) | Pinned to match Celery 5.7.0 |
+| kombu[redis] | 5.7.0 | Celery's messaging layer (Redis transport) | Pinned to match Celery 5.7.0. The `redis` extra is required: the Redis transport imports `packaging`, which only the extra installs |
 | redis | 8.2.0 | Redis client for the Celery broker | Current redis-py line, inside kombu 5.7's supported range (`>=6.4,<9`) |
 | boto3 | 1.44.18 | Private S3 adapter: put, get, copy, delete and presigned GET | The AWS SDK for Python. D-026 selects AWS S3. botocore 1.44.18 comes with it. |
 | urllib3 | 2.8.0 | HTTPS client for the Kimi adapter, with explicit connect and read timeouts | Already present as a boto3 dependency, so it is pinned explicitly rather than adding another HTTP client or a vendor SDK |
 
 Installed with these (not pinned directly, like the 2A transitive dependencies; hash pinning remains IMP-049):
-- amqp 5.4.2, billiard 4.3.2, vine 5.1.0;
+- amqp 5.4.2, billiard 4.3.2, vine 5.1.0, packaging 26.3 (from the `kombu[redis]` extra);
 - botocore 1.44.18, s3transfer 0.19.3, jmespath 1.1.0.
 
 ## Development and CI only

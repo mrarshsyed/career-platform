@@ -2,18 +2,42 @@
 
 | | |
 |---|---|
-| Current package | **Package 2A: Identity and Tenant Isolation** |
-| Status | **Review findings addressed. Awaiting independent re-review and owner approval.** Not merged, not deployed. |
-| Branch / base | `milestone/package-2a-identity-tenancy` from `main` at `8dc4a4f` (Package 1, PR #7) |
+| Current package | **Package 2B: Background Jobs, Private Storage, and AI Gateway** |
+| Status | **Implemented; awaiting independent review and owner approval.** Not merged, not deployed. |
+| Branch / base | `milestone/package-2b-jobs-storage-ai` from `main` at `053786d` (Package 2A, PR #8) |
 | Date | 2026-12-04 |
-| Next | Package 2B (S3/scanning, Redis/Celery, AI gateway). **Not started; requires explicit approval.** |
+| Next | Package 3. **Not started; requires explicit approval.** |
 
 | Package | Status |
 |---|---|
 | 0 Blueprint consolidation | ✅ Approved and merged (PR #6, `32a47e5`) |
 | 1 Shared application foundation | ✅ Approved and merged (PR #7, `8dc4a4f`) |
-| 2A Identity and tenant isolation | **Implemented; in review** |
-| 2B, 3–7 | Not started |
+| 2A Identity and tenant isolation | ✅ Approved and merged (PR #8, `053786d`) |
+| 2B Background jobs, private storage, AI gateway | **Implemented; in review** |
+| 3–7 | Not started |
+
+## Package 2B summary
+
+| Area | Status |
+|---|---|
+| Background jobs | **Implemented:** Celery 5.7 with a Redis broker; worker and beat processes; JSON tasks, late acknowledgement, no result backend |
+| Transactional email | **Implemented:** a durable PostgreSQL outbox. Verification, recovery and invitation emails are queued in the request transaction and delivered by the worker, with bounded retry, leases, claim tokens and operator commands. 2A recipient rules, expiries, single use and generic responses are preserved (`package-2b/EMAIL_OUTBOX.md`) |
+| Private storage | **Implemented:** private S3 adapter (SSE, presigned GET for `clean/` only, 60 s), server-side ownership and tenant checks, quarantine, ClamAV scanning workflow with retries, operator commands (`package-2b/PRIVATE_STORAGE.md`) |
+| AI gateway | **Implemented:** provider interface, test provider, configurable Kimi adapter, emergency switches, atomic token budgets, timeouts, strict output validation, content-free ledger (`package-2b/AI_GATEWAY.md`) |
+| Upload and AI endpoints | **Missing (not authorized):** candidate CV upload and parsing need separate approval (IMP-069) |
+| Live SES, S3 and Kimi | **Missing (not authorized):** verified only against local test infrastructure (IMP-068) |
+| Deployment | **Missing:** Package 7 |
+
+Design record (committed before coding): `package-2b/`. Evidence: `audit-logs/package-2b/README.md`. Register: IMP-050 resolved; new entries IMP-063–IMP-070.
+
+### Next owner actions
+
+1. Independent review of the Package 2B PR, then merge approval.
+2. Separately: live SES, S3 and Kimi configuration, retention policy (IMP-063), ClamAV hosting (IMP-066), AI cost units (IMP-067), Package 3.
+
+---
+
+The following is the earlier status (Package 2A), kept as history, not current authorization:
 
 ## Package 2A summary
 

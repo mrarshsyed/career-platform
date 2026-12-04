@@ -91,4 +91,4 @@ Celery is configured with `acks_late`, `reject_on_worker_lost`, prefetch 1 and n
 
 ## Retention
 
-Rows stay after delivery as the operational record. A retention period and purge job are a later decision (privacy and retention policy, D-058); recorded as IMP-064.
+Rows stay after delivery as the operational record. A retention period and purge job are a later decision (privacy and retention policy, D-058); recorded as IMP-063.
