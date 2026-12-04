@@ -16,7 +16,7 @@ Run from `frontend/` after `pnpm install --frozen-lockfile`.
 | `pnpm test:e2e` | Playwright: builds, starts `next start` on 127.0.0.1:3100, runs browser, accessibility and visual tests |
 | `pnpm audit:deps` | `pnpm audit --audit-level=high` (fails on high or critical advisories) |
 | `pnpm tokens:generate` | Regenerates `src/styles/tokens.css` from the typed token sources (Node.js 22.18+) |
-| `pnpm verify:studio-excluded` | After a `NEXT_PUBLIC_APP_ENV=production` (or `staging`) build: fails if the Design System Studio is in the output |
+| `pnpm verify:studio-excluded` | After a `NEXT_PUBLIC_APP_ENV=production` (or `staging`) build: fails if the Design System Studio or the shell previews (`/career`, `/employer`, `/admin`, Package 1) are in the output |
 
 Useful Playwright filters: `pnpm test:e2e --project=desktop-chromium`, `--grep-invert @visual`, `--ui`, `--debug`.
 First run on a new machine: `pnpm exec playwright install --with-deps` (downloads browsers that match `@playwright/test`).
@@ -28,8 +28,8 @@ First run on a new machine: `pnpm exec playwright install --with-deps` (download
 | Unit | `src/config/*.test.ts` | `NEXT_PUBLIC_APP_ENV` validation: valid values, fail-closed production builds, invalid values, module-load behaviour |
 | Unit | `next.config.test.ts` | Hardening defaults, rendering model unchanged (IMP-012), Turbopack root |
 | Unit | `eslint.config.test.ts` | Effective lint config: Next.js, jsx-a11y strict and type-aware rules active; the 6 rules that crash on ESLint 10 stay disabled (IMP-014) |
-| Component | `src/app/*.test.tsx` | Placeholder page content and roles; layout `lang`, environment attribute, `noindex` metadata, failure without env in production |
-| Browser | `e2e/foundation.spec.ts` | HTTP 200, no `X-Powered-By`, title, robots meta, content, Tailwind applied, no console or page errors |
+| Component | `src/app/*.test.tsx` | (Placeholder page tests removed in Package 1 with the page); layout `lang`, environment attribute, `noindex` metadata, failure without env in production |
+| Browser | `e2e/landing.spec.ts` (Package 1, replaces `foundation.spec.ts`) | HTTP 200, no `X-Powered-By`, title, robots meta, landing structure, availability messaging, anchors, no links to development-only routes, no console or page errors |
 | Browser | `e2e/not-found.spec.ts` | Unknown and nested unknown routes return HTTP 404 and the not-found page, never the placeholder |
 | Browser | `e2e/responsive.spec.ts` | No horizontal scrolling and content inside the viewport for each project and at 320–1920 px (WCAG 1.4.10 reflow), content width cap |
 | Accessibility | `e2e/accessibility.spec.ts` | axe-core, WCAG 2.0/2.1/2.2 A+AA + best practices: **zero** violations on `/`; no serious/critical on the 404 page; no keyboard trap. Full axe results are attached to each test |
@@ -108,3 +108,15 @@ The Milestone 1.2 environment could not download Playwright browsers (CDN blocke
 The initial baselines were rendered by the baseline workflow in the pinned container. That workflow briefly had a push trigger and printed the PNGs with their sha256 to the job log; both were removed in the next commit. The PNGs were decoded, hash-verified, reviewed and committed (`audit-logs/milestone-1.2/visual-baselines.log`). Evidence: `audit-logs/milestone-1.2/`.
 
 Milestone 1.3: baselines were rendered by the manual baseline workflow (dispatched on the milestone branch) and downloaded as the `visual-baselines` artifact after the owner approved network access to GitHub's artifact storage host for the session; no workflow change was needed (`audit-logs/milestone-1.3/visual-baselines.md`). The studio screenshots allow up to 45 s per capture because WebKit needs more than 5 s for two identical full-page captures of the long page; comparison strictness is unchanged.
+
+### Package 1 additions
+
+| Layer | Location | Covers |
+|---|---|---|
+| Unit | `src/components/ui/primitives.test.tsx`, `interactive.test.tsx` | Buttons and icon controls (accessible names), fields (label/description/error wiring), choices, switch, cards, badges, avatars, table, filter bar, alerts, breadcrumbs, page header, pagination range, loading; tabs keyboard model, dialog/confirm (focus, Escape, backdrop), dropdown menu (APG keys, disabled items, outside click), tooltip, toasts (live region, auto-dismiss, errors persist) |
+| Unit | `src/components/states/status-state.test.tsx` | Every state has icon plus text; unavailable copy names the package |
+| Unit | `src/config/navigation.test.ts` | Required destinations, unique segments, known icons, all modules unavailable, D-001 base paths, no hardcoded hosts, active-path matching, preview availability per environment |
+| Unit | `src/components/layout/shells.test.tsx`, `src/modules/public/landing-page.test.tsx` | Shell landmarks, skip link, `aria-current`, drawer, account menu; landing honesty checks (no statistics, testimonials, pricing or operational claims) |
+| Browser | `e2e/shells.spec.ts` | Each shell renders with the preview label and unavailable state; unknown sections HTTP 404; responsive top/bottom navigation and sidebar/drawer; density per experience; skip link, menu and drawer keyboard/focus; dark theme; RTL mirroring; reduced motion |
+| Accessibility | `e2e/accessibility.spec.ts` | Zero axe violations on `/`, `/career`, `/career/opportunities`, `/employer/pipeline`, `/admin/security` in light and dark, shell 404, open drawer and component gallery |
+| Browser | `e2e/responsive.spec.ts` | Reflow 320–1920 px for `/`, `/career`, `/employer`, `/admin` |

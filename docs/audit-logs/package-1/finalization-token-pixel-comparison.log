@@ -1,0 +1,24 @@
+Semantic token migration (IMP-040): pixel comparison of full-page PNG captures
+before = fe1b65f (literal palette classes), after = semantic tokens; Chromium, DSF 1, reduced motion
+pages: / (landing), /career/grow, /employer/pipeline, /admin/security, /design-system/components
+
+desktop-dark-admin.png: identical (1440x900)
+desktop-dark-career.png: identical (1440x900)
+desktop-dark-employer.png: identical (1440x900)
+desktop-dark-gallery.png: identical (1440x3811)
+desktop-dark-landing.png: 3195 pixels differ, max channel delta 2/255, region (666, 2250, 774, 2282)
+desktop-light-admin.png: identical (1440x900)
+desktop-light-career.png: identical (1440x900)
+desktop-light-employer.png: identical (1440x900)
+desktop-light-gallery.png: identical (1440x3811)
+desktop-light-landing.png: 3195 pixels differ, max channel delta 2/255, region (666, 2250, 774, 2282)
+mobile-dark-admin.png: identical (390x844)
+mobile-dark-career.png: identical (390x844)
+mobile-dark-employer.png: identical (390x844)
+mobile-dark-gallery.png: identical (420x5552)
+mobile-dark-landing.png: 3191 pixels differ, max channel delta 2/255, region (141, 3646, 249, 3678)
+mobile-light-admin.png: identical (390x844)
+mobile-light-career.png: identical (390x844)
+mobile-light-employer.png: identical (390x844)
+mobile-light-gallery.png: identical (420x5552)
+mobile-light-landing.png: 3191 pixels differ, max channel delta 2/255, region (141, 3646, 249, 3678)

@@ -1,4 +1,55 @@
 # Current status (D-060)
+
+| | |
+|---|---|
+| Current package | **Package 1: Shared Application Foundation** |
+| Status | **Implemented, stabilized and finalized. Awaiting independent review and owner approval.** Not merged, not deployed. |
+| Branch / base | `milestone/package-1-shared-foundation` from `main` at `32a47e5` (Package 0, PR #6) |
+| Date | 2026-12-04 |
+| Next | Package 2 (secure backend foundation). **Not started; requires explicit approval.** |
+
+| Package | Status |
+|---|---|
+| 0 Blueprint consolidation | ✅ Approved and merged (PR #6, `32a47e5`) |
+| 1.1–1.3 Foundation, testing/CI, design foundations | ✅ Approved and merged (PRs #3–#5), reused unchanged |
+| 1 Shared application foundation | **Implemented, stabilized, finalized; in review** |
+| 2–7 | Not started |
+
+## Package 1 summary
+
+| Area | Status |
+|---|---|
+| Shared components (`frontend/src/components/`) | **Implemented:** buttons, icon buttons, fields, select, search, checkbox, radio, switch, card, badge, avatar, tabs, table, pagination, filter bar, dialog, drawer, confirm dialog, dropdown menu, tooltip, alert, toast, breadcrumbs, page header, spinner, skeleton, empty/error/unavailable/permission-denied/not-found states. Native elements, design tokens, no new dependencies |
+| Candidate shell `/career` | **Implemented (development preview):** desktop top navigation, mobile bottom navigation, search/inbox/notifications/profile entry points. Modules unavailable |
+| Employer shell `/employer` | **Implemented (development preview):** grouped sidebar, drawer below `lg`, standard density. All modules explicitly unavailable |
+| Super Admin shell `/admin` | **Implemented (development preview):** grouped sidebar, drawer, compact density. No admin functionality or data |
+| Public website `/` | **Implemented:** header, footer, landing page migrated from the reference with honest availability copy; replaces the 1.1 placeholder |
+| Routing | Typed central navigation (`config/navigation.ts`), route groups, loading/error/not-found boundaries, genuine 404s |
+| Development-only exclusion | Shells and component gallery absent from staging and production builds (verified, incl. negative control) |
+| Authentication, data, AI, business modules | **Missing** by design (Packages 2–6) |
+| Visual baselines for new pages | **Missing** until visual approval (IMP-030); foundation baselines removed with the placeholder |
+
+Finalization checkpoint (2026-12-04): branded root 404 and global error fallback (IMP-042), toast region "Status messages" (IMP-039), semantic tokens replacing literal palette classes with unchanged appearance (IMP-040), deployment verification requirements rewritten (IMP-038), 49 review screenshots, and owner-approved re-rendering of the `not-found` and `studio` baselines. Evidence: `audit-logs/package-1/FINALIZATION.md`. CI with the approved baselines: run `47343428993` on `d4e81e7`, success (Chromium 214 passed, Firefox 219 passed, WebKit 319 passed). Previously verified: run `47331503481` (stabilization head `fe1b65f`), success.
+
+Stabilization checkpoint (2026-12-04): CI cross-engine failure fixed (test defect), self-review accessibility fixes, deferred-functionality map, Radix recommendations, branded 404 recommendation and preview-enable verification in `audit-logs/package-1/STABILIZATION.md` (IMP-038–IMP-043). No new dependencies, CI changes or baselines.
+
+Evidence: `audit-logs/package-1/README.md` (commands, results, deviations, security, CI recommendation). Screenshots: `screenshots/package-1/`. New register entries: IMP-028–IMP-037 (IMP-020 partly addressed).
+
+### Decisions requested from the product owner
+
+1. Review and approve Package 1 and its screenshots.
+2. Approve or adjust intentional visual deviations (IMP-028, IMP-029, IMP-034).
+3. Approve rendering visual baselines for the landing page and shells after review (IMP-030).
+4. Decide on Radix primitive approval before complex inputs (IMP-033) and on change-aware CI (IMP-035).
+5. ~~Branded 404 and toast label~~: approved and implemented in the finalization checkpoint (IMP-042, IMP-039).
+6. Review the new semantic roles (IMP-040) and the re-rendered `not-found` / `studio` baselines.
+7. Approve landing page and shell baselines after visual review (IMP-030).
+
+---
+
+The following is the earlier status (Package 0 / Milestone 1.3), kept as history, not current authorization:
+
+## Previous status (Package 0)
 Milestone 1.3 approved and merged in PR #5, merge SHA `0e07f6296f2a652b223eadccb8b8f10f2e108617`. Owner approved IMP-023–025 with design review during migration. Post-merge CI not independently verified here. Package 0 documentation baseline submitted for review; no implementation authorized. Next: detailed Package 1 scope and owner approval. Backend direction approved D-020–027, not implemented. See [blueprint](product/MASTER_PRODUCT_BLUEPRINT.md) and [delivery](delivery/PRODUCTION_LAUNCH.md). The following is the historical 1.3 status snapshot, not current authorization.
 
 # Project Status

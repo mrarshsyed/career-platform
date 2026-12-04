@@ -100,6 +100,15 @@ describe("themes (D-013)", () => {
   });
 });
 
+describe("brand-foreground on the brand gradient", () => {
+  it.each(themeNames)("%s: meets AA against both brand gradient stops", (theme) => {
+    const text = resolveColor(themes[theme].colors["brand-foreground"]);
+    for (const stop of brand.logo.gradient) {
+      expect(contrastRatio(text, resolveColor(stop))).toBeGreaterThanOrEqual(contrastMinimum.text);
+    }
+  });
+});
+
 describe("AI visual language (D-017)", () => {
   const cases = themeNames.flatMap((theme) => aiStates.map((state) => ({ theme, state })));
   it.each(cases)("$theme: $state text meets AA on its surface", ({ theme, state }) => {

@@ -22,29 +22,86 @@ function summarise(violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["viola
 }
 
 test.describe("Accessibility (axe-core)", () => {
-  test("foundation page has no accessibility violations", async ({ page }, testInfo) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const theme of ["light", "dark"] as const) {
+    for (const path of [
+      "/",
+      "/career",
+      "/career/opportunities",
+      "/employer/pipeline",
+      "/admin/security",
+    ]) {
+      test(`${path} has no accessibility violations in the ${theme} theme`, async ({
+        page,
+      }, testInfo) => {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
 
+        const results = await analyse(page, testInfo);
+
+        // Guard against a vacuous pass: axe must actually have evaluated rules.
+        expect(results.passes.length).toBeGreaterThan(10);
+        expect(summarise(results.violations)).toEqual([]);
+      });
+    }
+  }
+
+  test("shell 404 and open overlays have no violations", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto("/admin/not-a-real-section");
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+    expect(summarise((await analyse(page, testInfo)).violations)).toEqual([]);
+
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await expect(page.getByRole("dialog", { name: "Super Admin" })).toBeVisible();
+    expect(summarise((await analyse(page, testInfo)).violations)).toEqual([]);
+  });
+
+  test("component gallery has no violations", async ({ page }, testInfo) => {
+    await page.goto("/design-system/components");
+    await expect(page.getByRole("heading", { level: 1, name: "Shared components" })).toBeVisible();
     const results = await analyse(page, testInfo);
-
-    // Guard against a vacuous pass: axe must actually have evaluated rules.
-    expect(results.passes.length).toBeGreaterThan(10);
+    expect(results.passes.length).toBeGreaterThan(15);
     expect(summarise(results.violations)).toEqual([]);
   });
 
-  test("not-found page has no serious or critical violations", async ({ page }, testInfo) => {
-    await page.goto("/this-route-does-not-exist");
-    await expect(page.getByRole("heading", { level: 1, name: "404" })).toBeVisible();
-
-    const results = await analyse(page, testInfo);
-    const blocking = results.violations.filter(
-      (violation) => violation.impact === "serious" || violation.impact === "critical",
-    );
-
-    expect(results.passes.length).toBeGreaterThan(5);
-    expect(summarise(blocking)).toEqual([]);
+  test("toast messages are announced through the polite Status messages region", async ({
+    page,
+  }) => {
+    await page.goto("/design-system/components");
+    const region = page.getByRole("region", { name: "Status messages" });
+    await expect(region).toHaveAttribute("aria-live", "polite");
+    await expect(page.getByRole("region", { name: "Notifications" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Show success toast" }).click();
+    await expect(region.getByText("Saved")).toBeVisible();
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`branded not-found page has no violations in the ${theme} theme`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/this-route-does-not-exist");
+      await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+      const results = await analyse(page, testInfo);
+      expect(results.passes.length).toBeGreaterThan(5);
+      expect(summarise(results.violations)).toEqual([]);
+    });
+
+    test(`global error fallback has no violations in the ${theme} theme`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/design-system/error-fallback");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Something went wrong" }),
+      ).toBeVisible();
+      const results = await analyse(page, testInfo);
+      expect(results.passes.length).toBeGreaterThan(5);
+      expect(summarise(results.violations)).toEqual([]);
+    });
+  }
 
   for (const theme of ["light", "dark"] as const) {
     test(`design system studio has no violations in the ${theme} theme`, async ({
@@ -93,12 +150,21 @@ test.describe("Accessibility (axe-core)", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 
-  test("foundation page is keyboard reachable without traps", async ({ page }) => {
+  test("landing page focus order starts with the skip link and has visible focus", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.use.isMobile === true,
+      "Touch-emulated projects have no hardware keyboard focus model",
+    );
     await page.goto("/");
-    // The placeholder has no interactive controls: Tab must not get trapped and
-    // focus must end up back on the document, not on a hidden element.
     await page.keyboard.press("Tab");
-    const focused = await page.evaluate(() => document.activeElement?.tagName ?? "NONE");
-    expect(["BODY", "HTML"]).toContain(focused);
+    await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    const outline = await page.evaluate(() => {
+      const element = document.activeElement;
+      return element ? getComputedStyle(element).outlineStyle : "none";
+    });
+    expect(outline).not.toBe("none");
   });
 });

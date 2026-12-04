@@ -1,0 +1,6 @@
+
+> career-platform-frontend@0.1.0 tokens:generate /home/user/career-platform/frontend
+> node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-tokens.ts
+
+Wrote /home/user/career-platform/frontend/src/styles/tokens.css
+tokens.css is identical to the generator output (no diff)

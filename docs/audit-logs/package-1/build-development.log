@@ -1,0 +1,52 @@
+# NEXT_PUBLIC_APP_ENV=development pnpm build
+
+> career-platform-frontend@0.1.0 build /home/user/career-platform/frontend
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 47ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1364ms
+  Running TypeScript ...
+  Finished TypeScript in 4.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/42) ...
+  Generating static pages using 3 workers (10/42) 
+  Generating static pages using 3 workers (20/42) 
+  Generating static pages using 3 workers (31/42) 
+✓ Generating static pages using 3 workers (42/42) in 691ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /admin
+├   /admin/[section]
+│ ├ ● /admin/organizations
+│ ├ ● /admin/users
+│ ├ ● /admin/candidates
+│ └ ● [+11 more paths]
+├ ○ /brand/icon.svg
+├ ○ /career
+├   /career/[section]
+│ ├ ● /career/opportunities
+│ ├ ● /career/applications
+│ ├ ● /career/grow
+│ └ ● [+5 more paths]
+├ ○ /design-system
+├ ○ /design-system/components
+├ ○ /employer
+└   /employer/[section]
+  ├ ● /employer/jobs
+  ├ ● /employer/candidates
+  ├ ● /employer/pipeline
+  └ ● [+8 more paths]
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+
+exit 0

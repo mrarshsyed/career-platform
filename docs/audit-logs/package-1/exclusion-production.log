@@ -1,0 +1,11 @@
+build exit 0
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /brand/icon.svg
+
+
+○  (Static)  prerendered as static content
+
+OK: no Design System Studio or shell previews in the production build (181 output files scanned, routes /design-system, /career, /employer, /admin absent).
+verify exit 0
