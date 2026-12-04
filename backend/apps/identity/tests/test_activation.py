@@ -11,7 +11,7 @@ from django.core import mail
 from django.test import override_settings
 
 from apps.audit.models import AuditEvent
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
+from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, delivered, link_params
 from apps.identity import emails
 from apps.identity.models import User
 from apps.identity.tokens import encode_uid, password_reset_tokens
@@ -50,7 +50,7 @@ class ActivationTests(ApiTestCase):
         user = self.unverified_candidate_with_password()
         # Before verification the earlier password cannot sign in.
         self.assertError(login(EMAIL, SQUATTER_PASSWORD), 403, "email_not_verified")
-        emails.send_verification(user)
+        delivered(emails.send_verification, user)
         params = link_params(mail.outbox[-1])
         response = ApiClient().post("/auth/verify-email", {**params, "password": OWNER_PASSWORD})
         self.assertEqual(response.status_code, 200, response.content)
@@ -103,7 +103,7 @@ class ActivationTests(ApiTestCase):
 
     def test_privileged_accounts_cannot_activate_by_verification(self):
         user = self.unverified_candidate_with_password()
-        emails.send_verification(user)
+        delivered(emails.send_verification, user)
         params = link_params(mail.outbox[-1])
         add_member(user, make_org("acme"), "owner")  # without the provisioning command
         response = ApiClient().post("/auth/verify-email", {**params, "password": OWNER_PASSWORD})
@@ -117,7 +117,7 @@ class ActivationTests(ApiTestCase):
 
     def test_platform_admin_cannot_activate_by_verification(self):
         user = self.unverified_candidate_with_password()
-        emails.send_verification(user)
+        delivered(emails.send_verification, user)
         params = link_params(mail.outbox[-1])
         User.objects.filter(pk=user.pk).update(platform_role="platform_admin")
         response = ApiClient().post("/auth/verify-email", {**params, "password": OWNER_PASSWORD})

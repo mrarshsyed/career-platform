@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.core import mail
 
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
+from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, delivered, link_params
 from apps.identity import emails
 from apps.identity.models import User
 from apps.identity.tokens import (
@@ -52,7 +52,7 @@ class TokenTests(ApiTestCase):
 
     def test_verification_token_expires_after_24_hours(self):
         self.unverify()
-        emails.send_verification(self.user)
+        delivered(emails.send_verification, self.user)
         params = link_params(mail.outbox[-1])
         with mock.patch.object(email_verification_tokens, "_now", return_value=later(24.1)):
             self.assertError(self.verify(params), 400, "invalid_token")
@@ -60,7 +60,7 @@ class TokenTests(ApiTestCase):
             self.assertEqual(self.verify(params).status_code, 200)
 
     def test_reset_token_expires_after_1_hour(self):
-        emails.send_password_reset(self.user)
+        delivered(emails.send_password_reset, self.user)
         params = link_params(mail.outbox[-1])
         with mock.patch.object(password_reset_tokens, "_now", return_value=later(1.1)):
             self.assertError(self.reset(params), 400, "invalid_token")
@@ -70,7 +70,7 @@ class TokenTests(ApiTestCase):
     def test_invitation_token_lasts_72_hours_and_is_single_use(self):
         self.user.set_unusable_password()
         self.user.save()
-        emails.send_invitation(self.user, "Welcome.")
+        delivered(emails.send_invitation, self.user, "Welcome.")
         params = link_params(mail.outbox[-1])
         with mock.patch.object(invitation_tokens, "_now", return_value=later(72.1)):
             self.assertError(self.reset(params), 400, "invalid_token")
@@ -82,13 +82,13 @@ class TokenTests(ApiTestCase):
         self.assertTrue(self.user.email_verified)
 
     def test_reset_token_reused_fails(self):
-        emails.send_password_reset(self.user)
+        delivered(emails.send_password_reset, self.user)
         params = link_params(mail.outbox[-1])
         self.assertEqual(self.reset(params).status_code, 200)
         self.assertError(self.reset(params, "different-passphrase-88"), 400, "invalid_token")
 
     def test_reset_token_invalidated_by_later_login(self):
-        emails.send_password_reset(self.user)
+        delivered(emails.send_password_reset, self.user)
         params = link_params(mail.outbox[-1])
         self.user.email_verified_at = self.user.date_joined
         self.user.save()
@@ -121,7 +121,7 @@ class TokenTests(ApiTestCase):
             self.assertError(self.reset(params), 400, "invalid_token")
 
     def test_password_policy_checked_only_after_valid_token(self):
-        emails.send_password_reset(self.user)
+        delivered(emails.send_password_reset, self.user)
         params = link_params(mail.outbox[-1])
         body = self.assertError(self.reset(params, "short"), 400, "invalid_request")
         self.assertIn("new_password", body["error"]["fields"])
@@ -129,7 +129,7 @@ class TokenTests(ApiTestCase):
         self.assertEqual(self.reset(params).status_code, 200)
 
     def test_inactive_user_cannot_reset(self):
-        emails.send_password_reset(self.user)
+        delivered(emails.send_password_reset, self.user)
         params = link_params(mail.outbox[-1])
         User.objects.filter(pk=self.user.pk).update(is_active=False)
         self.assertError(self.reset(params), 400, "invalid_token")

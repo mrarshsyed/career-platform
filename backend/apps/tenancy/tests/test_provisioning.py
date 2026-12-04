@@ -9,7 +9,7 @@ from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 
 from apps.audit.models import AuditEvent
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
+from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, delivered, link_params
 from apps.identity.models import User
 from apps.tenancy.models import Membership, Organization
 from apps.tenancy.testing import add_member, enroll_totp, make_org, make_user
@@ -140,7 +140,7 @@ class ExistingUnverifiedAccountTests(ApiTestCase):
             full_name="Lead",
             is_candidate=True,
         )
-        emails.send_verification(self.user)
+        delivered(emails.send_verification, self.user)
         self.verification = link_params(mail.outbox[-1])
         mail.outbox = []
 

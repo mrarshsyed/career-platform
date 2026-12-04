@@ -13,6 +13,15 @@ def is_privileged(user) -> bool:
     return user.is_platform_admin or any(p.is_privileged(user) for p in extensions.providers())
 
 
+def can_activate_by_verification(user) -> bool:
+    """Only plain candidate accounts activate through email verification. Privileged
+    accounts (any active membership or the platform-admin role) activate only by
+    completing their invitation."""
+    return (
+        user.is_active and user.is_candidate and not user.email_verified and not is_privileged(user)
+    )
+
+
 def mfa_verified(user) -> bool:
     is_verified = getattr(user, "is_verified", None)
     return bool(is_verified and is_verified())

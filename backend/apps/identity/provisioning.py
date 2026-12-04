@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from django.core.management.base import CommandError
-from django.db import transaction
 
 from . import emails, sessions
 from .models import User, normalize_email
@@ -36,8 +35,8 @@ def require_invitation(user: User, context: str) -> bool:
     must never become a credential), outstanding verification and invitation links
     are invalidated (both are bound to the password hash), and sessions are revoked.
     The account then cannot sign in, and so cannot reach any privileged area, until
-    the invitation is completed. Sends the invitation after the transaction commits.
-    Returns whether an invitation was sent.
+    the invitation is completed. Queues the invitation in the same transaction (it is
+    delivered after commit). Returns whether an invitation was queued.
     """
     if not invitation_pending(user):
         return False
@@ -45,5 +44,5 @@ def require_invitation(user: User, context: str) -> bool:
         user.set_unusable_password()
         user.save(update_fields=["password"])
         sessions.revoke(user)
-    transaction.on_commit(lambda: emails.send_invitation(user, context))
+    emails.send_invitation(user, context)
     return True

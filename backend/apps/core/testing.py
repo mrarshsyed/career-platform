@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import socket
+import unittest
 
 from django.core import mail
 from django.core.cache import cache
@@ -36,7 +39,10 @@ class ApiClient:
             # Like fetch() without a body: empty body (the test client would otherwise
             # send an empty multipart form).
             kwargs = {"data": b"", "content_type": "application/json"}
-        return getattr(self.http, method)(f"{API}{path}", **kwargs, **headers)
+        # Run on-commit hooks after the request, as a worker would after the response:
+        # with eager Celery in tests, queued emails are delivered at this point.
+        with TestCase.captureOnCommitCallbacks(execute=True):
+            return getattr(self.http, method)(f"{API}{path}", **kwargs, **headers)
 
     def get(self, path, **extra):
         return self.request("get", path, **extra)
@@ -57,6 +63,12 @@ class ApiClient:
     def session_key(self) -> str | None:
         cookie = self.http.cookies.get("cp_session")
         return cookie.value if cookie and cookie.value else None
+
+
+def delivered(send, *args):
+    """Queue an email with ``send`` and deliver it as the worker would after commit."""
+    with TestCase.captureOnCommitCallbacks(execute=True):
+        send(*args)
 
 
 def link_params(message) -> dict:
@@ -82,3 +94,17 @@ class ApiTestCase(TestCase):
         self.assertEqual(body["error"]["code"], code, body)
         self.assertEqual(body["error"]["request_id"], response["X-Request-ID"])
         return body
+
+
+# Real test services (docs/package-2b/ACCEPTANCE_TESTS.md): tests that need Redis or
+# clamd run when it is reachable. With REQUIRE_TEST_SERVICES=1 (CI), an unreachable
+# service fails the test instead of skipping it.
+def require_service(name: str, host: str, port: int) -> None:
+    try:
+        with socket.create_connection((host, port), timeout=2):
+            return
+    except OSError as exc:
+        message = f"{name} is not reachable at {host}:{port} ({type(exc).__name__})"
+        if os.environ.get("REQUIRE_TEST_SERVICES") == "1":
+            raise AssertionError(f"{message}; REQUIRE_TEST_SERVICES=1 forbids skipping") from exc
+        raise unittest.SkipTest(message) from exc

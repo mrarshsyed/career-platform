@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "apps.identity",
     "apps.tenancy",
     "apps.administration",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -192,6 +193,42 @@ else:
     EMAIL_HOST_PASSWORD = ENV.email_host_password
     EMAIL_USE_TLS = ENV.email_use_tls
     EMAIL_TIMEOUT = 10
+
+# Background jobs (Package 2B, docs/package-2b/EMAIL_OUTBOX.md). Job state lives in
+# PostgreSQL; the broker only carries row IDs, so there is no result backend.
+CELERY_BROKER_URL = ENV.redis_url
+CELERY_TASK_IGNORE_RESULT = True
+# Tests run published tasks inline, after the request's transaction commits (see
+# apps/core/testing.py). Tests that need a real broker and worker switch this off.
+CELERY_TASK_ALWAYS_EAGER = DJANGO_ENV == "test"
+CELERY_RESULT_BACKEND = None
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TIMEZONE = "UTC"
+CELERY_BROKER_CONNECTION_TIMEOUT = 2
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# Publishing happens after a request's transaction commits; it must never hang the
+# request when Redis is down. The periodic sweep delivers anything not published.
+CELERY_TASK_PUBLISH_RETRY_POLICY = {
+    "max_retries": 2,
+    "interval_start": 0,
+    "interval_step": 0.2,
+    "interval_max": 0.5,
+}
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-due-emails": {
+        "task": "notifications.dispatch_due_emails",
+        "schedule": 30.0,
+    },
+}
+
+# Email outbox (apps/notifications/outbox.py).
+EMAIL_OUTBOX_MAX_ATTEMPTS = 8
+EMAIL_OUTBOX_LEASE_SECONDS = 300
+EMAIL_OUTBOX_BATCH_SIZE = 50
 
 # Temporary working name (D-012: the permanent brand is undecided). Used in email
 # subjects and as the issuer shown in authenticator apps.

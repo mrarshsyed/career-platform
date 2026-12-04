@@ -18,6 +18,7 @@ DEPLOYED = {
     "POSTGRES_HOST": "db",
     "EMAIL_HOST": "smtp.example.test",
     "DEFAULT_FROM_EMAIL": "no-reply@example.test",
+    "REDIS_URL": "rediss://cache.internal.example.test:6379/0",
 }
 
 
@@ -73,6 +74,13 @@ class EnvValidationTests(SimpleTestCase):
         self.assertInvalid({**DEPLOYED, "POSTGRES_HOST": ""}, "POSTGRES_HOST")
         self.assertInvalid({"DJANGO_ENV": "development"}, "PostgreSQL settings missing")
         self.assertInvalid({**DEPLOYED, "EMAIL_HOST": ""}, "EMAIL_HOST")
+
+    def test_redis_required_when_deployed(self):
+        self.assertInvalid({**DEPLOYED, "REDIS_URL": ""}, "REDIS_URL is required")
+        self.assertInvalid({**DEPLOYED, "REDIS_URL": "http://cache:6379"}, "redis:// or rediss://")
+        self.assertEqual(
+            load_settings({"DJANGO_ENV": "test"}).redis_url, "redis://127.0.0.1:6379/0"
+        )
 
     def test_integers(self):
         self.assertInvalid({**DEPLOYED, "TRUSTED_PROXY_COUNT": "-1"}, "TRUSTED_PROXY_COUNT")

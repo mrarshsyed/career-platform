@@ -42,6 +42,7 @@ class EnvSettings:
     email_file_path: str
     trusted_proxy_count: int
     public_registration_enabled: bool
+    redis_url: str
 
     @property
     def is_deployed(self) -> bool:
@@ -149,6 +150,13 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         problems.append("PUBLIC_REGISTRATION_ENABLED must be true or false.")
         public_registration_enabled = False
 
+    # Celery broker (Package 2B). Required when deployed: emails are delivered by workers.
+    redis_url = env.get("REDIS_URL", "").strip()
+    if redis_url and urlsplit(redis_url).scheme not in ("redis", "rediss"):
+        problems.append("REDIS_URL must be a redis:// or rediss:// URL.")
+    if deployed and not redis_url:
+        problems.append("REDIS_URL is required in staging and production.")
+
     if problems:
         raise ImproperlyConfigured("Invalid environment configuration:\n- " + "\n- ".join(problems))
 
@@ -173,4 +181,5 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         email_file_path=env.get("EMAIL_FILE_PATH", ""),
         trusted_proxy_count=trusted_proxy_count,
         public_registration_enabled=public_registration_enabled,
+        redis_url=redis_url or "redis://127.0.0.1:6379/0",
     )

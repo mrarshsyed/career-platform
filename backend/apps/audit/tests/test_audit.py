@@ -11,7 +11,7 @@ from django.db import DatabaseError, connection, transaction
 from apps.audit.models import AuditEvent
 from apps.audit.services import record
 from apps.core.logging import RedactingFilter
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
+from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, delivered, link_params
 from apps.identity import emails
 from apps.tenancy.testing import make_user
 
@@ -52,7 +52,7 @@ class AuditTests(ApiTestCase):
 
     def test_no_secrets_in_any_audit_event_after_full_flow(self):
         user = make_user("ada@example.test", candidate=True, verified=False)
-        emails.send_verification(user)
+        delivered(emails.send_verification, user)
         verify = link_params(mail.outbox[-1])
         client = ApiClient()
         client.post("/auth/verify-email", verify)
