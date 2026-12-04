@@ -151,22 +151,24 @@ test.describe("Density (D-015)", () => {
     const isCoarse = await coarse(page);
 
     // Candidate: comfortable, 44 px.
-    expect(await height()).toBeCloseTo(44, 0);
+    // Heights are polled: the attribute and custom property change before the control's
+    // layout settles (re-render and transition), so a single immediate read can race (IMP-054).
+    await expect.poll(height).toBeCloseTo(44, 0);
 
     await page.getByRole("radio", { name: "Super Admin" }).check();
     await expect(preview(page)).toHaveAttribute("data-experience", "admin");
     await expect(page.getByTestId("density-summary")).toContainText("Compact");
     expect(await cssVar(page, "studio-preview", "--density-control-height")).toBe("2rem");
     // Compact is 32 px with a fine pointer but never below 44 px on touch screens.
-    expect(await height()).toBeCloseTo(isCoarse ? 44 : 32, 0);
+    await expect.poll(height).toBeCloseTo(isCoarse ? 44 : 32, 0);
 
     await page.getByRole("radio", { name: "Employer" }).check();
     expect(await cssVar(page, "studio-preview", "--density-control-height")).toBe("2.5rem");
-    expect(await height()).toBeCloseTo(isCoarse ? 44 : 40, 0);
+    await expect.poll(height).toBeCloseTo(isCoarse ? 44 : 40, 0);
 
     await page.getByRole("radio", { name: "Comfortable" }).check();
     await expect(preview(page)).toHaveAttribute("data-density", "comfortable");
-    expect(await height()).toBeCloseTo(44, 0);
+    await expect.poll(height).toBeCloseTo(44, 0);
   });
 
   test("keeps every interactive studio control at least 24 px tall", async ({ page }) => {
