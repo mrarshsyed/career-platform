@@ -36,3 +36,27 @@ Status: approved by product owner, 2026-12-04. Owner retains final product, arch
 
 ## D-011 — Foundation-first migration execution
 Status: approved by product owner, 2026-12-04. Execute frontend migration through 16 focused milestones (1.1–1.16) as defined in ROADMAP.md, subdividing where needed. Each requires explicit scope, deliverables, acceptance criteria, applicable tests, independent review and owner approval. Complete outstanding import verification and governance approval before starting. Backend architecture need not be finalized for frontend migration; no real backend or production deployment authorized. This decision approves sequencing, not execution.
+
+## D-012 — Configurable brand architecture
+Status: approved by product owner, 2026-12-04. Centralize platform name, logo variants, favicon, tagline, brand colors, typography, domain configuration, SEO defaults and social assets in one typed brand configuration (`frontend/src/config/brand.ts`). Prepare, but do not implement, future email branding. The permanent brand name remains undecided: use a clearly temporary, configurable identity; do not hardcode any candidate name (including Buraq) or invent a permanent logo. Changing the brand must require edits in one place only.
+
+## D-013 — Extensible theme architecture
+Status: approved by product owner, 2026-12-04. Provide light, dark and system-preference themes with persistent user preference, hydration-safe initialization, prevention of theme flicker and WCAG AA contrast. Structure themes so future high-contrast and enterprise (tenant) themes can be added as data, without implementing them now.
+
+## D-014 — Global typography
+Status: approved by product owner, 2026-12-04. Establish English and Arabic typography foundations, language-specific font configuration, responsive typography, RTL/LTR readiness and a path to further languages. Fonts are locally hosted and appropriately licensed. Full translations and localized routing are excluded.
+
+## D-015 — Adaptive density
+Status: approved by product owner, 2026-12-04. Provide density tokens with defaults of comfortable (candidate), standard (employer) and compact (Super Admin), responsive density adjustments and readiness for a future user preference. Every density keeps accessible interaction target sizes.
+
+## D-016 — Intelligent adaptive motion
+Status: approved by product owner, 2026-12-04. Centralize durations, easing and transitions with context-specific motion guidelines. Respect reduced-motion preferences and performance constraints (animate composited properties).
+
+## D-017 — Unified AI intelligence design
+Status: approved by product owner, 2026-12-04. Define semantic visual tokens and guidelines that distinguish AI-generated insights, inferred information, verified evidence, uncertainty, recommendations, processing and human oversight. Visual language only: no AI functionality and no fabricated confidence values or results.
+
+## D-018 — Proprietary Design System Studio
+Status: approved by product owner, 2026-12-04. Provide an internal, interactive studio previewing design tokens, themes, typography, density, motion, RTL/LTR and the AI visual language, extended with components from Milestone 1.4. The studio is excluded from production builds and from public access.
+
+## D-019 — Multi-layer design tokens
+Status: approved by product owner, 2026-12-04. Organize tokens in primitive, semantic, component and experience layers, defined once in typed configuration and integrated with Tailwind CSS 4. Support centralized brand changes and theme overrides without duplicating token definitions.
