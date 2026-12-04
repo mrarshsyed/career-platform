@@ -1,0 +1,5 @@
+# AI strategy
+Status: product principles, implementation pending.
+AI should understand, guide, improve and assist rather than replace candidate agency. Separate observed facts, user declarations, inferences and verified evidence. Explain recommendations, uncertainty, data freshness and limitations. Allow correction. Never invent credentials, experience, scores, salary data or employer outcomes.
+Career Digital Twin and Career Agent must be inspectable and permission-bound. Explicit consent for applications and external sharing; revocable permissions, caps, audit history and human review. No autonomous high-impact actions by default. Assessments must be relevant, accessible and validated before consequential use. No protected-trait proxies or appearance-based scoring.
+AI providers, model routing, embeddings, evaluation, data retention and costs remain architecture decisions. Treat CVs, job descriptions and retrieved content as untrusted data, not instructions. Do not send personal data to unapproved providers. Fixture AI outputs must be visibly labelled and deterministic for prototype tests.
