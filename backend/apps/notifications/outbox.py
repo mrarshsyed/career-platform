@@ -73,20 +73,44 @@ def _due(now: datetime) -> Q:
 
 
 def claim(pk=None) -> EmailMessage | None:
-    """Take one due message (a specific one if ``pk`` is given) for this worker."""
-    now = timezone.now()
-    with transaction.atomic():
-        candidates = EmailMessage.objects.select_for_update(skip_locked=True).filter(_due(now))
-        if pk is not None:
-            candidates = candidates.filter(pk=pk)
-        message = candidates.order_by("next_attempt_at").first()
-        if message is None:
-            return None
-        message.state = State.SENDING
-        message.attempts += 1
-        message.claim_token = uuid.uuid4()
-        message.lease_expires_at = now + timedelta(seconds=settings.EMAIL_OUTBOX_LEASE_SECONDS)
-        message.save(update_fields=["state", "attempts", "claim_token", "lease_expires_at"])
+    """Take one due message (a specific one if ``pk`` is given) for this worker.
+
+    A message whose final attempt was abandoned by a dead worker (expired lease, no
+    attempts left) is marked failed here instead of being attempted again."""
+    while True:
+        now = timezone.now()
+        with transaction.atomic():
+            candidates = EmailMessage.objects.select_for_update(skip_locked=True).filter(_due(now))
+            if pk is not None:
+                candidates = candidates.filter(pk=pk)
+            message = candidates.order_by("next_attempt_at").first()
+            if message is None:
+                return None
+            if message.attempts >= message.max_attempts:
+                message.state = State.FAILED
+                message.finished_at = now
+                message.last_error = "lease_expired"
+                message.claim_token = message.lease_expires_at = None
+                message.save(
+                    update_fields=[
+                        "state",
+                        "finished_at",
+                        "last_error",
+                        "claim_token",
+                        "lease_expires_at",
+                    ]
+                )
+                _log(message, State.FAILED, "lease_expired")
+                continue
+            return _take(message, now)
+
+
+def _take(message: EmailMessage, now: datetime) -> EmailMessage:
+    message.state = State.SENDING
+    message.attempts += 1
+    message.claim_token = uuid.uuid4()
+    message.lease_expires_at = now + timedelta(seconds=settings.EMAIL_OUTBOX_LEASE_SECONDS)
+    message.save(update_fields=["state", "attempts", "claim_token", "lease_expires_at"])
     return message
 
 

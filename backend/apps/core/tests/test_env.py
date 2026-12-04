@@ -82,6 +82,18 @@ class EnvValidationTests(SimpleTestCase):
             load_settings({"DJANGO_ENV": "test"}).redis_url, "redis://127.0.0.1:6379/0"
         )
 
+    def test_storage_and_scanner_settings(self):
+        self.assertEqual(load_settings(DEPLOYED).s3_bucket, "")  # optional: fails closed
+        self.assertInvalid({**DEPLOYED, "S3_BUCKET": "b"}, "S3_REGION is required")
+        self.assertInvalid(
+            {**DEPLOYED, "S3_ENDPOINT_URL": "http://s3.internal.example.test"}, "S3_ENDPOINT_URL"
+        )
+        dev = {"DJANGO_ENV": "test", "S3_ENDPOINT_URL": "http://127.0.0.1:9000"}
+        self.assertEqual(load_settings(dev).s3_endpoint_url, "http://127.0.0.1:9000")
+        self.assertInvalid({**DEPLOYED, "S3_SSE": "none"}, "S3_SSE")
+        self.assertInvalid({**DEPLOYED, "S3_SSE": "aws:kms"}, "S3_KMS_KEY_ID")
+        self.assertInvalid({**DEPLOYED, "CLAMAV_PORT": "99999"}, "CLAMAV_PORT")
+
     def test_integers(self):
         self.assertInvalid({**DEPLOYED, "TRUSTED_PROXY_COUNT": "-1"}, "TRUSTED_PROXY_COUNT")
         self.assertInvalid({**DEPLOYED, "EMAIL_PORT": "x"}, "EMAIL_PORT")

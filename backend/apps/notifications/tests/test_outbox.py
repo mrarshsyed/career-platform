@@ -321,6 +321,20 @@ class WorkerFailureTests(OutboxTestCase):
         self.assertEqual((message.state, message.last_error), (State.SENT, ""))
 
 
+class AbandonedFinalAttemptTests(OutboxTestCase):
+    def test_a_dead_worker_on_the_last_attempt_ends_in_failed(self):
+        message = self.queue_reset(make_candidate())
+        EmailMessage.objects.filter(pk=message.pk).update(
+            state=State.SENDING,
+            attempts=message.max_attempts,
+            lease_expires_at=timezone.now() - timedelta(seconds=1),
+        )
+        self.assertEqual(outbox.dispatch_due(), 0)  # never exceeds the attempt limit
+        message.refresh_from_db()
+        self.assertEqual((message.state, message.last_error), (State.FAILED, "lease_expired"))
+        self.assertEqual(mail.outbox, [])
+
+
 class BrokerOutageTests(OutboxTestCase):
     def test_request_succeeds_quickly_when_the_broker_is_down(self):  # E11
         user = make_candidate()

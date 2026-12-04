@@ -10,10 +10,10 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core import mail
-from django.db import connection, connections
-from django.test import TransactionTestCase, override_settings
+from django.db import connections
+from django.test import override_settings
 
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, require_service
+from apps.core.testing import DEFAULT_PASSWORD, ApiClient, TruncatingTestCase, require_service
 from apps.identity import emails
 from apps.identity.models import User
 from apps.notifications import outbox
@@ -25,21 +25,8 @@ WORKERS = 4
 ROUNDS = 3
 
 
-class OutboxTransactionTestCase(TransactionTestCase):
-    def _fixture_teardown(self):
-        # TRUNCATE between tests; the append-only audit table rejects it by design
-        # (audit.0002), so its trigger is suspended for this cleanup only.
-        with connection.cursor() as cursor:
-            cursor.execute("ALTER TABLE audit_auditevent DISABLE TRIGGER USER")
-        try:
-            super()._fixture_teardown()
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute("ALTER TABLE audit_auditevent ENABLE TRIGGER USER")
-
-
 @override_settings(EMAIL_BACKEND="apps.notifications.testing.RecordingBackend")
-class ConcurrentWorkerTests(OutboxTransactionTestCase):
+class ConcurrentWorkerTests(TruncatingTestCase):
     def test_each_message_is_sent_exactly_once_by_concurrent_workers(self):  # E8
         for round_ in range(ROUNDS):
             with self.subTest(round=round_):
@@ -83,7 +70,7 @@ class ConcurrentWorkerTests(OutboxTransactionTestCase):
                 )
 
 
-class RealWorkerTests(OutboxTransactionTestCase):
+class RealWorkerTests(TruncatingTestCase):
     def setUp(self):
         super().setUp()
         broker = urlsplit(settings.CELERY_BROKER_URL)

@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.tenancy",
     "apps.administration",
     "apps.notifications",
+    "apps.files",
 ]
 
 MIDDLEWARE = [
@@ -223,12 +224,33 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.dispatch_due_emails",
         "schedule": 30.0,
     },
+    "dispatch-due-scans": {
+        "task": "files.dispatch_due_scans",
+        "schedule": 60.0,
+    },
 }
 
 # Email outbox (apps/notifications/outbox.py).
 EMAIL_OUTBOX_MAX_ATTEMPTS = 8
 EMAIL_OUTBOX_LEASE_SECONDS = 300
 EMAIL_OUTBOX_BATCH_SIZE = 50
+
+# Private storage and scanning (apps/files, docs/package-2b/PRIVATE_STORAGE.md).
+S3_BUCKET = ENV.s3_bucket
+S3_REGION = ENV.s3_region
+S3_ENDPOINT_URL = ENV.s3_endpoint_url or None
+S3_SSE = ENV.s3_sse
+S3_KMS_KEY_ID = ENV.s3_kms_key_id
+S3_DOWNLOAD_URL_SECONDS = 60
+FILES_MAX_BYTES = 10 * 1024 * 1024
+FILES_SCAN_MAX_ATTEMPTS = 6
+FILES_SCAN_LEASE_SECONDS = 600
+FILES_SCAN_BATCH_SIZE = 20
+CLAMAV_HOST = ENV.clamav_host
+CLAMAV_PORT = ENV.clamav_port
+CLAMAV_CONNECT_TIMEOUT = 5
+CLAMAV_READ_TIMEOUT = 60
+CLAMAV_CHUNK_BYTES = 64 * 1024
 
 # Temporary working name (D-012: the permanent brand is undecided). Used in email
 # subjects and as the issuer shown in authenticator apps.

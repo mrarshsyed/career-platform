@@ -9,7 +9,24 @@ from .models import AuditEvent
 # Only these metadata keys are stored. Anything else (tokens, codes, passwords,
 # session keys) is dropped before it reaches the database.
 ALLOWED_METADATA = frozenset(
-    {"reason", "count", "changes", "role", "status", "method", "source", "slug"}
+    {
+        "reason",
+        "count",
+        "changes",
+        "role",
+        "status",
+        "method",
+        "source",
+        "slug",
+        # Package 2B: file and AI gateway events (no names, contents or prompts).
+        "file_id",
+        "purpose",
+        "detection",
+        "task",
+        "scope",
+        "limit",
+        "enabled",
+    }
 )
 
 

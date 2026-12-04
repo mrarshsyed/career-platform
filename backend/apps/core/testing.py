@@ -10,7 +10,8 @@ import unittest
 
 from django.core import mail
 from django.core.cache import cache
-from django.test import Client, TestCase
+from django.db import connection
+from django.test import Client, TestCase, TransactionTestCase
 from django_otp.oath import TOTP
 
 API = "/api/v1"
@@ -108,3 +109,18 @@ def require_service(name: str, host: str, port: int) -> None:
         if os.environ.get("REQUIRE_TEST_SERVICES") == "1":
             raise AssertionError(f"{message}; REQUIRE_TEST_SERVICES=1 forbids skipping") from exc
         raise unittest.SkipTest(message) from exc
+
+
+class TruncatingTestCase(TransactionTestCase):
+    """Real transactions (for concurrency tests). Tables are emptied with TRUNCATE between
+    tests; the append-only audit table rejects that by design (audit.0002), so its
+    trigger is suspended for this cleanup only and restored straight after."""
+
+    def _fixture_teardown(self):
+        with connection.cursor() as cursor:
+            cursor.execute("ALTER TABLE audit_auditevent DISABLE TRIGGER USER")
+        try:
+            super()._fixture_teardown()
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("ALTER TABLE audit_auditevent ENABLE TRIGGER USER")

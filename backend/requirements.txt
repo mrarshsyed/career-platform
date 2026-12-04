@@ -9,3 +9,6 @@ qrcode==8.2
 celery==5.7.0
 kombu[redis]==5.7.0
 redis==8.2.0
+# Package 2B: private S3 storage (checkpoint 2) and the Kimi adapter's HTTP client.
+boto3==1.44.18
+urllib3==2.8.0
