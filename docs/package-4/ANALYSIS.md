@@ -41,7 +41,7 @@ Levels: `entry`, `early_career`, `mid_level`, `senior`, `lead`. Labels: *Entry l
 | 84 and more | `senior` |
 
 **Title signal (most recent role:** current, otherwise the latest end month):
-- a lead word (*lead, principal, staff, manager, head, director, chief, vp*) with at least 60 months raises the band to `lead`;
+- a lead word (*lead, principal, staff, manager, head, director, chief, vp*) with at least 60 months raises the band by one (`mid_level` to `senior`, `senior` to `lead`);
 - a senior word (*senior, sr*) with at least 60 months raises `mid_level` to `senior`;
 - an entry word (*intern, trainee, apprentice, junior, graduate*) with under 24 months sets `entry`.
 

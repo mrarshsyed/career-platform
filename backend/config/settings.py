@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.ai",
     "apps.candidates",
     "apps.documents",
+    "apps.careers",
 ]
 
 MIDDLEWARE = [

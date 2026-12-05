@@ -9,7 +9,7 @@ Synthetic `example.test` profiles only. Backend: Django test runner on PostgreSQ
 | A1 | Empty profile | `200`; level, strengths and paths `insufficient_information`; one action (complete set-up); no fixture role invented as a path |
 | A2 | Graduate stage with education, no experience | Level `entry`, citing `profile:career_stage` and the education |
 | A3 | Experience without graduate stage | Months banding; overlapping roles counted once; current role counted to the current month; future months ignored |
-| A4 | Title signals | A lead title with 60+ months gives `lead`; a senior title raises mid to senior; an intern title with under 24 months gives `entry`; at most one band change |
+| A4 | Title signals | A lead title with 60+ months raises the band by one (senior to lead, mid to senior); a senior title raises mid to senior; an intern title with under 24 months gives `entry`; at most one band change |
 | A5 | Strengths | A skill mentioned in an experience description gives `skill_in_practice` citing both facts; an expired certification is not a strength; self-declared advanced skills are labelled |
 | A6 | Missing information | Each rule triggers and links to an existing screen; it is independent of Profile Strength, which is unchanged |
 | A7 | Paths from targets | A target role matching a catalogue alias is first with *You named this as a target*; an unmatched target appears in `unmatched_targets` |
