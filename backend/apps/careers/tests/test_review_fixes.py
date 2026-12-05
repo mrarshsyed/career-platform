@@ -19,6 +19,7 @@ from unittest import mock
 from django.db import OperationalError, connection, connections
 from django.test import override_settings
 
+from apps.ai.models import GatewayControl
 from apps.ai.providers.testing import test_provider
 from apps.ai.testing import set_budget
 from apps.candidates import services
@@ -296,6 +297,8 @@ class ProviderRaceTests(TruncatingTestCase):
         test_provider.reset()
         self.addCleanup(test_provider.reset)
         self.addCleanup(test_provider.add_responder, agent.TASK, synthetic.respond)
+        # Truncation between tests empties the emergency-switch row: recreate it.
+        GatewayControl.objects.update_or_create(pk=1, defaults={"enabled": True})
         self.user = make_user("race@example.test", candidate=True)
         set_budget("platform", 1_000_000)
         set_budget("user", 100_000, user=self.user)
