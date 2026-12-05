@@ -18,12 +18,17 @@
 |---|---|---|
 | `GET /me/profile` | The whole profile: scalar fields, every section with provenance, `revision` and `strength` | `200` |
 | `PATCH /me/profile` | Update scalar fields. Body: `{"revision": n, ...fields}` | `200` with the full profile; `409 stale_revision` (with the current profile) when `revision` is not current |
-| `POST /me/profile/{section}` | Add an entry. `section` is `experience`, `education`, `skills`, `languages` or `certifications` | `201` with the entry and the new `revision` |
-| `PATCH /me/profile/{section}/{id}` | Edit an entry (own entries only) | `200` |
+| `POST /me/profile/{section}` | Add an entry. `section` is `experience`, `education`, `skills`, `languages` or `certifications` | `201 {entry, revision, strength}` |
+| `PATCH /me/profile/{section}/{id}` | Edit an entry (own entries only); partial body, checked against the stored entry | `200 {entry, revision, strength}` |
 | `DELETE /me/profile/{section}/{id}` | Remove an entry | `204` |
 | `GET /me/profile/strength` | Profile strength only ([ONBOARDING.md](ONBOARDING.md)) | `200` |
+| `GET /me/profile/options` | The fixed code lists the profile accepts: `{countries: [{code, name}], currencies: [{code, name}]}` (ISO 3166-1 alpha-2, ISO 4217), so the UI and the validation share one source | `200` |
 
 **Validation errors** are `400 invalid_request` with per-field messages. Examples: an unknown country code, an end date before the start date, a duplicate skill (`fields.name: ["duplicate"]`), more than the allowed number of entries (`409 limit_reached`).
+
+**Rate limit:** every unsafe profile and onboarding request counts towards `candidate_write` (600 per hour per account, generous enough for autosave); beyond it, `429 throttled`.
+
+**Months** are `YYYY-MM` strings on the wire.
 
 **Provenance:**
 - New entries created through these endpoints are `source = manual`.
@@ -52,7 +57,7 @@
 - `400 unsupported_type` (not PDF or DOCX, by declared type **and** file signature);
 - `400 file_empty`;
 - `413 file_too_large`;
-- `429 rate_limited` (10 uploads per candidate per day);
+- `429 throttled` (10 uploads per candidate per day);
 - `409 limit_reached` (at most 20 uploaded CVs);
 - `503 storage_unavailable`.
 
@@ -94,7 +99,7 @@
 | Method and path | Purpose | Success |
 |---|---|---|
 | `GET /me/cv-versions/preview` | The confirmed facts that would be rendered: `{profile_revision, snapshot, ready, missing}` | `200` |
-| `POST /me/cv-versions` | Body `{"format": "pdf"\|"docx"}`. Generates from the current confirmed profile | `201` with the new version; `200` with the existing one if the same revision, format and template were already generated; `409 profile_insufficient` (needs a full name and at least one experience, education or skill entry); `409 unsupported_characters` (PDF only, with the field); `429 rate_limited` (30 per day) |
+| `POST /me/cv-versions` | Body `{"format": "pdf"\|"docx"}`. Generates from the current confirmed profile | `201` with the new version; `200` with the existing one if the same revision, format and template were already generated; `409 profile_insufficient` (needs a full name and at least one experience, education or skill entry); `409 unsupported_characters` (PDF only, with the field); `429 throttled` (30 per day) |
 | `GET /me/cv-versions` | All versions, newest first: number, format, profile revision, created time, size | `200` |
 | `GET /me/cv-versions/{id}` | One version including its immutable `snapshot` (used for preview) | `200` |
 | `POST /me/cv-versions/{id}/download-url` | Short-lived URL for the generated file | `200 {url, expires_in}` |

@@ -96,5 +96,6 @@ Profile strength is **completeness only**. It is not Career Strength, Job Match,
 | `score` | The score |
 | `required` / `recommended` | Each item's `key`, `met`, and the onboarding `step` where it is completed |
 | `missing_required` | The keys of unmet required items, in step order |
+| `blocking` | The subset of `missing_required` that blocks onboarding completion (everything except `cv`); `409 profile_incomplete` lists exactly these in `fields.missing` |
 
 Labels are rendered by the frontend from the keys, so the API carries no presentation text. Weights and items live in one module (`apps/candidates/strength.py`) and change in code, without a migration, if the owner revises them.

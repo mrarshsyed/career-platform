@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.files",
     "apps.ai",
+    "apps.candidates",
 ]
 
 MIDDLEWARE = [
@@ -174,6 +175,8 @@ REST_FRAMEWORK = {
         "reset_confirm_ip": "30/hour",
         "mfa_ip": "30/hour",
         "mfa_user": "10/15m",
+        # Package 3: candidate profile writes (autosave included).
+        "candidate_write": "600/hour",
     },
 }
 
