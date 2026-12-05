@@ -22,7 +22,7 @@ from apps.tenancy.context import organization_body
 from apps.tenancy.permissions import HasActiveOrganization, IsEmployer
 
 from . import comparison, services
-from .models import Job
+from .models import Job, JobModerationHold
 from .serializers import (
     JobCreateSerializer,
     JobPatchSerializer,
@@ -39,10 +39,12 @@ def _employer_response(job: Job, http_status=status.HTTP_200_OK) -> Response:
     job = Job.objects.select_related(
         "organization", "created_by", "updated_by", "published_by", "closed_by"
     ).get(id=job.id)
+    hold = JobModerationHold.active.filter(job=job).first()
     body = employer_body(
         job,
         missing=sorted(services.publish_errors(job)) if job.status == Job.Status.DRAFT else [],
         visible=services.is_visible(job),
+        held_at=hold.placed_at if hold else None,
     )
     return Response(body, status=http_status)
 
@@ -76,7 +78,12 @@ class EmployerJobListView(EmployerJobsView):
             .filter(organization_id=organization.id)
             .values_list("id", flat=True)
         )
-        jobs = services.scoped(membership).order_by("-created_at")[:MAX_EMPLOYER_ROWS]
+        jobs = list(services.scoped(membership).order_by("-created_at")[:MAX_EMPLOYER_ROWS])
+        held = dict(
+            JobModerationHold.active.filter(job_id__in=[job.id for job in jobs]).values_list(
+                "job_id", "placed_at"
+            )
+        )
         return Response(
             {
                 "organization": {
@@ -95,6 +102,7 @@ class EmployerJobListView(EmployerJobsView):
                         if job.status == Job.Status.DRAFT
                         else [],
                         visible=job.id in visible_ids,
+                        held_at=held.get(job.id),
                     )
                     for job in jobs
                 ],

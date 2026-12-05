@@ -1,0 +1,12 @@
+$ pnpm typecheck
+✓ Types generated successfully
+exit: 0
+$ pnpm lint
+exit: 0
+$ pnpm format:check
+All matched files use Prettier code style!
+exit: 0
+$ pnpm test
+ Test Files  37 passed (37)
+      Tests  413 passed (413)
+exit: 0

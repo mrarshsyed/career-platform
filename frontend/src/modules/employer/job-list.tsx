@@ -118,7 +118,14 @@ export function JobList() {
                 <TableCell>
                   <StatusBadge status={job.effective_status} />
                 </TableCell>
-                <TableCell>{job.visible ? "Yes" : "No"}</TableCell>
+                <TableCell>
+                  {job.visible ? "Yes" : "No"}
+                  {job.moderation_hold && (
+                    <Badge tone="warning" className="ms-2">
+                      On hold by moderation
+                    </Badge>
+                  )}
+                </TableCell>
                 <TableCell>{formatDate(job.expires_at)}</TableCell>
                 <TableCell>{formatDate(job.updated_at)}</TableCell>
               </TableRow>

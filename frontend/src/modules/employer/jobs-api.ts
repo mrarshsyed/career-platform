@@ -43,6 +43,9 @@ export interface EmployerJob extends JobFields {
   readonly published_by: UserRef | null;
   readonly closed_by: UserRef | null;
   readonly missing_for_publish: readonly string[];
+  /** Package 6D: set while platform moderation holds the job; the reason is not shared
+   * with employers (DEC-6D-8). */
+  readonly moderation_hold: { readonly held: true; readonly held_at: string } | null;
 }
 
 export interface JobPermissions {

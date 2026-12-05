@@ -1,0 +1,11 @@
+# Review fix 1 (stale lift)
+## Without the hold_id check (check disabled temporarily)
+$ python manage.py test apps.jobs.tests.test_moderation.HoldTests.test_h5_stale_lift_of_a_replaced_hold_is_refused
+FAIL: test_h5_stale_lift_of_a_replaced_hold_is_refused (apps.jobs.tests.test_moderation.HoldTests.test_h5_stale_lift_of_a_replaced_hold_is_refused)
+AssertionError: 200 != 409 (response body: hold B lifted, "hold": null)
+Ran 1 test in 0.243s
+FAILED (failures=1)
+## With the fix
+$ python manage.py test apps.jobs.tests.test_moderation.HoldTests.test_h5_stale_lift_of_a_replaced_hold_is_refused
+Ran 1 test in 0.288s
+OK

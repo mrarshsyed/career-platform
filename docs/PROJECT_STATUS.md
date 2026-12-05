@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 6C: AI Controls and Usage** |
-| Status | **Implemented; review fix 1 (switch and reservation ordering) applied (docs/package-6c/REVIEW_FIXES.md); awaiting re-review. Required CI has not run (GitHub account billing blocked every job).** Not merged, not deployed. |
-| Branch / base | `claude/package-6c-ai-controls-5r7x1f` from `main` at `7253845` (Package 6B merge, PR #17) |
+| Current task | **Package 6D: Job Moderation** |
+| Status | **Implemented; review fix 1 (stale lift) applied (docs/package-6d/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
+| Branch / base | `milestone/6d-job-moderation` from `main` at `8a5f347` (Package 6C merge, PR #19) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 6C PR. After merge, an operator must grant `manage_ai` before anyone can use `/admin/ai` (`docs/package-6c/PROVISIONING.md`). Live Kimi setup, model choice, pricing and deployment: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 6D PR. After merge, an operator must grant `moderate_jobs` before anyone can use `/admin/jobs` (`docs/package-6d/PROVISIONING.md`). Notifications, appeals, entitlements and deployment: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -22,10 +22,43 @@
 | 5C Employer applicant pipeline | ✅ Merged (PR #15, `ae39d70`) |
 | 6A Admin permissions and employer verification | ✅ Merged (PR #16, `c92e984`) |
 | 6B Occupation and skills master data | ✅ Merged (PR #17, `7253845`) |
-| 6C AI controls and usage | **Implemented; in review** |
+| 6C AI controls and usage | ✅ Merged (PR #19, `8a5f347`); required CI passed on the final head `ee3fcf2` (run 47561731843) |
+| 6D Job moderation | **Implemented; in review** |
 | 6 (rest), 7 | Not started |
 
-## Package 6C summary
+## Package 6D summary
+
+| Area | Status |
+|---|---|
+| Moderation screen | **Implemented:** `/admin/jobs` finds published and held jobs (title or organization search, hold filter), shows candidate visibility and what else would hide a job, the description and hold history; *Place hold* needs a reason and confirmation, *Lift hold* a confirmation |
+| Hold model | **Implemented:** separate `jobs.JobModerationHold` table, one active hold per job; placing or lifting never changes the job's status or revision; employer edits and closing do not clear it (tested) |
+| Visibility | **Implemented:** the shared `Job.objects.visible()` rule excludes held jobs, so the candidate list, direct links (existing `404`), application preview and submission all refuse; lifting restores visibility only if every other rule holds (expiry, closure, verification, organization status; tested) |
+| Ordering with submission | **Tested:** the hold takes `FOR UPDATE` on the job row that submission locks `FOR SHARE`; hold first ⇒ submission refused; submission first ⇒ application stands (real PostgreSQL transactions, both orders) |
+| Existing applications | **Unchanged:** candidates read them (`job_available: false`) and withdraw; employer applicant review is not paused |
+| Employer view | **Implemented:** job list badge and editor notice *On hold by platform moderation*, without the reason or the moderator |
+| Permission | **Implemented:** explicit `moderate_jobs` grant + MFA on every route (6A pattern, operator commands); grant rechecked under the admin's row lock in each write (both orders tested); refused writes audited |
+| Audit | **Implemented:** `job.moderation_hold_placed` / `_lifted` with moderator, organization, time, job, hold and reason, and visibility after a lift; reasons never in candidate responses (tested) |
+| Migrations | `identity.0007` (permission choice), `jobs.0002` (empty hold table); grant nothing, change no job |
+| Not in scope | Notifications, appeals, entitlements, deployment |
+| Design and contracts | `docs/package-6d/` (README with decisions and migration notes; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
+| Evidence | `audit-logs/package-6d/` |
+
+Register: IMP-106 (6D open points), IMP-107 (review fix 1). Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 6D PR, then merge approval.
+2. Decide DEC-6D-1 to DEC-6D-11, in particular employers seeing that a job is held but not why (DEC-6D-8) and applicant review continuing during a hold (DEC-6D-7).
+3. After merge on any provisioned environment: grant `moderate_jobs` to designated moderators.
+4. Separately: employer notification and appeal flow for holds.
+
+---
+
+The following is the earlier status (Package 6C), kept as history, not current authorization:
+
+## Package 6C summary (history)
+
+Merged as PR #19 (`8a5f347`). Required CI passed on the final head `ee3fcf2` (https://github.com/mrarshsyed/career-platform/actions/runs/47561731843); the earlier note that CI had not run because of GitHub billing is superseded.
 
 | Area | Status |
 |---|---|

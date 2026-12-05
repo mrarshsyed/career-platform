@@ -226,6 +226,13 @@ function Editor({
         description={visibilityText(job)}
       />
       {job.status === "draft" && <VerificationNotice verified={verified} />}
+      {job.moderation_hold && (
+        <Alert tone="warning" title="On hold by platform moderation">
+          Since {formatDate(job.moderation_hold.held_at)} this job is hidden from candidates and
+          cannot receive new applications. Your edits are saved but do not lift the hold; existing
+          applicants keep their applications.
+        </Alert>
+      )}
       {message && (
         <Alert tone={message.tone} live={message.tone === "error" ? "alert" : "status"}>
           {message.text}
@@ -467,6 +474,7 @@ interface ControlProps {
 }
 
 function visibilityText(job: EmployerJob): string {
+  if (job.moderation_hold) return "On hold by platform moderation: not visible to candidates.";
   switch (job.effective_status) {
     case "draft":
       return "Draft: not visible to candidates.";
