@@ -46,6 +46,11 @@ ALLOWED_METADATA = frozenset(
         "to_status",
         # Package 6A: named platform permission grants.
         "permission",
+        # Package 6B: catalogue master data (catalogue IDs only; never candidate data).
+        "entry_type",
+        "entry_id",
+        "occupation_id",
+        "skill_id",
     }
 )
 

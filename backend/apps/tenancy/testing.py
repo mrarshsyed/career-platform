@@ -35,6 +35,16 @@ def grant_verify_employers(user) -> User:
     return user
 
 
+def grant_manage_catalogue(user) -> User:
+    """The explicit Package 6B grant an admin needs for the occupation and skill catalogue."""
+    from apps.identity.models import PlatformPermissionGrant
+
+    PlatformPermissionGrant.objects.get_or_create(
+        user=user, permission=PlatformPermissionGrant.Permission.MANAGE_CATALOGUE
+    )
+    return user
+
+
 def make_org(slug: str, **extra) -> Organization:
     return Organization.objects.create(name=slug.title(), slug=slug, **extra)
 
