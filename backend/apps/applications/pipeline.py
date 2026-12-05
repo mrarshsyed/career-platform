@@ -13,9 +13,10 @@ saw (DEC-5C-4). The database trigger (migration 0003) rejects any other transiti
 Package 6A (docs/package-6a/README.md): every route is paused while the organization
 is not verified (``403 organization_unverified``, DEC-6A-3). Verification is read from
 the database on every call, so open sessions are paused at once and reverification
-restores access only through the checks above (DEC-6A-5). Writes hold FOR SHARE on
-the organization row, which orders them against a revocation's FOR UPDATE (DEC-6A-4):
-lock order organization, then application."""
+restores access only through the checks above (DEC-6A-5). Reads and writes hold FOR
+SHARE on the organization row, which orders them against a revocation's FOR UPDATE
+(DEC-6A-4; reads since review fix 2, see ``employer_views``): lock order organization,
+then application."""
 
 from __future__ import annotations
 

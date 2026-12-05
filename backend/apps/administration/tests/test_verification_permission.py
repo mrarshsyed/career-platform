@@ -269,3 +269,123 @@ class GrantMigrationTests(TruncatingTestCase):
         executor.migrate(executor.loader.graph.leaf_nodes())
         self.assertEqual(PlatformPermissionGrant.objects.count(), 0)
         self.assertEqual(Organization.objects.count(), 0)
+
+
+class GrantRemovalConcurrencyTests(TruncatingTestCase):
+    """Review fix 1: a verification change and the removal of the admin's grant are
+    serialized on the admin's user row, with real transactions in both orders."""
+
+    def setUp(self):
+        super().setUp()
+        import threading
+
+        from django.core.cache import cache
+
+        cache.clear()  # rate-limit counters must not leak between tests
+
+        self.threading = threading
+        self.org = make_org("acme")
+        self.admin_user = grant_verify_employers(
+            make_user("verifier@example.test", platform_admin=True)
+        )
+        self.admin = mfa_client(self.admin_user)
+
+    def run_thread(self, name, fn):
+        from django.db import connections
+
+        results, errors = {}, {}
+
+        def wrap():
+            try:
+                results[name] = fn()
+            except Exception as exc:
+                errors[name] = exc
+            finally:
+                connections.close_all()
+
+        thread = self.threading.Thread(target=wrap)
+        thread.start()
+        return thread, results, errors
+
+    def pause_in(self, module, event_type):
+        from unittest import mock
+
+        inside, release = self.threading.Event(), self.threading.Event()
+        real = module.record
+
+        def slow(kind, *args, **kwargs):
+            if kind == event_type:
+                inside.set()
+                release.wait(10)
+            return real(kind, *args, **kwargs)
+
+        patcher = mock.patch.object(module, "record", side_effect=slow)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return inside, release
+
+    def remove_grant(self):
+        return run(
+            "revoke_platform_permission", "--email", self.admin_user.email, "--permission", VERIFY
+        )
+
+    def verify(self):
+        response = self.admin.post(
+            f"/admin/organizations/{self.org.id}/verification", {"action": "verify"}
+        )
+        return response.status_code, response.json()
+
+    def test_removal_first_verification_waits_then_denied_and_audited(self):
+        from apps.identity.management.commands import revoke_platform_permission as command
+
+        inside, release = self.pause_in(command, "platform_permission.revoked")
+        removal, _, removal_errors = self.run_thread("removal", self.remove_grant)
+        self.assertTrue(inside.wait(10), removal_errors)
+        attempt, results, errors = self.run_thread("verify", self.verify)
+        attempt.join(1)
+        self.assertTrue(attempt.is_alive(), "the verification must wait for the grant removal")
+        release.set()
+        removal.join(10)
+        attempt.join(10)
+        self.assertEqual(removal_errors, {})
+        self.assertEqual(errors, {})
+        code, body = results["verify"]
+        self.assertEqual((code, body["error"]["code"]), (403, "permission_denied"))
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.verification_status, "unverified")
+        self.assertIsNone(self.org.verified_by)
+        self.assertFalse(AuditEvent.objects.filter(event_type="organization.verified").exists())
+        denied = AuditEvent.objects.get(event_type="organization.verification_denied")
+        self.assertEqual(
+            (denied.actor_id, denied.organization_id, denied.outcome, denied.metadata),
+            (self.admin_user.id, self.org.id, "denied", {"reason": "permission"}),
+        )
+
+    def test_verification_first_removal_waits_and_change_stands(self):
+        from apps.administration import views as admin_views
+
+        inside, release = self.pause_in(admin_views, "organization.verified")
+        attempt, results, errors = self.run_thread("verify", self.verify)
+        self.assertTrue(inside.wait(10), errors)
+        removal, _, removal_errors = self.run_thread("removal", self.remove_grant)
+        removal.join(1)
+        self.assertTrue(removal.is_alive(), "the grant removal must wait for the verification")
+        release.set()
+        attempt.join(10)
+        removal.join(10)
+        self.assertEqual((errors, removal_errors), ({}, {}))
+        self.assertEqual(results["verify"][0], 200)
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.verification_status, "verified")
+        self.assertEqual(self.org.verified_by_id, self.admin_user.id)
+        self.assertFalse(PlatformPermissionGrant.objects.filter(user=self.admin_user).exists())
+        self.assertEqual(
+            AuditEvent.objects.filter(event_type="platform_permission.revoked").count(), 1
+        )
+        # The next attempt in the same session is refused.
+        response = self.admin.post(
+            f"/admin/organizations/{self.org.id}/verification", {"action": "revoke"}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.verification_status, "verified")

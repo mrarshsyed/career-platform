@@ -9,11 +9,12 @@ import threading
 from datetime import timedelta
 from unittest import mock
 
+from django.core.cache import cache
 from django.db import connections
 from django.utils import timezone
 
 from apps.administration import views as admin_views
-from apps.applications import pipeline, services
+from apps.applications import employer_views, pipeline, services
 from apps.applications.models import Application, ApplicationNote
 from apps.audit.models import AuditEvent
 from apps.core.testing import TruncatingTestCase
@@ -235,11 +236,12 @@ class ReviewPauseTests(PipelineTestCase):
                 self.assertNotIn("application_id", text)
 
 
-class RevocationConcurrencyTests(TruncatingTestCase):
-    """C1 and C2: verification changes and employer writes with real transactions."""
+class RevocationConcurrencyBase(TruncatingTestCase):
+    """Real transactions on separate connections: setup and thread helpers."""
 
     def setUp(self):
         super().setUp()
+        cache.clear()  # several sign-ins per test: rate-limit counters must not leak
         self.org = verified_org("acme")
         self.job = publish_job(self.org)
         self.candidate = make_user("cand@example.test", candidate=True)
@@ -250,6 +252,8 @@ class RevocationConcurrencyTests(TruncatingTestCase):
             make_user("verifier@example.test", platform_admin=True)
         )
         self.admin = mfa_client(self.admin_user)
+        self.owner_client = mfa_client(self.owner)
+        ApplicationNote.objects.create(application=self.application, author=self.owner, body=NOTE)
 
     def run_thread(self, name, fn):
         results, errors = {}, {}
@@ -303,6 +307,10 @@ class RevocationConcurrencyTests(TruncatingTestCase):
             f"/admin/organizations/{self.org.id}/verification", {"action": "revoke"}
         ).status_code
 
+
+class RevocationConcurrencyTests(RevocationConcurrencyBase):
+    """C1 and C2: verification changes and employer writes with real transactions."""
+
     def assert_waits_then_paused(self, write):
         inside, release = self.pause_in(admin_views, "organization.verification_revoked")
         revoke, revoke_results, revoke_errors = self.run_thread("revoke", self.revoke)
@@ -317,7 +325,7 @@ class RevocationConcurrencyTests(TruncatingTestCase):
         self.assertEqual(getattr(write_errors.get("write"), "error_code", None), PAUSED)
         stored = Application.objects.get(id=self.application.id)
         self.assertEqual((stored.status, stored.revision), ("submitted", 1))
-        self.assertEqual(ApplicationNote.objects.count(), 0)
+        self.assertEqual(ApplicationNote.objects.count(), 1)  # only the setUp note
         self.assertFalse(
             AuditEvent.objects.filter(event_type__startswith="application.status").exists()
         )
@@ -381,3 +389,97 @@ class CandidateSessionDuringPause(PipelineTestCase):
         )
         verifier.post(f"/admin/organizations/{self.org.id}/verification", {"action": "revoke"})
         self.assertEqual(client.get(f"/me/applications/{self.application.id}").status_code, 200)
+
+
+class RevocationReadConcurrencyTests(RevocationConcurrencyBase):
+    """Review fix 2: applicant reads check verification and build the whole response
+    (rows, snapshot and notes) under the organization share lock, in both orders."""
+
+    def list_path(self):
+        return f"/organization/jobs/{self.job.id}/applications"
+
+    def detail_path(self):
+        return f"{self.list_path()}/{self.application.id}"
+
+    def read(self, path):
+        response = self.owner_client.get(path)
+        return response.status_code, response.content.decode()
+
+    def assert_revocation_first_read_refused(self, path):
+        inside, release = self.pause_in(admin_views, "organization.verification_revoked")
+        revoke, revoke_results, revoke_errors = self.run_thread("revoke", self.revoke)
+        self.assertTrue(inside.wait(10), (revoke_results, revoke_errors))
+        reader, results, errors = self.run_thread("read", lambda: self.read(path))
+        reader.join(1)
+        self.assertTrue(reader.is_alive(), "the read must wait for the revocation")
+        release.set()
+        revoke.join(10)
+        reader.join(10)
+        self.assertEqual((revoke_results, revoke_errors), ({"revoke": 200}, {}))
+        self.assertEqual(errors, {})
+        code, content = results["read"]
+        self.assertEqual(code, 403)
+        self.assertIn(PAUSED, content)
+        for private in (NOTE, "Casey", "cand@example.test", str(self.application.id)):
+            self.assertNotIn(private, content)
+
+    def test_revocation_first_list_waits_then_refused_without_data(self):
+        self.assert_revocation_first_read_refused(self.list_path())
+
+    def test_revocation_first_detail_waits_then_refused_without_data(self):
+        self.assert_revocation_first_read_refused(self.detail_path())
+
+    def assert_read_first_completes_then_revocation(self, path, builder):
+        inside, release = threading.Event(), threading.Event()
+        real = getattr(employer_views, builder)
+
+        def slow(*args, **kwargs):
+            inside.set()
+            release.wait(10)
+            return real(*args, **kwargs)
+
+        patcher = mock.patch.object(employer_views, builder, side_effect=slow)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        reader, results, errors = self.run_thread("read", lambda: self.read(path))
+        self.assertTrue(inside.wait(10), errors)
+        revoke, revoke_results, revoke_errors = self.run_thread("revoke", self.revoke)
+        revoke.join(1)
+        self.assertTrue(revoke.is_alive(), "the revocation must wait for the read")
+        release.set()
+        reader.join(10)
+        revoke.join(10)
+        self.assertEqual((errors, revoke_errors), ({}, {}))
+        self.assertEqual(revoke_results, {"revoke": 200})
+        code, content = results["read"]
+        self.assertEqual(code, 200, content)
+        self.assertIn("Casey", content)
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.verification_status, "unverified")
+        # Once revoked, the next read is refused.
+        self.assertEqual(self.read(path)[0], 403)
+        return content
+
+    def test_list_first_revocation_waits_for_the_response(self):
+        self.assert_read_first_completes_then_revocation(self.list_path(), "summary_body")
+
+    def test_detail_first_revocation_waits_for_snapshot_and_notes(self):
+        content = self.assert_read_first_completes_then_revocation(
+            self.detail_path(), "detail_body"
+        )
+        self.assertIn(NOTE, content)
+
+    def test_candidate_reads_while_revocation_holds_the_lock(self):
+        """Candidate routes take no organization lock: not blocked, not refused."""
+        candidate = signed_in(self.candidate)
+        inside, release = self.pause_in(admin_views, "organization.verification_revoked")
+        revoke, _, revoke_errors = self.run_thread("revoke", self.revoke)
+        self.assertTrue(inside.wait(10))
+        try:
+            response = candidate.get(f"/me/applications/{self.application.id}")
+        finally:
+            release.set()
+            revoke.join(10)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(NOTE, response.content.decode())
+        self.assertEqual(revoke_errors, {})
