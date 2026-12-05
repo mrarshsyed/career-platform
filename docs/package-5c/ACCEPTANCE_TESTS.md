@@ -20,6 +20,7 @@ Permissions: see the table in [README.md](README.md).
 | C2 | Concurrency: employer change holding the row lock, withdrawal waits then withdraws from the new status |
 | N1 | Notes appear in the employer detail; absent from every candidate response (`/me/applications`, detail, withdraw, `/jobs`, preview) and from every audit row's metadata |
 | N2 | Candidate responses do not reveal who changed the status or the application revision |
+| N3 | Review fix 1: with 200 notes, a 201st added through the API is returned last, the response holds 200 notes in time order, `older_notes_omitted` is 1, and the candidate's response has neither field |
 | M1 | Migration: rows created under 0002 (submitted and withdrawn) survive 0003 with status, `withdrawn_at`, a backfilled `status_changed_at` and `revision` 1 |
 
 ## Frontend and browser

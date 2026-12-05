@@ -15,7 +15,7 @@ Employer routes use the 5A permission stack: `IsAuthenticated`, `IsEmployer` (ac
 
 `EmployerApplicationSummary`: `id, status, revision, submitted_at, withdrawn_at, status_changed_at, candidate: {full_name, headline}` (from the snapshot).
 
-`EmployerApplication`: the summary plus `shared: Snapshot` (exactly the stored 5B snapshot), `allowed_transitions: [status]` (empty when terminal), `notes: [{id, body, author: {id, full_name}, created_at}]` oldest first, at most 200.
+`EmployerApplication`: the summary plus `shared: Snapshot` (exactly the stored 5B snapshot), `allowed_transitions: [status]` (empty when terminal), `notes: [{id, body, author: {id, full_name}, created_at}]`: the newest 200 notes, ordered oldest to newest within that set (a note just added is always included), and `older_notes_omitted` (the number of older notes not returned; `0` when all are shown). Neither field appears in any candidate response.
 
 Rate limit `application_review`: 300 per hour per user (status changes and notes).
 

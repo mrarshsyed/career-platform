@@ -68,11 +68,12 @@ def job_ref(job) -> dict:
 
 
 def detail_body(job, application: Application) -> dict:
-    notes = (
-        ApplicationNote.objects.filter(application=application)
-        .select_related("author")
-        .order_by("created_at", "id")[:MAX_NOTES]
-    )
+    # The newest MAX_NOTES notes, shown oldest to newest, so a note just added is always
+    # returned; older ones are counted, not silently dropped (review fix 1).
+    all_notes = ApplicationNote.objects.filter(application=application)
+    total = all_notes.count()
+    notes = list(all_notes.select_related("author").order_by("-created_at", "-id")[:MAX_NOTES])
+    notes.reverse()
     return {
         **summary_body(application),
         "job": job_ref(job),
@@ -87,6 +88,7 @@ def detail_body(job, application: Application) -> dict:
             }
             for note in notes
         ],
+        "older_notes_omitted": total - len(notes),
     }
 
 

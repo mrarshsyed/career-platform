@@ -1,5 +1,5 @@
 """Package 5C acceptance tests (docs/package-5c/ACCEPTANCE_TESTS.md): P1 to P5, T1 to T5,
-C1 to C2, N1 to N2 and M1."""
+C1 to C2, N1 to N2 and M1, plus the review fix for the notes limit."""
 
 from __future__ import annotations
 
@@ -361,6 +361,44 @@ class NotePrivacyTests(PipelineTestCase):
             for key in ("revision", "status_changed_by", "notes", "allowed_transitions"):
                 self.assertNotIn(key, row)
             self.assertNotIn("owner-acme", json.dumps(body))
+
+
+class NoteLimitTests(PipelineTestCase):
+    """Review fix 1: the newest 200 notes are returned, oldest to newest, with a count of
+    the older ones left out, so a newly added note never disappears."""
+
+    def test_201st_note_is_visible_and_omission_reported(self):
+        author = Membership.objects.get(user__email="owner-acme@example.test").user
+        ApplicationNote.objects.bulk_create(
+            ApplicationNote(application=self.application, author=author, body=f"Old note {i}")
+            for i in range(200)
+        )
+        start = timezone.now() - timedelta(days=1)
+        for note in ApplicationNote.objects.all():
+            index = int(note.body.split()[-1])
+            ApplicationNote.objects.filter(id=note.id).update(
+                created_at=start + timedelta(seconds=index)
+            )
+        before = self.owner.get(self.base()).json()
+        self.assertEqual(len(before["notes"]), 200)
+
+        response = self.owner.post(f"{self.base()}/notes", {"body": "Note 201, just added."})
+        self.assertEqual(response.status_code, 201, response.content)
+        body = response.json()
+        # The bug: the note just added was cut off by the 200 limit.
+        self.assertEqual(body["notes"][-1]["body"], "Note 201, just added.")
+        self.assertEqual(len(body["notes"]), 200)
+        self.assertEqual(body["older_notes_omitted"], 1)
+        self.assertEqual(before["older_notes_omitted"], 0)
+        self.assertEqual(body["notes"][0]["body"], "Old note 1")  # "Old note 0" is omitted
+        times = [n["created_at"] for n in body["notes"]]
+        self.assertEqual(times, sorted(times))
+        # A fresh read shows the same, and the candidate still sees no notes.
+        self.assertEqual(self.admin.get(self.base()).json()["notes"], body["notes"])
+        mine = self.candidate_client.get(f"/me/applications/{self.application.id}")
+        self.assertNotIn("notes", mine.json())
+        self.assertNotIn("older_notes_omitted", mine.json())
+        self.assertNotIn("Note 201", mine.content.decode())
 
 
 class PipelineConcurrencyTests(TruncatingTestCase):

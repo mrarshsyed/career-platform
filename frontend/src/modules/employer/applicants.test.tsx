@@ -49,6 +49,7 @@ const applicant: Applicant = {
   shared,
   allowed_transitions: ["in_review", "rejected"],
   notes: [],
+  older_notes_omitted: 0,
 };
 
 const server = vi.hoisted(() => ({
@@ -237,6 +238,46 @@ describe("Applicant detail", () => {
     render(<ApplicantDetail jobId={JOB_ID} applicationId={APP_ID} />);
     expect(
       await screen.findByRole("heading", { name: "Application not found" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a note added after 200 others visible and says older notes are omitted", async () => {
+    const old = Array.from({ length: 200 }, (_, i) => ({
+      id: `old-${String(i)}`,
+      body: `Old note ${String(i)}`,
+      author: { id: "u1", full_name: "Olive Owner" },
+      created_at: "2026-12-04T12:00:00Z",
+    }));
+    server.detail = { ...applicant, notes: old };
+    server.addNote.mockResolvedValue({
+      ...applicant,
+      notes: [
+        ...old.slice(1),
+        {
+          id: "n201",
+          body: "Note 201, just added.",
+          author: { id: "u1", full_name: "Olive Owner" },
+          created_at: "2026-12-05T12:00:00Z",
+        },
+      ],
+      older_notes_omitted: 1,
+    });
+    render(<ApplicantDetail jobId={JOB_ID} applicationId={APP_ID} />);
+    await screen.findByText("Old note 199");
+    expect(screen.queryByText(/older note/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Add a note"), {
+      target: { value: "Note 201, just added." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    const notes = await screen.findByRole("list", { name: "Internal notes" });
+    await waitFor(() => {
+      expect(within(notes).getAllByRole("listitem").at(-1)).toHaveTextContent(
+        "Note 201, just added.",
+      );
+    });
+    expect(within(notes).queryByText("Old note 0")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Showing the newest 200 notes. 1 older note is not shown."),
     ).toBeInTheDocument();
   });
 });

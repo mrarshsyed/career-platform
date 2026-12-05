@@ -33,6 +33,7 @@ import { formatDate } from "@/lib/jobs/labels";
 import {
   applicantsApi,
   NOTE_MAX,
+  NOTES_SHOWN,
   TRANSITION_LABEL,
   type Applicant,
   type ApplicantJob,
@@ -330,6 +331,14 @@ export function ApplicantDetail({
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          {applicant.older_notes_omitted > 0 && (
+            <Alert tone="info" live="status">
+              Showing the newest {NOTES_SHOWN} notes.{" "}
+              {applicant.older_notes_omitted === 1
+                ? "1 older note is not shown."
+                : `${String(applicant.older_notes_omitted)} older notes are not shown.`}
+            </Alert>
+          )}
           {applicant.notes.length === 0 ? (
             <p className="text-body-sm text-muted-foreground">No notes yet.</p>
           ) : (

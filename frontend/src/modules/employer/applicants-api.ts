@@ -39,11 +39,17 @@ export interface Applicant extends ApplicantSummary {
   /** Exactly the snapshot the candidate submitted. */
   readonly shared: SharedProfile;
   readonly allowed_transitions: readonly EmployerTransition[];
-  /** Internal to the organization; never shown to the candidate. */
+  /**
+   * Internal to the organization; never shown to the candidate. The newest
+   * `NOTES_SHOWN` notes, oldest to newest.
+   */
   readonly notes: readonly ApplicantNote[];
+  /** How many older notes were left out of `notes`. */
+  readonly older_notes_omitted: number;
 }
 
 export const NOTE_MAX = 2000;
+export const NOTES_SHOWN = 200;
 
 function base(jobId: string, applicationId: string) {
   return `/organization/jobs/${jobId}/applications/${applicationId}`;
