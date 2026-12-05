@@ -39,6 +39,8 @@ ALLOWED_METADATA = frozenset(
         "version_id",
         "format",
         "profile_revision",
+        # Package 5B: applications (IDs, states and revisions only; never profile values).
+        "application_id",
     }
 )
 

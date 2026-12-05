@@ -27,6 +27,9 @@ PUBLIC_KEYS = {
     "organization",
     "published_at",
     "expires_at",
+    # Package 5B: the candidate's own comparison and application status.
+    "comparison",
+    "application",
 }
 
 
