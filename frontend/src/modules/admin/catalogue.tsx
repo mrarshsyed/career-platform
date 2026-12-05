@@ -15,7 +15,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, SearchField, Select, Textarea } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/loading";
 import {
   Table,
@@ -100,6 +100,16 @@ const BASE = "/admin/catalogue";
 export const catalogueApi = {
   list: (kind: CatalogueKind, status: CatalogueStatus | "") =>
     api.get<EntryList>(`${BASE}/${kind}${status ? `?status=${status}` : ""}`),
+  /** Draft and approved skills matching a name or alias, filtered and limited on the server. */
+  searchLinkableSkills: (term: string) => {
+    const params = new URLSearchParams({
+      status: "draft,approved",
+      order: "name",
+      limit: String(PICKER_LIMIT),
+    });
+    if (term) params.set("q", term);
+    return api.get<EntryList>(`${BASE}/skills?${params.toString()}`);
+  },
   get: (kind: CatalogueKind, id: string) => api.get<CatalogueEntryDetail>(`${BASE}/${kind}/${id}`),
   create: (kind: CatalogueKind, body: EntryInput) =>
     api.post<CatalogueEntry>(`${BASE}/${kind}`, body),
@@ -392,6 +402,9 @@ function LinkRow({
   );
 }
 
+/** Skills offered by the link picker per search (server-side, name order). */
+export const PICKER_LIMIT = 50;
+
 function AddLink({
   occupation,
   busy,
@@ -401,83 +414,164 @@ function AddLink({
   readonly busy: boolean;
   readonly onAdd: (skillId: string, basis: string) => Promise<boolean>;
 }) {
-  const [skills, setSkills] = useState<CatalogueEntry[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [searched, setSearched] = useState("");
+  const [result, setResult] = useState<EntryList | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [skillId, setSkillId] = useState("");
   const [basis, setBasis] = useState("");
-  useEffect(() => {
-    catalogueApi.list("skills", "").then(
+
+  // Search, status filter and limit all run on the server, so an older active skill
+  // is found however many newer or retired skills exist (review fix, PR #17).
+  const fetchSkills = useCallback((term: string) => {
+    catalogueApi.searchLinkableSkills(term).then(
       (body) => {
-        setSkills(body.items.filter((s) => s.status !== "retired"));
+        setResult(body);
+        setSkillId((current) => (body.items.some((s) => s.id === current) ? current : ""));
       },
-      () => {
-        setSkills([]);
+      (error: unknown) => {
+        setLoadError(errorText(error));
       },
     );
-  }, [occupation.id, occupation.links.length]);
+  }, []);
+  // The panel is remounted for each occupation (keyed by ID), so this runs once.
+  useEffect(() => {
+    fetchSkills("");
+  }, [fetchSkills]);
+
+  const search = (term: string) => {
+    setLoadError(null);
+    setResult(null);
+    setSearched(term);
+    fetchSkills(term);
+  };
 
   const linked = new Set(
     occupation.links.filter((l) => l.status !== "retired").map((l) => l.skill.id),
   );
-  const choices = (skills ?? []).filter((s) => !linked.has(s.id));
-  if (skills === null) return <LoadingState label="Loading skills" />;
-  if (choices.length === 0)
-    return (
-      <p className="text-muted-foreground">No unlinked skills to add. Create a skill first.</p>
-    );
+  const choices = result?.items ?? [];
+  const available = choices.filter((s) => !linked.has(s.id));
+
   return (
-    <form
-      className="flex flex-col gap-3"
-      aria-label="Link a skill"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void onAdd(skillId, basis).then((saved) => {
-          if (saved) {
-            setSkillId("");
-            setBasis("");
-          }
-        });
-      }}
-    >
-      <Field id="link-skill" label="Skill" required>
-        <Select
-          id="link-skill"
-          required
-          value={skillId}
-          onChange={(e) => {
-            setSkillId(e.target.value);
-          }}
-        >
-          <option value="">Choose a skill</option>
-          {choices.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-              {s.status === "draft" ? " (draft)" : ""}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field
-        id="link-basis"
-        label="Basis"
-        description="Where this link comes from. Required before the link can be approved."
+    <div className="flex flex-col gap-3">
+      <form
+        className="flex flex-wrap items-end gap-2"
+        role="search"
+        aria-label="Find a skill to link"
+        onSubmit={(event) => {
+          event.preventDefault();
+          search(query.trim());
+        }}
       >
-        <Textarea
-          id="link-basis"
-          rows={2}
-          maxLength={1000}
-          value={basis}
-          aria-describedby="link-basis-description"
+        <SearchField
+          id="link-skill-search"
+          label="Search skills by name or alias"
+          showLabel
+          className="min-w-64 grow"
+          value={query}
           onChange={(e) => {
-            setBasis(e.target.value);
+            setQuery(e.target.value);
           }}
         />
-      </Field>
-      <div>
-        <Button type="submit" disabled={busy}>
-          Add link
+        <Button type="submit" variant="outline">
+          Search skills
         </Button>
-      </div>
-    </form>
+      </form>
+
+      {loadError ? (
+        <Alert
+          tone="error"
+          live="alert"
+          title="Skills could not be loaded"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                search(searched);
+              }}
+            >
+              Try again
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
+      ) : result === null ? (
+        <LoadingState label="Loading skills" />
+      ) : (
+        <>
+          <p className="text-body-sm text-muted-foreground" role="status">
+            {choices.length === 0
+              ? searched
+                ? `No draft or approved skill matches “${searched}”.`
+                : "No draft or approved skills yet. Create a skill first."
+              : result.truncated
+                ? `Showing the first ${String(PICKER_LIMIT)} matching skills in name order. Search to narrow the list.`
+                : `${String(choices.length)} matching ${choices.length === 1 ? "skill" : "skills"}${searched ? ` for “${searched}”` : ""}.`}
+          </p>
+          {choices.length > 0 && (
+            <form
+              className="flex flex-col gap-3"
+              aria-label="Link a skill"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onAdd(skillId, basis).then((saved) => {
+                  if (saved) {
+                    setSkillId("");
+                    setBasis("");
+                  }
+                });
+              }}
+            >
+              <Field id="link-skill" label="Skill" required>
+                <Select
+                  id="link-skill"
+                  required
+                  value={skillId}
+                  onChange={(e) => {
+                    setSkillId(e.target.value);
+                  }}
+                >
+                  <option value="">
+                    {available.length === 0 ? "All matching skills are linked" : "Choose a skill"}
+                  </option>
+                  {choices.map((s) => (
+                    <option key={s.id} value={s.id} disabled={linked.has(s.id)}>
+                      {s.name}
+                      {s.aliases.length > 0 ? ` (${s.aliases.join(", ")})` : ""}
+                      {s.status === "draft" ? " – draft" : ""}
+                      {linked.has(s.id) ? " – already linked" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field
+                id="link-basis"
+                label="Basis"
+                description="Where this link comes from. Required before the link can be approved."
+              >
+                <Textarea
+                  id="link-basis"
+                  rows={2}
+                  maxLength={1000}
+                  value={basis}
+                  aria-describedby="link-basis-description"
+                  onChange={(e) => {
+                    setBasis(e.target.value);
+                  }}
+                />
+              </Field>
+              <div>
+                <Button type="submit" disabled={busy || available.length === 0}>
+                  Add link
+                </Button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

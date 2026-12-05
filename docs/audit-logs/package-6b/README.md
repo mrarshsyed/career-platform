@@ -13,3 +13,9 @@ Mutation check (not logged as a file): with `select_for_update()` removed from t
 Found and fixed during local runs: the concurrent-duplicate test first used one admin for both requests, which the admin's row lock already serializes (the test now uses two admins, so the database index decides); the first browser run failed axe `heading-order` (card titles were `h3` under the page `h1`; now `h2`). A Redis dump file created by the local Redis was briefly staged in an unpushed commit and removed before pushing.
 
 The local browser run used the sandbox's preinstalled Chromium through the existing `PLAYWRIGHT_CHROMIUM_EXECUTABLE` setting. CI uses its own pinned browser. No screenshots were captured for this package.
+
+## Review fix 1 (PR #17): link picker
+
+| File | What | Result |
+|---|---|---|
+| `review-fix-1.log` | Ruff, `makemigrations --check`, the catalogue tests (including the 4 new picker tests by name); frontend Prettier, ESLint, `tsc`, the whole Vitest suite; the full-stack `catalogue.spec.ts` | Clean; catalogue, careers and administration tests **127 passed** (4 new picker tests passed); Vitest **396 of 396**; full-stack **1 of 1** |

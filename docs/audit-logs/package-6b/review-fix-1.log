@@ -1,0 +1,30 @@
+$ ruff check . && ruff format --check .
+All checks passed!
+222 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test apps.catalogue apps.careers apps.administration --verbosity 2 --parallel 1
+test_older_active_skill_beyond_the_first_500_is_found_and_linked (apps.catalogue.tests.test_picker.SkillPickerTests.test_older_active_skill_beyond_the_first_500_is_found_and_linked) ... ok
+test_parameter_validation (apps.catalogue.tests.test_picker.SkillPickerTests.test_parameter_validation) ... ok
+test_retired_skills_are_excluded_before_the_limit (apps.catalogue.tests.test_picker.SkillPickerTests.test_retired_skills_are_excluded_before_the_limit) ... ok
+test_truncation_is_reported_with_a_small_limit (apps.catalogue.tests.test_picker.SkillPickerTests.test_truncation_is_reported_with_a_small_limit) ... ok
+Ran 127 tests in 24.035s
+OK
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm lint
+eslint: 0 problems
+$ pnpm typecheck
+Generating route types...
+✓ Types generated successfully
+$ pnpm test
+ Test Files  35 passed (35)
+      Tests  396 passed (396)
+$ pnpm exec playwright test -c playwright.fullstack.config.ts catalogue.spec.ts --trace off
+
+Running 1 test using 1 worker
+
+  ✓  1 [fullstack-chromium] › e2e-fullstack/catalogue.spec.ts:31:1 › create an occupation and a skill, link them with a basis, approve all three (9.8s)
+
+  1 passed (15.7s)

@@ -5,6 +5,8 @@ const state = vi.hoisted(() => ({
   requests: [] as { method: string; path: string; body: unknown }[],
   denied: false,
   failCreate: null as null | { code: string; message: string; fields?: unknown },
+  skillsFail: 0,
+  skillsTruncated: false,
 }));
 
 const person = { id: "a1", full_name: "Curator Admin" };
@@ -53,11 +55,23 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
       get: (path: string) => {
         const refused = record("GET", path);
         if (refused) return refused;
-        if (path.startsWith("/admin/catalogue/skills?") || path === "/admin/catalogue/skills")
-          return Promise.resolve({
-            items: [entry({ id: "s1", kind: "skill", name: "Synthetic Mapping", aliases: [] })],
-            truncated: false,
-          });
+        if (path.startsWith("/admin/catalogue/skills?") || path === "/admin/catalogue/skills") {
+          if (state.skillsFail > 0) {
+            state.skillsFail -= 1;
+            return fail(500, { code: "server_error", message: "The server failed." });
+          }
+          const q = new URLSearchParams(path.split("?")[1] ?? "").get("q");
+          const items = [
+            entry({ id: "s1", kind: "skill", name: "Synthetic Mapping", aliases: [] }),
+            entry({
+              id: "s9",
+              kind: "skill",
+              name: "Synthetic Palaeography",
+              aliases: ["Old Script"],
+            }),
+          ].filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase()));
+          return Promise.resolve({ items, truncated: state.skillsTruncated });
+        }
         if (path.startsWith("/admin/catalogue/occupations/"))
           return Promise.resolve({
             ...entry({ status: "approved", revision: 2 }),
@@ -93,6 +107,8 @@ beforeEach(() => {
   state.requests = [];
   state.denied = false;
   state.failCreate = null;
+  state.skillsFail = 0;
+  state.skillsTruncated = false;
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -195,6 +211,78 @@ describe("MasterData", () => {
         body: { revision: 2 },
       });
     });
+  });
+});
+
+describe("link picker", () => {
+  async function openOccupation() {
+    render(<MasterData />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open Synthetic Surveyor" }));
+    return screen.findByRole("search", { name: "Find a skill to link" });
+  }
+
+  const skillRequests = () =>
+    state.requests.filter((r) => r.path.startsWith("/admin/catalogue/skills")).map((r) => r.path);
+
+  it("asks the server for draft and approved skills, limited and in name order", async () => {
+    await openOccupation();
+    await screen.findByLabelText(/^Skill/);
+    expect(skillRequests()).toEqual([
+      "/admin/catalogue/skills?status=draft%2Capproved&order=name&limit=50",
+    ]);
+    // The already-linked skill is shown but cannot be chosen.
+    expect(
+      screen.getByRole("option", { name: /Synthetic Mapping.*already linked/ }),
+    ).toBeDisabled();
+  });
+
+  it("searches by name or alias on the server and links the found skill", async () => {
+    const search = await openOccupation();
+    fireEvent.change(within(search).getByLabelText("Search skills by name or alias"), {
+      target: { value: " palaeo " },
+    });
+    fireEvent.click(within(search).getByRole("button", { name: "Search skills" }));
+    await waitFor(() => {
+      expect(skillRequests().at(-1)).toBe(
+        "/admin/catalogue/skills?status=draft%2Capproved&order=name&limit=50&q=palaeo",
+      );
+    });
+    expect(await screen.findByText("1 matching skill for “palaeo”.")).toBeVisible();
+    fireEvent.change(screen.getByLabelText(/^Skill/), { target: { value: "s9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+    await waitFor(() => {
+      expect(state.requests).toContainEqual({
+        method: "POST",
+        path: "/admin/catalogue/links",
+        body: { occupation_id: "e1", skill_id: "s9", basis: "" },
+      });
+    });
+  });
+
+  it("says when results are truncated", async () => {
+    state.skillsTruncated = true;
+    await openOccupation();
+    expect(
+      await screen.findByText(/Showing the first 50 matching skills in name order/),
+    ).toBeVisible();
+  });
+
+  it("shows a load error with a retry instead of an empty list", async () => {
+    state.skillsFail = 1;
+    await openOccupation();
+    expect(await screen.findByText("Skills could not be loaded")).toBeVisible();
+    expect(screen.queryByLabelText(/^Skill/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText(/^Skill/)).toBeVisible();
+  });
+
+  it("says when nothing matches", async () => {
+    const search = await openOccupation();
+    fireEvent.change(within(search).getByLabelText("Search skills by name or alias"), {
+      target: { value: "nothing" },
+    });
+    fireEvent.click(within(search).getByRole("button", { name: "Search skills" }));
+    expect(await screen.findByText("No draft or approved skill matches “nothing”.")).toBeVisible();
   });
 });
 

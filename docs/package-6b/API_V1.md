@@ -6,7 +6,7 @@ All routes under `/api/v1`, session plus CSRF as elsewhere. Every route: `401 no
 
 | Method and path | Body | Result |
 |---|---|---|
-| `GET /admin/catalogue/<kind>?status=&q=` | | `{items: [entry], truncated}` newest updated first, ≤ 500 |
+| `GET /admin/catalogue/<kind>?status=&q=&order=&limit=` | | `{items: [entry], truncated}`. `status`: one status or a comma-separated list (`draft,approved` excludes retired); `q`: substring of the normalized name **or any alias**; `order`: `updated` (default, newest first) or `name`; `limit`: 1–500 (default 500). All filters run in the database before the limit; `truncated` is true when more rows match |
 | `POST /admin/catalogue/<kind>` | `{name, aliases?: [], description?}` | `201` entry (draft) |
 | `GET /admin/catalogue/<kind>/<id>` | | entry with `links` (all states) and `history` |
 | `PATCH /admin/catalogue/<kind>/<id>` | `{revision, name?, aliases?, description?}` | entry |
@@ -29,7 +29,7 @@ History item: `{event, at, actor, from_status, to_status, changes, reason}`.
 
 | Code | Status | When |
 |---|---|---|
-| `invalid_request` | 400 | validation (blank name, too long, too many aliases, alias repeating the entry's own terms, unknown field) |
+| `invalid_request` | 400 | unknown `status`, `order` or out-of-range `limit`; validation (blank name, too long, too many aliases, alias repeating the entry's own terms, unknown field) |
 | `duplicate_name` | 409 | a term is already a name or alias of another draft or approved entry of the same kind (`error.fields.conflicts`: `[{term, id, name, status}]`) |
 | `duplicate_link` | 409 | an open link for that pair exists |
 | `basis_required` | 400 | approving a link without basis, or clearing an approved link's basis |

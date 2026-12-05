@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 6B: Occupation and Skills Master Data** |
-| Status | **Implemented; awaiting independent review.** Not merged, not deployed. |
+| Status | **Implemented; review finding 1 (link picker) fixed (docs/package-6b/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
 | Branch / base | `claude/package-6b-master-data-j7m7p9` from `main` at `c92e984` (Package 6A merge, PR #16) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 6B PR. After merge, an operator must grant `manage_catalogue` before anyone can use the catalogue (`docs/package-6b/PROVISIONING.md`). Connecting the catalogue to Career Intelligence or the employer job form, and production catalogue content: **not started; each requires explicit approval.** |
@@ -41,7 +41,7 @@
 | Design and contracts | `docs/package-6b/` (README with decisions, migration notes, limitations; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
 | Evidence | `audit-logs/package-6b/` |
 
-Register: IMP-100. Public registration stays closed (D-062).
+Register: IMP-100, IMP-101 (review fix: server-side skill search in the link picker). Public registration stays closed (D-062).
 
 ### Next owner actions
 

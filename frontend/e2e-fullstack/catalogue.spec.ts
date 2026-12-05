@@ -74,7 +74,11 @@ test("create an occupation and a skill, link them with a basis, approve all thre
   await expect(page.getByText(`is used by ${occupation} (draft)`, { exact: false })).toBeVisible();
 
   // 5. Link the skill with a basis.
-  await page.locator("#link-skill").selectOption({ label: skill });
+  // The picker searches on the server by name or alias (review fix): find the skill by its alias.
+  await page.getByLabel("Search skills by name or alias").fill(`Map Synth ${stamp}`);
+  await page.getByRole("button", { name: "Search skills" }).click();
+  await expect(page.getByText(`1 matching skill for “Map Synth ${stamp}”.`)).toBeVisible();
+  await page.locator("#link-skill").selectOption({ label: `${skill} (Map Synth ${stamp})` });
   await page.locator("#link-basis").fill(basis);
   await page.getByRole("button", { name: "Add link" }).click();
   await expect(page.getByText("Link added as a draft.")).toBeVisible();

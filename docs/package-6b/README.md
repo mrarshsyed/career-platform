@@ -7,6 +7,7 @@ Written and committed **before implementation**. Base: `main` at `c92e984` (Pack
 | [API_V1.md](API_V1.md) | Admin catalogue routes, errors and the approved read interface |
 | [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
 | [PROVISIONING.md](PROVISIONING.md) | Granting and removing `manage_catalogue` |
+| [REVIEW_FIXES.md](REVIEW_FIXES.md) | Review findings on PR #17 and their fixes |
 
 ## Scope (as approved)
 
@@ -84,7 +85,7 @@ Actor: the admin. No organization, no target user. New allow-listed metadata key
 - Approved entries and links stay approved when edited (DEC-6B-7); there is no re-review of edits.
 - Retirement is terminal; there is no merge, un-retire, import, export, bulk edit, versioned snapshot or impact analysis (D-052 later work).
 - Normalization does not catch plurals, abbreviations or spelling variants; those need aliases. Terms are not localized (English only; Arabic names later).
-- Lists return the 500 most recently updated rows without pagination; search is a substring match on normalized names and aliases. History shows the newest 100 events per record and is looked up through audit metadata (no dedicated index).
+- Lists return at most 500 rows without pagination (filters and search run before the limit and `truncated` says when more match); search is a substring match on normalized names and aliases. The link picker shows at most 50 draft or approved skills per search, in name order, and says when there are more. History shows the newest 100 events per record and is looked up through audit metadata (no dedicated index).
 - Free-text fields (description, basis) and their audit `changes` are catalogue text; nothing technically stops an admin from typing personal data there. Curators must not.
 - The read interface is Python only; no consumer and no HTTP read route exist yet.
 - Grants are managed only by operator commands (no listing screen), as in 6A. Writes by one admin are serialized on that admin's row.

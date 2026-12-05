@@ -33,6 +33,7 @@ from .models import (
     Skill,
     Status,
 )
+from .services import TERM_MODELS
 from .terms import normalize
 
 MANAGE = PlatformPermissionGrant.Permission.MANAGE_CATALOGUE
@@ -231,11 +232,30 @@ class CatalogueView(APIView):
         return model
 
 
-def _status_filter(request) -> str | None:
-    value = request.query_params.get("status") or None
-    if value is not None and value not in STATUSES:
+def _status_filter(request) -> list[str]:
+    """``status`` is one status or a comma-separated list (``draft,approved`` excludes
+    retired records). Applied in the query, before the row limit."""
+    raw = request.query_params.get("status") or ""
+    values = [v.strip() for v in raw.split(",") if v.strip()]
+    if any(v not in STATUSES for v in values):
         raise services.invalid("status", "Unknown status.")
+    return values
+
+
+def _limit(request) -> int:
+    raw = request.query_params.get("limit")
+    if raw is None or raw == "":
+        return MAX_ROWS
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise services.invalid("limit", f"Enter a number from 1 to {MAX_ROWS}.") from exc
+    if not 1 <= value <= MAX_ROWS:
+        raise services.invalid("limit", f"Enter a number from 1 to {MAX_ROWS}.")
     return value
+
+
+ENTRY_ORDER = {"updated": ("-updated_at", "id"), "name": ("name", "id")}
 
 
 # --- entries ------------------------------------------------------------------------
@@ -245,18 +265,26 @@ class EntryListView(CatalogueView):
     def get(self, request, kind):
         model = self.kind_model()
         rows = model.objects.select_related(*PEOPLE).prefetch_related("terms")
+        # Every filter runs in the database before the limit, so an older matching
+        # entry is never cut off by newer non-matching ones (review fix).
         wanted = _status_filter(request)
         if wanted:
-            rows = rows.filter(status=wanted)
+            rows = rows.filter(status__in=wanted)
         query = normalize(request.query_params.get("q", ""))
         if query:
-            rows = rows.filter(terms__normalized__contains=query).distinct()
-        rows = list(rows.order_by("-updated_at", "id")[: MAX_ROWS + 1])
+            # Name or alias: both are terms of the entry.
+            rows = rows.filter(
+                pk__in=TERM_MODELS[model]
+                .objects.filter(normalized__contains=query)
+                .values("entry_id")
+            )
+        order = ENTRY_ORDER.get(request.query_params.get("order") or "updated")
+        if order is None:
+            raise services.invalid("order", "Use updated or name.")
+        limit = _limit(request)
+        rows = list(rows.order_by(*order)[: limit + 1])
         return Response(
-            {
-                "items": [entry_body(e) for e in rows[:MAX_ROWS]],
-                "truncated": len(rows) > MAX_ROWS,
-            }
+            {"items": [entry_body(e) for e in rows[:limit]], "truncated": len(rows) > limit}
         )
 
     def post(self, request, kind):
@@ -319,7 +347,7 @@ class LinkListView(CatalogueView):
                 links = links.filter(**{param: value})
         wanted = _status_filter(request)
         if wanted:
-            links = links.filter(status=wanted)
+            links = links.filter(status__in=wanted)
         rows = list(links.order_by("-updated_at", "id")[: MAX_ROWS + 1])
         items = [link_body(link) for link in rows[:MAX_ROWS]]
         return Response({"items": items, "truncated": len(rows) > MAX_ROWS})
