@@ -189,6 +189,8 @@ REST_FRAMEWORK = {
         "jobs_read": "600/hour",
         # Package 5B: application submit and withdraw.
         "application_write": "30/hour",
+        # Package 5C: employer status changes and internal notes.
+        "application_review": "300/hour",
     },
 }
 

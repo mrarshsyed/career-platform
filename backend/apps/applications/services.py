@@ -20,7 +20,7 @@ from apps.core.errors import ApiError
 from apps.jobs.models import Job
 
 from . import snapshot
-from .models import Application
+from .models import ACTIVE, Application
 
 
 def job_snapshot(job: Job) -> dict:
@@ -108,6 +108,7 @@ def submit(user, job_id, profile_revision: int, job_revision: int, cover_note: s
                 job_snapshot=job_snapshot(job),
                 profile_revision=profile.revision,
                 submitted_at=now,
+                status_changed_at=now,
             )
             record(
                 "application.submitted",
@@ -135,19 +136,41 @@ def own(user):
 
 
 def withdraw(user, application_id) -> Application:
+    """Withdraw from any active stage (Package 5C), whatever the job's state.
+
+    The row lock serializes this with employer status changes
+    (``pipeline.change_status``): if an employer change commits first, the withdrawal
+    sees the new status; if the withdrawal commits first, the employer change is
+    refused and cannot revive the application."""
     with transaction.atomic():
         application = own(user).select_for_update(of=("self",)).filter(id=application_id).first()
         if application is None:
             raise Http404
-        if application.status != Application.Status.SUBMITTED:
+        current = application.status
+        if current not in ACTIVE:
             raise ApiError(
                 "invalid_transition",
-                "This application has already been withdrawn.",
+                "This application has already been withdrawn."
+                if current == Application.Status.WITHDRAWN
+                else "This application is closed and can no longer be withdrawn.",
                 status.HTTP_409_CONFLICT,
             )
+        now = timezone.now()
         application.status = Application.Status.WITHDRAWN
-        application.withdrawn_at = timezone.now()
-        application.save(update_fields=["status", "withdrawn_at", "updated_at"])
+        application.withdrawn_at = now
+        application.revision += 1
+        application.status_changed_at = now
+        application.status_changed_by = user
+        application.save(
+            update_fields=[
+                "status",
+                "withdrawn_at",
+                "revision",
+                "status_changed_at",
+                "status_changed_by",
+                "updated_at",
+            ]
+        )
         record(
             "application.withdrawn",
             "success",
@@ -157,6 +180,7 @@ def withdraw(user, application_id) -> Application:
                 "application_id": str(application.id),
                 "job_id": str(application.job_id),
                 "status": application.status,
+                "from_status": current,
             },
         )
     return application

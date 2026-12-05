@@ -41,6 +41,8 @@ def summary_body(application: Application, visible_ids: set) -> dict:
         "status": application.status,
         "submitted_at": application.submitted_at.isoformat(),
         "withdrawn_at": application.withdrawn_at.isoformat() if application.withdrawn_at else None,
+        # Package 5C: never the revision, who changed the status, or employer notes.
+        "status_changed_at": application.status_changed_at.isoformat(),
         "profile_revision": application.profile_revision,
         "job": application.job_snapshot,
         "job_available": application.job_id in visible_ids,
