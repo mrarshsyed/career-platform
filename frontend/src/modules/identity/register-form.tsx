@@ -5,12 +5,14 @@ import { Alert } from "@/components/ui/alert";
 import { api } from "@/lib/api/client";
 import { FormError, SubmitButton, TextField, useFormAction, value } from "./form-kit";
 
-export function RegisterForm() {
+/** `job`: the job a visitor was viewing; the verification link returns to it. */
+export function RegisterForm({ job = null }: { readonly job?: string | null } = {}) {
   const [sent, setSent] = useState(false);
   const { state, onSubmit } = useFormAction(async (data) => {
     await api.post("/auth/register", {
       full_name: value(data, "full_name"),
       email: value(data, "email"),
+      ...(job ? { job } : {}),
     });
     setSent(true);
   });
@@ -19,6 +21,7 @@ export function RegisterForm() {
       <Alert tone="success" live="status" title="Check your email">
         If the address can be used, we have sent a link to verify it and choose your password. The
         link expires in 24 hours.
+        {job && " After you verify and sign in, you return to the job you were viewing."}
       </Alert>
     );
   }

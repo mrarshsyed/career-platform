@@ -131,10 +131,12 @@ class RegisterView(PublicView):
 
     def post(self, request):
         data = validated(RegisterSerializer, request)
+        return_job = _visible_job_id(data.get("job"))
         existing = User.objects.filter(email=data["email"]).first()
         if existing is not None:
             if _can_activate_by_verification(existing):
-                emails.send_verification(existing)  # a new link; the password is set there
+                # A new link; the password is set there.
+                emails.send_verification(existing, return_job=return_job)
             else:
                 emails.send_account_exists(existing)
         else:
@@ -150,8 +152,18 @@ class RegisterView(PublicView):
             except IntegrityError:
                 user = None  # a concurrent registration won; respond identically
             if user is not None:
-                emails.send_verification(user)
+                emails.send_verification(user, return_job=return_job)
         return Response({"status": "verification_sent"}, status.HTTP_202_ACCEPTED)
+
+
+def _visible_job_id(job_id):
+    """The job to return to after verification, only if candidates can see it now. The
+    response never depends on it, so registration reveals nothing about jobs."""
+    if job_id is None:
+        return None
+    from apps.jobs.models import Job
+
+    return job_id if Job.objects.visible().filter(id=job_id).exists() else None
 
 
 class VerifyEmailView(PublicView):

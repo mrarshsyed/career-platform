@@ -156,3 +156,28 @@ class RegistrationSwitchTests(SimpleTestCase):
         with self.assertRaises(ImproperlyConfigured) as ctx:
             load_settings({**DEPLOYED, "PUBLIC_REGISTRATION_ENABLED": "maybe"})
         self.assertIn("PUBLIC_REGISTRATION_ENABLED must be true or false", str(ctx.exception))
+
+
+class PublicJobsSwitchTests(SimpleTestCase):
+    """Launch preparation: anonymous job browsing is off by default when deployed."""
+
+    def test_off_by_default_when_deployed(self):
+        self.assertFalse(load_settings(DEPLOYED).public_jobs_enabled)
+        staging = {**DEPLOYED, "DJANGO_ENV": "staging"}
+        self.assertFalse(load_settings(staging).public_jobs_enabled)
+
+    def test_on_by_default_in_development_and_test(self):
+        for environment in ("development", "test"):
+            env = {"DJANGO_ENV": environment, "POSTGRES_DB": "d", "POSTGRES_USER": "u"}
+            env["POSTGRES_HOST"] = "h"
+            self.assertTrue(load_settings(env).public_jobs_enabled, environment)
+
+    def test_explicit_values(self):
+        self.assertTrue(
+            load_settings({**DEPLOYED, "PUBLIC_JOBS_ENABLED": "true"}).public_jobs_enabled
+        )
+        closed = {"DJANGO_ENV": "test", "PUBLIC_JOBS_ENABLED": "false"}
+        self.assertFalse(load_settings(closed).public_jobs_enabled)
+        with self.assertRaises(ImproperlyConfigured) as ctx:
+            load_settings({**DEPLOYED, "PUBLIC_JOBS_ENABLED": "maybe"})
+        self.assertIn("PUBLIC_JOBS_ENABLED must be true or false", str(ctx.exception))

@@ -34,12 +34,10 @@ import {
 } from "@/lib/jobs/labels";
 import { messageFor } from "./errors";
 import { ComparisonSummary, JobComparison } from "./job-comparison";
+import { APPLICATIONS_PATH, OPPORTUNITIES_PATH, PUBLIC_JOBS_PATH } from "./paths";
 import { publicJobsApi, type CandidateJob, type JobPage, type PublicJob } from "./jobs-api";
 
-export const OPPORTUNITIES_PATH = "/career/opportunities";
-export const APPLICATIONS_PATH = "/career/applications";
-/** Public job pages (no account needed). */
-export const PUBLIC_JOBS_PATH = "/jobs";
+export { APPLICATIONS_PATH, OPPORTUNITIES_PATH, PUBLIC_JOBS_PATH };
 
 /**
  * "candidate": a signed-in candidate with comparison and application status.
@@ -132,14 +130,9 @@ function JobCard({ job, audience }: { readonly job: JobView; readonly audience: 
       <CardContent className="flex flex-1 flex-col gap-3">
         <Facts job={job} />
         {job.comparison && <ComparisonSummary comparison={job.comparison} />}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="text-body-xs text-muted-foreground">
-            Closes {formatDate(job.expires_at)}
-          </span>
-          <ButtonLink href={href} variant="outline" size="sm" aria-label={`View ${job.title}`}>
-            View details
-          </ButtonLink>
-        </div>
+        <p className="text-body-xs text-muted-foreground mt-auto pt-1">
+          Closes {formatDate(job.expires_at)}
+        </p>
       </CardContent>
     </Card>
   );
@@ -271,7 +264,6 @@ export function OpportunityDetail({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={job.title}
-        description={job.organization.name}
         breadcrumbs={[
           { label: audience === "candidate" ? "Opportunities" : "Jobs", href: basePath(audience) },
           { label: job.title },

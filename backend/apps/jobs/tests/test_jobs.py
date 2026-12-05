@@ -6,6 +6,7 @@ from datetime import timedelta
 from unittest import mock
 from urllib.parse import urlencode
 
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.audit.models import AuditEvent
@@ -463,7 +464,10 @@ class VisibilityTests(JobTestCase):
                 self.assertNotIn(private, text)
 
     def test_r4_read_permissions(self):
-        self.assertError(ApiClient().get("/jobs"), 401, "not_authenticated")
+        # Anonymous reads follow PUBLIC_JOBS_ENABLED (launch preparation); with it off,
+        # the Package 5A rule holds. With it on: test_public_browsing.py.
+        with override_settings(PUBLIC_JOBS_ENABLED=False):
+            self.assertError(ApiClient().get("/jobs"), 401, "not_authenticated")
         self.assertError(self.owner.get("/jobs"), 403, "not_candidate")
         admin = signed_in(make_user("admin@example.test", platform_admin=True))
         self.assertError(admin.get("/jobs"), 403, "not_candidate")
