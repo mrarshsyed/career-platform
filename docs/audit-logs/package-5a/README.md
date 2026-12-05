@@ -41,3 +41,7 @@ Negative control: changing the visibility filter from `expires_at > now` to `>=`
 ## CI fix after the first PR run
 
 The required *Staging stack* job failed on `535714b`: `rollback-drill.sh` injected a throwaway migration `tenancy/0002_rollback_drill` that depended on `0001_initial`, so the new real `tenancy/0002_organization_verification` produced two leaf nodes (`CommandError: Conflicting migrations detected`). The drill migration is now `9999_rollback_drill` and depends on the latest tenancy migration read from image A, so it stays the single leaf as migrations are added. Only the drill script and its runbook line changed; the drill's checks are unchanged. Verified by the PR's *Staging stack* job (not run locally).
+
+## Second CI run: IMP-087
+
+On `23dc5d1` every job passed except *Full-stack browser tests*: `privileged.spec.ts` (Package 2A test, unchanged) failed with the owner left on `/sign-in`, which is the pre-existing defect IMP-087 (the owner and recruiter invitations in one mail file; the test took the recruiter's link). `jobs.spec.ts` and every other full-stack test passed in that run. Fixed in `frontend/e2e-fullstack/support.ts` by splitting mail files into messages and matching the exact `To:` header.
