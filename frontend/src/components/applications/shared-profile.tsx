@@ -1,10 +1,11 @@
 /**
  * Renders an application's shared data (`application-snapshot-v1`) in full. The review
  * step and the stored application use this same view, so the candidate sees exactly
- * the data that is (or was) shared, not a summary of it.
+ * the data that is (or was) shared, not a summary of it. Employers (Package 5C) see the
+ * stored application through the same view.
  */
 import type { ReactNode } from "react";
-import type { SharedEntry, SharedProfile } from "./applications-api";
+import type { SharedEntry, SharedProfile } from "@/lib/applications/types";
 
 export const SECTION_LABEL: Record<string, string> = {
   headline: "Headline",

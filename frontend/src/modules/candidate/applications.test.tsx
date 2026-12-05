@@ -108,4 +108,66 @@ describe("Applications", () => {
       await screen.findByRole("heading", { name: "Application not found" }),
     ).toBeInTheDocument();
   });
+
+  it("shows the employer's review status and still allows withdrawal (Package 5C)", async () => {
+    server.list = [
+      { ...application, status: "in_review", status_changed_at: "2026-12-07T10:00:00Z" },
+      {
+        ...application,
+        id: "55555555-5555-5555-5555-555555555555",
+        status: "shortlisted",
+        job: { ...application.job, title: "Synthetic Shortlisted Role" },
+      },
+      {
+        ...application,
+        id: "66666666-6666-6666-6666-666666666666",
+        status: "rejected",
+        job: { ...application.job, title: "Synthetic Rejected Role" },
+      },
+    ];
+    const { unmount } = render(<ApplicationList />);
+    const list = await screen.findByRole("list", { name: "Your applications" });
+    expect(within(list).getByText("In review")).toBeInTheDocument();
+    expect(within(list).getByText("Shortlisted")).toBeInTheDocument();
+    expect(within(list).getByText("Not selected")).toBeInTheDocument();
+    expect(within(list).getAllByText(/Updated/)).toHaveLength(3); // every status the employer set
+    unmount();
+
+    server.detail = { ...application, status: "in_review" };
+    server.withdraw.mockResolvedValue({
+      ...application,
+      status: "withdrawn",
+      withdrawn_at: "2026-12-08T10:00:00Z",
+    });
+    render(<ApplicationDetail applicationId={APPLICATION_ID} />);
+    expect(await screen.findByText("In review")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw application" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Withdraw" }),
+    );
+    expect(await screen.findByText("Your application was withdrawn.")).toBeInTheDocument();
+  });
+
+  it("offers no withdrawal once not selected", async () => {
+    server.detail = { ...application, status: "rejected" };
+    render(<ApplicationDetail applicationId={APPLICATION_ID} />);
+    expect(await screen.findByText("Not selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Withdraw application" })).not.toBeInTheDocument();
+    expect(screen.getByText(/The employer did not select this application/)).toBeInTheDocument();
+  });
+
+  it("shows the new status when the employer acted first", async () => {
+    server.detail = application;
+    server.withdraw.mockRejectedValue(
+      new ApiError(409, { code: "invalid_transition", message: "Closed." }),
+    );
+    render(<ApplicationDetail applicationId={APPLICATION_ID} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw application" }));
+    server.detail = { ...application, status: "rejected" };
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Withdraw" }),
+    );
+    expect(await screen.findByText(/can no longer be withdrawn/)).toBeInTheDocument();
+    expect(await screen.findByText("Not selected")).toBeInTheDocument();
+  });
 });

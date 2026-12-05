@@ -51,6 +51,8 @@ export interface JobPermissions {
   readonly edit_published: boolean;
   readonly publish: boolean;
   readonly close: boolean;
+  /** Package 5C: owners and admins only until job assignments exist (DEC-5C-1). */
+  readonly view_applicants: boolean;
 }
 
 export interface JobsContext {
