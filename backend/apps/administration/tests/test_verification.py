@@ -6,14 +6,23 @@ from apps.audit.models import AuditEvent
 from apps.core.testing import ApiClient, ApiTestCase
 from apps.jobs.tests.helpers import candidate_client, complete_fields, member_client
 from apps.tenancy.models import Organization
-from apps.tenancy.testing import add_member, make_org, make_user, mfa_client, signed_in
+from apps.tenancy.testing import (
+    add_member,
+    grant_verify_employers,
+    make_org,
+    make_user,
+    mfa_client,
+    signed_in,
+)
 
 
 class VerificationTests(ApiTestCase):
     def setUp(self):
         super().setUp()
         self.org = make_org("acme")
-        self.admin_user = make_user("admin@example.test", platform_admin=True)
+        self.admin_user = grant_verify_employers(
+            make_user("admin@example.test", platform_admin=True)
+        )
         self.admin = mfa_client(self.admin_user)
 
     def url(self, org=None):
@@ -73,7 +82,9 @@ class VerificationTests(ApiTestCase):
         self.assertError(self.admin.post(self.url(), {"action": "approve"}), 400, "invalid_request")
 
     def test_v4_only_platform_admins_with_mfa(self):
-        no_mfa = signed_in(make_user("admin2@example.test", platform_admin=True))
+        no_mfa = signed_in(
+            grant_verify_employers(make_user("admin2@example.test", platform_admin=True))
+        )
         self.assertError(no_mfa.post(self.url(), {"action": "verify"}), 403, "mfa_required")
         owner = make_user("owner@example.test")
         add_member(owner, self.org, "owner")

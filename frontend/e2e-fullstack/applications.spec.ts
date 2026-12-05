@@ -55,6 +55,7 @@ test("compare, review, apply, snapshot unchanged after a profile edit, withdraw"
   // Employer setup: a verified organization publishes one job (5A rules).
   const admin = uniqueEmail("p5b-admin");
   manage("provision_platform_admin", "--email", admin, "--name", "Ari Admin");
+  manage("grant_platform_permission", "--email", admin, "--permission", "verify_employers");
   const adminPage = await privilegedPage(browser, admin, /\/admin$/);
   const owner = uniqueEmail("p5b-owner");
   manage(

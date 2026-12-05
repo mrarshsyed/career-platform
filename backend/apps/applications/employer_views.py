@@ -3,10 +3,17 @@
 Permission stack as for employer jobs (Package 5A): authenticated, active membership
 with MFA, re-validated active organization. ``pipeline`` then scopes every lookup to a
 job of that organization and the applications of that job, and allows owners and
-admins only (DEC-5C-1)."""
+admins only (DEC-5C-1).
+
+Review fix 2 (Package 6A): every route checks verification and builds its whole
+response (list rows, or the detail with its snapshot and notes) in one transaction
+that holds FOR SHARE on the organization row. A revocation (FOR UPDATE) that commits
+first makes the request return ``403 organization_unverified`` with no applicant
+data; a revocation that starts later waits until the response has been built."""
 
 from __future__ import annotations
 
+from django.db import transaction
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -103,38 +110,54 @@ class EmployerApplicationsView(APIView):
 
 class EmployerApplicationListView(EmployerApplicationsView):
     def get(self, request, job_id):
-        job = pipeline.scoped_job(request.membership, job_id)
-        rows = pipeline.applications_for(job).order_by("-submitted_at", "id")[:MAX_ROWS]
-        return Response({"job": job_ref(job), "applications": [summary_body(a) for a in rows]})
+        with transaction.atomic():
+            job = pipeline.scoped_job(request.membership, job_id, lock_organization=True)
+            rows = pipeline.applications_for(job).order_by("-submitted_at", "id")[:MAX_ROWS]
+            body = {"job": job_ref(job), "applications": [summary_body(a) for a in rows]}
+        return Response(body)
 
 
 class EmployerApplicationDetailView(EmployerApplicationsView):
     def get(self, request, job_id, application_id):
-        job, application = pipeline.get_application(request.membership, job_id, application_id)
-        return Response(detail_body(job, application))
+        with transaction.atomic():
+            job, application = pipeline.get_application(
+                request.membership, job_id, application_id, lock_organization=True
+            )
+            body = detail_body(job, application)
+        return Response(body)
 
 
 class EmployerApplicationStatusView(EmployerApplicationsView):
     def post(self, request, job_id, application_id):
-        # Scope and role first, so an out-of-scope request is 404 or 403, never 400.
-        pipeline.get_application(request.membership, job_id, application_id)
-        data = validated(StatusInput, request)
-        job, application = pipeline.change_status(
-            request.membership,
-            request.user,
-            job_id,
-            application_id,
-            data["status"],
-            data["revision"],
-        )
-        return Response(detail_body(job, application))
+        # Scope, role and verification first, so an out-of-scope or paused request is
+        # 404 or 403, never 400. The response is built under the same organization lock
+        # as the change (the nested atomic blocks are savepoints of this transaction).
+        with transaction.atomic():
+            pipeline.get_application(
+                request.membership, job_id, application_id, lock_organization=True
+            )
+            data = validated(StatusInput, request)
+            job, application = pipeline.change_status(
+                request.membership,
+                request.user,
+                job_id,
+                application_id,
+                data["status"],
+                data["revision"],
+            )
+            body = detail_body(job, application)
+        return Response(body)
 
 
 class EmployerApplicationNoteView(EmployerApplicationsView):
     def post(self, request, job_id, application_id):
-        pipeline.get_application(request.membership, job_id, application_id)
-        data = validated(NoteInput, request)
-        job, application = pipeline.add_note(
-            request.membership, request.user, job_id, application_id, data["body"]
-        )
-        return Response(detail_body(job, application), status=status.HTTP_201_CREATED)
+        with transaction.atomic():
+            pipeline.get_application(
+                request.membership, job_id, application_id, lock_organization=True
+            )
+            data = validated(NoteInput, request)
+            job, application = pipeline.add_note(
+                request.membership, request.user, job_id, application_id, data["body"]
+            )
+            body = detail_body(job, application)
+        return Response(body, status=status.HTTP_201_CREATED)

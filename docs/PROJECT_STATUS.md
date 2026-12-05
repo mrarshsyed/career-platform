@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 5C: Employer Applicant Pipeline** |
-| Status | **Two independent review findings fixed (docs/package-5c/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `milestone/5c-employer-applicant-pipeline` from `main` at `3ff48ed` (Package 5B merge, PR #14) |
+| Current task | **Package 6A: Admin Permissions and Employer Verification** |
+| Status | **Two independent review findings fixed (docs/package-6a/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
+| Branch / base | `milestone/6a-admin-permissions` from `main` at `ae39d70` (Package 5C merge, PR #15) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 5C PR. Owner decisions DEC-5C-1 to DEC-5C-6 (job assignments for recruiter and hiring-manager access, IMP-095). Structured requirements (IMP-091), notifications, interviews, offers, deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 6A PR. After merge, an operator must grant `verify_employers` before anyone can verify employers (`docs/package-6a/PROVISIONING.md`). Broader admin roles, master data, notifications, deployment: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -19,10 +19,41 @@
 | 4 Career Intelligence | ✅ Approved and merged (PR #12, `8ab0002`) |
 | 5A Employer verification and jobs | ✅ Approved and merged (PR #13, `c7be8f1`) |
 | 5B Candidate job discovery and applications | ✅ Approved and merged (PR #14, `3ff48ed`) |
-| 5C Employer applicant pipeline | **Implemented; in review** |
-| 6–7 | Not started |
+| 5C Employer applicant pipeline | ✅ Merged (PR #15, `ae39d70`) |
+| 6A Admin permissions and employer verification | **Implemented; in review** |
+| 6 (rest), 7 | Not started |
 
-## Package 5C summary
+## Package 6A summary
+
+| Area | Status |
+|---|---|
+| Verification authority | **Implemented:** verify and revoke need an active platform admin, MFA in the session and an explicit `verify_employers` grant (`identity.PlatformPermissionGrant`), checked on every request; refused attempts by admins without it are audited; `provision_platform_admin` grants nothing |
+| Grant and removal | **Implemented:** operator commands `grant_platform_permission` and `revoke_platform_permission`, audited; no API or screen can grant it (`docs/package-6a/PROVISIONING.md`) |
+| Admin screen | **Implemented:** verify and revoke controls only when the API reports `verify_organizations`; otherwise *View only* |
+| Applicant pause | **Implemented:** every employer applicant route returns `403 organization_unverified` while the organization is not verified, in open sessions too; reads and writes serialized against revocation (organization share lock; real-transaction tests in both orders); reverification restores access only through the 5C checks |
+| Candidates | **Unchanged and tested:** read and withdraw their own applications during the pause |
+| Audit | Verification events record actor, time, `from_status`, `to_status`; grant events record the permission; no applicant, profile or note content |
+| Migration | `identity.0004_platformpermissiongrant` (table only; grants nobody). **After deploy, nobody can verify until an operator grants the permission** |
+| Simulated | Nothing; synthetic data in tests only |
+| Broader admin roles, grant UI, notifications, master data, deployment | **Missing (not in scope)** |
+| Design and contracts | `docs/package-6a/` (README with decisions, migration notes and limitations; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
+| Evidence | `audit-logs/package-6a/` |
+
+Register: IMP-098, IMP-099 (review fixes: grant recheck under the admin's account lock; applicant reads under the organization share lock). DEC-5C-3 partly superseded by DEC-6A-6. Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 6A PR, then merge approval.
+2. Decide DEC-6A-1 to DEC-6A-9, in particular the grant model (DEC-6A-1) and operator-only granting (DEC-6A-2).
+3. After merge on any provisioned environment: grant `verify_employers` to the designated admins.
+
+---
+
+The following is the earlier status (Package 5C), kept as history, not current authorization:
+
+## Package 5C summary (history)
+
+_Superseded: Package 5C was later merged (PR #15, `ae39d70`)._
 
 | Area | Status |
 |---|---|

@@ -90,3 +90,32 @@ class UserSession(models.Model):
 
     def __str__(self) -> str:
         return f"session for {self.user_id}"
+
+
+class PlatformPermissionGrant(models.Model):
+    """A named platform permission held by one account (Package 6A, DEC-6A-1).
+
+    Granted and removed only by operator commands. Effective only while the account
+    is active, is a platform admin and has verified MFA in the session
+    (``access.has_platform_permission``)."""
+
+    class Permission(models.TextChoices):
+        VERIFY_EMPLOYERS = "verify_employers", "Verify and revoke employer organizations"
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="platform_grants")
+    permission = models.CharField(max_length=64, choices=Permission.choices)
+    granted_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "permission"], name="identity_platform_grant_unique"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(permission__in=["verify_employers"]),
+                name="identity_platform_grant_permission_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.permission} for {self.user_id}"

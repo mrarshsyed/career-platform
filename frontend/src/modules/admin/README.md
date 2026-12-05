@@ -1,3 +1,3 @@
 # src/modules/admin/
 
-Reserved for the admin application area. Empty in Milestone 1.1; populated by later approved milestones (see docs/ROADMAP.md).
+The admin application area. `organizations.tsx`: organization list and manual employer verification (Package 5A); verify and revoke controls only when the API reports `permissions.verify_organizations` (Package 6A).

@@ -8,7 +8,7 @@ Django 5.2 LTS + Django REST Framework modular monolith on PostgreSQL 16. Design
 | `apps.audit` | Append-only `AuditEvent` (model guard + PostgreSQL trigger) |
 | `apps.identity` | Users, tokens, session registry, authentication and MFA endpoints, `/me` |
 | `apps.tenancy` | Organizations, memberships, active-organization context, member endpoints, provisioning |
-| `apps.administration` | Platform administration API, manual employer verification (Package 5A) |
+| `apps.administration` | Platform administration API, manual employer verification (Package 5A) restricted to the `verify_employers` grant (Package 6A) |
 | `apps.jobs` | Employer jobs: lifecycle, publication rules and candidate visibility (Package 5A, `docs/package-5a/`); per-condition comparison with the candidate's profile (Package 5B) |
 | `apps.applications` | Candidate applications: review preview, immutable snapshots, one per job, withdrawal (Package 5B, `docs/package-5b/`) |
 
@@ -45,11 +45,13 @@ Employer and administrator accounts are never created by public registration:
 python manage.py provision_organization --name "Acme" --slug acme --owner-email owner@example.test --owner-name "Owner"
 python manage.py provision_member --organization acme --email recruiter@example.test --name "Recruiter" --role recruiter
 python manage.py provision_platform_admin --email admin@example.test --name "Admin"
+python manage.py grant_platform_permission --email admin@example.test --permission verify_employers
+python manage.py revoke_platform_permission --email admin@example.test --permission verify_employers
 python manage.py resend_invitation --email recruiter@example.test
 python manage.py reset_mfa --email someone@example.test
 ```
 
-Each provisioning command sends a 72-hour invitation link unless the account is already verified with its own password. An existing unverified account loses any earlier password and links and can only activate through the invitation. Every command is audited with its own request ID.
+A platform admin can verify or revoke employers only with the `verify_employers` grant, which `provision_platform_admin` does not give (Package 6A, [`docs/package-6a/PROVISIONING.md`](../docs/package-6a/PROVISIONING.md)). Each provisioning command sends a 72-hour invitation link unless the account is already verified with its own password. An existing unverified account loses any earlier password and links and can only activate through the invitation. Every command is audited with its own request ID.
 
 ## Environments
 

@@ -59,6 +59,7 @@ const OWNER: JobPermissions = {
   publish: true,
   close: true,
   view_applicants: true,
+  applicant_review_paused: false,
 };
 const RECRUITER: JobPermissions = {
   create: true,
@@ -67,6 +68,7 @@ const RECRUITER: JobPermissions = {
   publish: false,
   close: false,
   view_applicants: false,
+  applicant_review_paused: false,
 };
 
 const draft: EmployerJob = {
@@ -191,6 +193,38 @@ describe("JobEditor", () => {
     expect(
       screen.getByText("An owner or admin of your organization publishes jobs."),
     ).toBeVisible();
+  });
+
+  it("replaces the Applicants link with a paused note when verification is revoked", async () => {
+    const published = {
+      ...draft,
+      status: "published",
+      effective_status: "published",
+      visible: false,
+    } as const;
+    server.job = published;
+    server.context = context(
+      false,
+      { ...OWNER, view_applicants: false, applicant_review_paused: true },
+      [published],
+    );
+    render(<JobEditor jobId={draft.id} />);
+    expect(
+      await screen.findByText(
+        "Applicant review is paused until your organization is verified again.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Applicants" })).toBeNull();
+  });
+
+  it("shows the Applicants link to verified owners", async () => {
+    server.job = { ...draft, status: "published", effective_status: "published", visible: true };
+    render(<JobEditor jobId={draft.id} />);
+    expect(await screen.findByRole("link", { name: "Applicants" })).toHaveAttribute(
+      "href",
+      `/employer/jobs/${draft.id}/applicants`,
+    );
+    expect(screen.queryByText(/Applicant review is paused/)).toBeNull();
   });
 
   it("makes a published job read-only for recruiters", async () => {

@@ -16,8 +16,11 @@ import {
  * Package 5C (docs/package-5c/ACCEPTANCE_TESTS.md): a candidate applies, the
  * organization owner opens the job's applicants, reads the submitted snapshot, adds an
  * internal note and moves the application to In review; the candidate sees In review
- * (and never the note) and withdraws; the owner then sees Withdrawn with no status
- * actions, and a late status change is refused. Employer setup uses the 5A API; the
+ * (and never the note). Package 6A: the admin then revokes the organization's
+ * verification; the owner's applicant screens show the paused state and the API refuses
+ * every applicant route, while the candidate still reads and withdraws the application.
+ * After reverification the owner sees Withdrawn with no status actions, and a late
+ * status change is refused. Employer setup uses the 5A API; the
  * review and the candidate steps run through the UI. Synthetic data only.
  */
 
@@ -56,6 +59,7 @@ test("apply, employer reviews and updates status, candidate sees it and withdraw
   // Employer setup: a verified organization publishes one job (5A rules).
   const admin = uniqueEmail("p5c-admin");
   manage("provision_platform_admin", "--email", admin, "--name", "Ari Admin");
+  manage("grant_platform_permission", "--email", admin, "--permission", "verify_employers");
   const adminPage = await privilegedPage(browser, admin, /\/admin$/);
   const owner = uniqueEmail("p5c-owner");
   manage(
@@ -136,7 +140,31 @@ test("apply, employer reviews and updates status, candidate sees it and withdraw
   await expect(ownerPage.getByRole("button", { name: "Shortlist" })).toBeVisible();
   await expectAccessible(ownerPage, testInfo, "employer-applicant");
 
-  // 4. The candidate sees In review, never the note, and withdraws.
+  // 4. Package 6A: verification is revoked; the owner's open session is paused.
+  const orgPath = `/admin/organizations/${org?.id ?? ""}/verification`;
+  await call(adminPage, "POST", orgPath, { action: "revoke" });
+  await ownerPage.reload();
+  await expect(ownerPage.getByText("Applicant review is paused", { exact: true })).toBeVisible();
+  await expect(ownerPage.getByText(candidateEmail)).toHaveCount(0);
+  await expectAccessible(ownerPage, testInfo, "employer-applicant-paused");
+  const base = `/organization/jobs/${jobId}/applications`;
+  for (const [method, path, body] of [
+    ["GET", base, undefined],
+    ["GET", `${base}/${applicationId}`, undefined],
+    ["POST", `${base}/${applicationId}/status`, { status: "shortlisted", revision: 2 }],
+    ["POST", `${base}/${applicationId}/notes`, { body: "Paused note." }],
+  ] as const) {
+    const refused = await apiFromPage(ownerPage, method, path, body);
+    expect(refused.status, `${method} ${path}`).toBe(403);
+    expect(refused.body).toMatchObject({ error: { code: "organization_unverified" } });
+  }
+  await ownerPage.goto(`/employer/jobs/${jobId}`);
+  await expect(
+    ownerPage.getByText("Applicant review is paused until your organization is verified again."),
+  ).toBeVisible();
+  await expect(ownerPage.getByRole("link", { name: "Applicants" })).toHaveCount(0);
+
+  // 5. During the pause the candidate sees In review, never the note, and withdraws.
   await page.goto("/career/applications");
   const mine = page.getByRole("listitem").filter({ hasText: title });
   await expect(mine.getByText("In review", { exact: true })).toBeVisible();
@@ -154,8 +182,10 @@ test("apply, employer reviews and updates status, candidate sees it and withdraw
   await expect(page.getByText("Your application was withdrawn.")).toBeVisible();
   await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
 
-  // 5. The owner sees Withdrawn, no status actions, and a late change is refused.
-  await ownerPage.reload();
+  // 6. Reverification restores the owner's access: Withdrawn, no status actions, and a
+  //    late change is refused.
+  await call(adminPage, "POST", orgPath, { action: "verify" });
+  await ownerPage.goto(`/employer/jobs/${jobId}/applicants/${applicationId}`);
   await expect(ownerPage.getByText(/The candidate withdrew this application/)).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Shortlist" })).toHaveCount(0);
   await expect(ownerPage.getByRole("button", { name: "Reject" })).toHaveCount(0);

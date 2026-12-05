@@ -56,6 +56,7 @@ const server = vi.hoisted(() => ({
   list: [] as ApplicantSummary[],
   detail: null as Applicant | null,
   listError: null as Error | null,
+  detailError: null as Error | null,
   changeStatus: vi.fn(),
   addNote: vi.fn(),
   gets: 0,
@@ -72,6 +73,7 @@ vi.mock("./applicants-api", async (importOriginal) => {
           : Promise.resolve({ job, applications: server.list }),
       get: () => {
         server.gets += 1;
+        if (server.detailError) return Promise.reject(server.detailError);
         return server.detail
           ? Promise.resolve(server.detail)
           : Promise.reject(new ApiError(404, { code: "not_found", message: "Not found." }));
@@ -95,6 +97,7 @@ beforeEach(() => {
   server.list = [summary];
   server.detail = applicant;
   server.listError = null;
+  server.detailError = null;
   server.changeStatus.mockReset();
   server.addNote.mockReset();
   server.gets = 0;
@@ -279,5 +282,38 @@ describe("Applicant detail", () => {
     expect(
       screen.getByText("Showing the newest 200 notes. 1 older note is not shown."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Applicant review paused (Package 6A)", () => {
+  const paused = () => new ApiError(403, { code: "organization_unverified", message: "Paused." });
+
+  it("shows the paused state instead of the list", async () => {
+    server.listError = paused();
+    render(<ApplicantList jobId={JOB_ID} />);
+    expect(await screen.findByText("Applicant review is paused")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Applicants", level: 1 })).toBeVisible();
+    expect(screen.getByText(/verification was revoked/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to jobs" })).toHaveAttribute(
+      "href",
+      "/employer/jobs",
+    );
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows the paused state instead of the application", async () => {
+    server.detailError = paused();
+    render(<ApplicantDetail jobId={JOB_ID} applicationId={APP_ID} />);
+    expect(await screen.findByText("Applicant review is paused")).toBeInTheDocument();
+    expect(screen.queryByText("casey@example.test")).toBeNull();
+  });
+
+  it("hides the application when a write is refused because review was paused", async () => {
+    server.changeStatus.mockRejectedValue(paused());
+    render(<ApplicantDetail jobId={JOB_ID} applicationId={APP_ID} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start review" }));
+    expect(await screen.findByText("Applicant review is paused")).toBeInTheDocument();
+    expect(screen.queryByText("casey@example.test")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start review" })).toBeNull();
   });
 });

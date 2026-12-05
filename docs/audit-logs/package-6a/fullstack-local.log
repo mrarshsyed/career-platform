@@ -1,0 +1,78 @@
+$ playwright test -c playwright.fullstack.config.ts e2e-fullstack/{jobs,pipeline,applications,privileged}.spec.ts (staging build, local backend, Celery worker, file email; rate-limit cache cleared first)
+[WebServer] 
+[WebServer] > career-platform-frontend@0.1.0 build /home/user/career-platform/frontend
+[WebServer] > next build
+[WebServer] 
+[WebServer] ▲ Next.js 16.5.0 (Turbopack)
+[WebServer] ✓ Running next.config.ts took 36ms
+[WebServer] - Experiments (use with caution):
+[WebServer]   ⨯ agentUpgrade
+[WebServer] 
+[WebServer]   Creating an optimized production build ...
+[WebServer] ✓ Compiled successfully in 161ms
+[WebServer]   Running TypeScript ...
+[WebServer]   Finished TypeScript in 2.0s ...
+[WebServer]   Collecting page data using 3 workers ...
+[WebServer]   Generating static pages using 3 workers (0/21) ...
+[WebServer]   Generating static pages using 3 workers (5/21) 
+[WebServer]   Generating static pages using 3 workers (10/21) 
+[WebServer]   Generating static pages using 3 workers (15/21) 
+[WebServer] ✓ Generating static pages using 3 workers (21/21) in 336ms
+[WebServer]   Finalizing page optimization ...
+[WebServer] 
+[WebServer] Route (app)
+[WebServer] ┌ ○ /
+[WebServer] ├ ○ /_not-found
+[WebServer] ├ ƒ /admin
+[WebServer] ├ ƒ /admin/[section]
+[WebServer] ├ ƒ /admin/organizations
+[WebServer] ├ ○ /brand/icon.svg
+[WebServer] ├ ƒ /career
+[WebServer] ├ ƒ /career/[section]
+[WebServer] ├ ƒ /career/agent
+[WebServer] ├ ƒ /career/applications
+[WebServer] ├ ƒ /career/applications/[applicationId]
+[WebServer] ├ ƒ /career/grow
+[WebServer] ├ ƒ /career/onboarding
+[WebServer] ├ ƒ /career/opportunities
+[WebServer] ├ ƒ /career/opportunities/[jobId]
+[WebServer] ├ ƒ /career/opportunities/[jobId]/apply
+[WebServer] ├ ƒ /career/profile
+[WebServer] ├ ƒ /employer
+[WebServer] ├ ƒ /employer/[section]
+[WebServer] ├ ƒ /employer/jobs
+[WebServer] ├ ƒ /employer/jobs/[jobId]
+[WebServer] ├ ƒ /employer/jobs/[jobId]/applicants
+[WebServer] ├ ƒ /employer/jobs/[jobId]/applicants/[applicationId]
+[WebServer] ├ ƒ /mfa
+[WebServer] ├ ○ /password-reset
+[WebServer] ├ ƒ /password-reset/confirm
+[WebServer] ├ ƒ /register
+[WebServer] ├ ƒ /sign-in
+[WebServer] └ ƒ /verify-email
+[WebServer] 
+[WebServer] 
+[WebServer] ƒ Proxy (Middleware)
+[WebServer] 
+[WebServer] ○  (Static)   prerendered as static content
+[WebServer] ƒ  (Dynamic)  server-rendered on demand
+[WebServer] 
+[WebServer] 
+[WebServer] > career-platform-frontend@0.1.0 start /home/user/career-platform/frontend
+[WebServer] > next start --hostname 127.0.0.1 --port 3200
+[WebServer] 
+[WebServer] ▲ Next.js 16.5.0
+[WebServer] - Local:         http://127.0.0.1:3200
+[WebServer] - Network:       http://127.0.0.1:3200
+[WebServer] ✓ Ready in 123ms
+[WebServer] ✓ Running next.config.ts took 38ms
+
+Running 5 tests using 1 worker
+
+  ✓  1 [fullstack-chromium] › e2e-fullstack/applications.spec.ts:48:1 › compare, review, apply, snapshot unchanged after a profile edit, withdraw (17.6s)
+  ✓  2 [fullstack-chromium] › e2e-fullstack/jobs.spec.ts:41:1 › draft, verify, publish, visible to candidates, close, no longer visible (22.1s)
+  ✓  3 [fullstack-chromium] › e2e-fullstack/pipeline.spec.ts:52:1 › apply, employer reviews and updates status, candidate sees it and withdraws (17.1s)
+  ✓  4 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (8.7s)
+  ✓  5 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (7.4s)
+
+  5 passed (1.3m)

@@ -6,7 +6,7 @@ from rest_framework import permissions, status
 
 from apps.core.errors import ApiError
 
-from .access import is_privileged, mfa_verified
+from .access import has_platform_permission, is_privileged, mfa_verified
 
 
 def mfa_required() -> ApiError:
@@ -43,4 +43,20 @@ class IsPlatformAdmin(permissions.BasePermission):
             raise permission_denied()
         if not mfa_verified(user):
             raise mfa_required()
+        return True
+
+
+class HasPlatformPermission(IsPlatformAdmin):
+    """``IsPlatformAdmin`` plus an explicit grant of ``view.platform_permission``
+    (Package 6A). A refusal by a missing grant calls ``view.permission_refused`` (if
+    defined) so the view can audit it, then raises ``403 permission_denied``."""
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        if not has_platform_permission(request.user, view.platform_permission):
+            refused = getattr(view, "permission_refused", None)
+            if refused is not None:
+                refused(request)
+            raise permission_denied()
         return True

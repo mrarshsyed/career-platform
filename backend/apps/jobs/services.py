@@ -43,14 +43,17 @@ class Refused(Exception):
 
 def permissions_for(membership) -> dict:
     role = membership.role
+    verified = membership.organization.is_verified
     return {
         "create": role in DRAFT_ROLES,
         "edit_draft": role in DRAFT_ROLES,
         "edit_published": role in PUBLISH_ROLES,
         "publish": role in PUBLISH_ROLES,
         "close": role in PUBLISH_ROLES,
-        # Package 5C (DEC-5C-1): owners and admins until job assignments exist.
-        "view_applicants": role in PUBLISH_ROLES,
+        # Package 5C (DEC-5C-1): owners and admins until job assignments exist; paused
+        # while the organization is not verified (Package 6A, DEC-6A-3).
+        "view_applicants": role in PUBLISH_ROLES and verified,
+        "applicant_review_paused": role in PUBLISH_ROLES and not verified,
     }
 
 

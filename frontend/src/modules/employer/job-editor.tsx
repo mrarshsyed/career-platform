@@ -406,6 +406,11 @@ function Editor({
               Applicants
             </Link>
           )}
+          {job.status !== "draft" && permissions.applicant_review_paused && (
+            <span className="text-body-sm text-muted-foreground self-center">
+              Applicant review is paused until your organization is verified again.
+            </span>
+          )}
           <Link
             href={JOBS_PATH}
             className="text-primary self-center underline-offset-4 hover:underline"
