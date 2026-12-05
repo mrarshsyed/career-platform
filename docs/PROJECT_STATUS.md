@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 5C: Employer Applicant Pipeline** |
-| Status | **Implemented; PR open for independent review.** Not merged, not deployed. |
+| Status | **Two independent review findings fixed (docs/package-5c/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
 | Branch / base | `milestone/5c-employer-applicant-pipeline` from `main` at `3ff48ed` (Package 5B merge, PR #14) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 5C PR. Owner decisions DEC-5C-1 to DEC-5C-6 (job assignments for recruiter and hiring-manager access, IMP-095). Structured requirements (IMP-091), notifications, interviews, offers, deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
@@ -33,13 +33,13 @@
 | Candidate status | **Implemented:** My Applications shows the current status (rejection reads *Not selected*); no notes, revision or employer identity in candidate responses |
 | Internal notes | **Implemented:** append-only, owners and admins only; never in candidate responses or audit metadata |
 | Audit | `application.status_changed` with actor, application ID, prior and new status; `application.note_added` with IDs only |
-| Migration | `applications.0003_pipeline`; existing submitted and withdrawn records preserved (tested) |
+| Migration | `applications.0003_pipeline`; existing submitted and withdrawn records preserved (tested). Rollback is the pre-migration backup and restore; reversing the migration loses all notes (review fix 2) |
 | Simulated | Nothing; synthetic data in tests only |
 | Structured requirements, notifications, interviews, offers, live candidate data, deployment | **Missing (not in scope)** |
 | Design and contracts | `docs/package-5c/` (README with decisions and limitations, API_V1, ACCEPTANCE_TESTS) |
 | Evidence | `audit-logs/package-5c/` |
 
-Register: IMP-095 (owner/admin-only applicant access), IMP-096 (pipeline scope gaps). Public registration stays closed (D-062).
+Register: IMP-095 (owner/admin-only applicant access), IMP-096 (pipeline scope gaps), IMP-097 (review fixes). Public registration stays closed (D-062).
 
 ### Next owner actions
 

@@ -72,10 +72,21 @@ No backward moves, no skipping (`submitted` → `shortlisted` is refused) and no
 | `status_changed_at` | added nullable, backfilled to `withdrawn_at` or `submitted_at`, then `NOT NULL` |
 | `status_changed_by` | FK user, nullable, `PROTECT`; `NULL` for submission and for existing rows; the candidate for withdrawal; the employer member for pipeline changes. **Never returned to the candidate** |
 | Check constraints | status in the five values; `withdrawn_at` set exactly when the status is `withdrawn` (replaces `applications_status_withdrawn_at`) |
-| Trigger | `CREATE OR REPLACE FUNCTION` keeps every 5B immutability check (job, candidate, snapshot, job snapshot, profile revision, submission time) and allows only the transitions above. Reverse migration restores the 5B function body |
+| Trigger | `CREATE OR REPLACE FUNCTION` keeps every 5B immutability check (job, candidate, snapshot, job snapshot, profile revision, submission time) and allows only the transitions above. The reverse operation restores the 5B function body (see *Rollback* below: reversing is not a supported rollback) |
 | `ApplicationNote` | new table: `id`, `application` (FK, `PROTECT`), `author` (FK user, `PROTECT`), `body` (≤ 2,000 characters), `created_at`. Append-only in this package: no edit or delete route |
 
 The one-application-per-job unique constraint and the snapshot protection are unchanged.
+
+### Rollback (review fix 2)
+
+**Reversing `applications.0003_pipeline` is not a supported rollback.** Reversing it drops the `applications_applicationnote` table, so **every employer note is lost**, even when every application is still `submitted` or `withdrawn` and so compatible with Package 5B. It also drops `revision`, `status_changed_at` and `status_changed_by`, and it fails on the restored 5B check constraint as soon as any application is `in_review`, `shortlisted` or `rejected`.
+
+Operators follow the existing procedure in `docs/infrastructure/STAGING.md`, *Rollback across a migration*:
+
+1. **Before** migrating to the release containing this package, take the pre-migration dump with `infrastructure/staging/backup-db.sh "pre-<release>"` (application writers stopped).
+2. To roll back, stop the writers and restore that dump into an empty database with `infrastructure/staging/restore-db.sh`, then start the previous release.
+
+Every write after the dump is lost, including notes, status changes and withdrawals made under 5C. `manage.py migrate applications 0002` is for disposable development and test databases only (the migration test M1 uses it on synthetic data).
 
 ## Notes privacy (DEC-5C-5)
 
@@ -127,7 +138,7 @@ No background task, AI call, notification or new dependency.
 | Candidate status | **Implemented:** My Applications shows Submitted, In review, Shortlisted, Not selected or Withdrawn, with the last change date; withdrawal from any active stage; a refused withdrawal reloads the status |
 | Notes | **Implemented:** append-only internal notes; never in candidate responses or audit metadata (tested on every candidate route and every audit row) |
 | Audit | **Implemented:** `application.status_changed` (actor, `application_id`, `job_id`, `from_status`, `to_status`), `application.note_added` (IDs only), `application.withdrawn` gains `from_status` |
-| Migration | `applications.0003_pipeline`; existing submitted and withdrawn rows preserved (test M1); reversible while no row has a 5C status |
+| Migration | `applications.0003_pipeline`; existing submitted and withdrawn rows preserved (test M1). Not reversible without data loss: rollback is the pre-migration backup and restore (*Rollback*, review fix 2) |
 | Simulated | Nothing. Synthetic data in tests only |
 | Recruiter and hiring-manager access, job assignments, notifications, interviews, offers, structured requirements, deployment | **Missing (not in scope)** |
 
@@ -138,7 +149,7 @@ Shared frontend code: the snapshot view moved from `modules/candidate` to `compo
 - Recruiters and hiring managers cannot see applicants at all until job assignments exist (DEC-5C-1, IMP-095).
 - No notification to the candidate on a status change, or to the employer on withdrawal; the candidate sees the change on their next visit.
 - No reason is recorded for a rejection; the candidate sees *Not selected* (DEC-5C-6).
-- Notes cannot be edited or deleted, and the detail returns at most 200 notes; the applicant list returns the newest 200 applications without pagination, search or filters.
+- Notes cannot be edited or deleted. The detail returns the newest 200 notes (oldest to newest within that set) and says how many older notes are omitted; there is no way to page to the older ones yet (review fix 1). The applicant list returns the newest 200 applications without pagination, search or filters.
 - No bulk actions, no stage beyond shortlisted (interviews and offers are later packages).
 - Withdrawn and rejected applications keep their snapshot visible to owners and admins; retention and erasure remain open (IMP-093).
 - Applicant contact details in the snapshot (email, phone) are visible to owners and admins as the candidate agreed at submission; no masking.

@@ -4,7 +4,13 @@ migration*).
 Existing rows are preserved: submitted stays submitted and withdrawn stays withdrawn,
 ``revision`` starts at 1 and ``status_changed_at`` is backfilled from the withdrawal or
 submission time. The trigger keeps every Package 5B immutability check and allows only
-the pipeline transitions. Reversing is possible only while no row has a 5C status."""
+the pipeline transitions.
+
+Rollback: do not reverse this migration on data that matters. Reversing it drops the
+``applications_applicationnote`` table, so every employer note is lost even when every
+application status is still compatible with Package 5B, and it fails outright once any
+row has a 5C status. Restore the pre-migration backup instead
+(docs/infrastructure/STAGING.md, *Rollback across a migration*)."""
 
 import uuid
 
