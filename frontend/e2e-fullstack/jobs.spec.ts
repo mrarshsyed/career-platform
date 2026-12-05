@@ -13,7 +13,8 @@ import {
 } from "./support";
 
 /**
- * Package 5A (docs/package-5a/ACCEPTANCE_TESTS.md): an unverified employer drafts but
+ * Package 5A (docs/package-5a/ACCEPTANCE_TESTS.md), with the Package 6A verification
+ * permission granted by the operator command: an unverified employer drafts but
  * cannot publish; a platform admin verifies it; the owner publishes; a candidate sees
  * the job; the owner closes it; the candidate's direct link shows it is not available.
  * Synthetic organization and accounts only.
@@ -95,8 +96,13 @@ test("draft, verify, publish, visible to candidates, close, no longer visible", 
   expect(refused.status).toBe(403);
   expect(refused.body).toMatchObject({ error: { code: "organization_unverified" } });
 
-  // 2. A platform admin verifies the organization.
+  // 2. A platform admin without the verification permission sees no controls (6A);
+  //    an operator grants it, and the admin, still in the same session, verifies.
   await adminPage.goto("/admin/organizations");
+  await expect(adminPage.getByText("View only")).toBeVisible();
+  await expect(adminPage.getByRole("button", { name: `Verify ${orgName}` })).toHaveCount(0);
+  manage("grant_platform_permission", "--email", admin, "--permission", "verify_employers");
+  await adminPage.reload();
   await adminPage.getByRole("button", { name: `Verify ${orgName}` }).click();
   await adminPage
     .getByRole("alertdialog", { name: `Verify ${orgName}?` })

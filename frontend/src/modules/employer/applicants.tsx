@@ -5,6 +5,8 @@
  * a list of applications and a detail view showing the candidate's submitted snapshot,
  * the allowed next status and internal notes. The backend enforces every rule again
  * (scope, role, transitions, revision); this screen only offers what it allows.
+ * Package 6A: while the organization is not verified the backend refuses every
+ * applicant route (`organization_unverified`) and these screens show a paused state.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
@@ -47,12 +49,16 @@ export function applicantsPath(jobId: string): string {
   return `${JOBS_PATH}/${jobId}/applicants`;
 }
 
+export const PAUSED_TEXT =
+  "Applicant review is paused because your organization's verification was revoked. It resumes once the platform team verifies your organization again. Candidates can still see and withdraw their applications.";
+
 const MESSAGES: Record<string, string> = {
   stale_revision:
     "This application changed since you opened it (a colleague or the candidate acted). We loaded the latest version: check it and try again.",
   invalid_transition:
     "That status change is no longer possible. We loaded the application's current status.",
   permission_denied: "Only organization owners and admins can review applicants.",
+  organization_unverified: PAUSED_TEXT,
   not_found: "This application was not found for this job.",
 };
 
@@ -65,10 +71,33 @@ export function ApplicationStatusBadge({ status }: { readonly status: Applicatio
   return <Badge tone={APPLICATION_STATUS_TONE[status]}>{APPLICATION_STATUS_LABEL[status]}</Badge>;
 }
 
-type Gate = { kind: "loading" } | { kind: "missing" } | { kind: "error"; message: string };
+type Gate =
+  | { kind: "loading" }
+  | { kind: "missing" }
+  | { kind: "paused" }
+  | { kind: "error"; message: string };
 
 function GateView({ gate, what }: { readonly gate: Gate; readonly what: string }) {
   if (gate.kind === "loading") return <LoadingState label={`Loading the ${what}`} />;
+  if (gate.kind === "paused")
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title={what === "applicants" ? "Applicants" : "Application"}
+          breadcrumbs={[
+            { label: "Employer", href: "/employer" },
+            { label: "Jobs", href: JOBS_PATH },
+            { label: what === "applicants" ? "Applicants" : "Application" },
+          ]}
+        />
+        <Alert tone="warning" title="Applicant review is paused">
+          {PAUSED_TEXT}
+        </Alert>
+        <Link href={JOBS_PATH} className="text-primary underline-offset-4 hover:underline">
+          Back to jobs
+        </Link>
+      </div>
+    );
   if (gate.kind === "missing")
     return (
       <NotFoundState
@@ -90,6 +119,8 @@ function GateView({ gate, what }: { readonly gate: Gate; readonly what: string }
 
 function failed(error: unknown): Gate {
   if (error instanceof ApiError && error.status === 404) return { kind: "missing" };
+  if (error instanceof ApiError && error.code === "organization_unverified")
+    return { kind: "paused" };
   return { kind: "error", message: message(error) };
 }
 
@@ -217,6 +248,11 @@ export function ApplicantDetail({
       },
       (error: unknown) => {
         setBusy(false);
+        if (error instanceof ApiError && error.code === "organization_unverified") {
+          // Revoked while this page was open: hide the application, show the pause.
+          setState({ kind: "paused" });
+          return;
+        }
         setNotice({ tone: "error", text: message(error) });
         if (
           error instanceof ApiError &&

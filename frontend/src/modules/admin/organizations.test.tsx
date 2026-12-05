@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({
   requests: [] as { method: string; path: string; body: unknown }[],
+  canVerify: true,
 }));
 
 const unverified = {
@@ -24,7 +25,10 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
     api: {
       get: (path: string) => {
         calls.requests.push({ method: "GET", path, body: undefined });
-        return Promise.resolve({ organizations: [unverified] });
+        return Promise.resolve({
+          organizations: [unverified],
+          permissions: { verify_organizations: calls.canVerify },
+        });
       },
       post: (path: string, body: unknown) => {
         calls.requests.push({ method: "POST", path, body });
@@ -43,6 +47,7 @@ const { OrganizationVerification } = await import("./organizations");
 
 beforeEach(() => {
   calls.requests = [];
+  calls.canVerify = true;
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -72,6 +77,16 @@ describe("OrganizationVerification", () => {
     render(<OrganizationVerification />);
     fireEvent.click(await screen.findByRole("button", { name: "Verify Acme" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(calls.requests.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+
+  it("shows no verification controls without the permission (Package 6A)", async () => {
+    calls.canVerify = false;
+    render(<OrganizationVerification />);
+    expect(await screen.findByText("Acme")).toBeInTheDocument();
+    expect(screen.getByText("View only")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Verify|Revoke/ })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Action" })).toBeNull();
     expect(calls.requests.filter((r) => r.method === "POST")).toHaveLength(0);
   });
 });
