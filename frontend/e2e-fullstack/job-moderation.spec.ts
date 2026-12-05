@@ -9,7 +9,6 @@ import {
   setPasswordFromLink,
   signIn,
   uniqueEmail,
-  verifiedCandidate,
 } from "./support";
 
 /**
@@ -35,6 +34,30 @@ function inDays(days: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString();
+}
+
+/**
+ * A verified synthetic candidate created on the backend, then signed in through the UI.
+ * Registration itself is covered by other specs; registering here as well would push
+ * the suite past the per-IP registration throttle (10/hour) that the specs share.
+ */
+async function candidatePage(browser: Browser, label: string): Promise<Page> {
+  const email = uniqueEmail(label);
+  manage(
+    "shell",
+    "-c",
+    [
+      "from django.utils import timezone",
+      "from apps.identity.models import User",
+      `User.objects.create_user(email="${email}", password="${PASSWORD}", ` +
+        `full_name="Casey Candidate", is_candidate=True, email_verified_at=timezone.now())`,
+    ].join("; "),
+  );
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/career$/);
+  return page;
 }
 
 async function call(page: Page, method: string, path: string, body?: unknown) {
@@ -92,11 +115,9 @@ test("job moderation: hold hides the job, lift makes it visible again", async ({
     revision: draft.revision,
   });
 
-  const candidateContext = await browser.newContext();
-  const candidatePage = await candidateContext.newPage();
-  await verifiedCandidate(candidatePage, "Casey Candidate", "p6d-candidate");
-  await candidatePage.goto("/career/opportunities");
-  await expect(candidatePage.getByRole("link", { name: title })).toBeVisible();
+  const candidate = await candidatePage(browser, "p6d-candidate");
+  await candidate.goto("/career/opportunities");
+  await expect(candidate.getByRole("link", { name: title })).toBeVisible();
 
   // 1. Hold: find the job, give a reason, confirm.
   await adminPage.goto("/admin/jobs");
@@ -122,16 +143,12 @@ test("job moderation: hold hides the job, lift makes it visible again", async ({
   await expectAccessible(adminPage, testInfo, "admin-job-held");
 
   // 2. Hidden: gone from the candidate's list; the direct link shows the existing 404 state.
-  await candidatePage.goto("/career/opportunities");
-  await expect(
-    candidatePage.getByRole("heading", { level: 1, name: "Opportunities" }),
-  ).toBeVisible();
-  await expect(candidatePage.getByRole("link", { name: title })).toHaveCount(0);
-  await candidatePage.goto(`/career/opportunities/${jobId}`);
-  await expect(
-    candidatePage.getByRole("heading", { name: "This job is not available" }),
-  ).toBeVisible();
-  const hidden = await apiFromPage(candidatePage, "GET", `/jobs/${jobId}`);
+  await candidate.goto("/career/opportunities");
+  await expect(candidate.getByRole("heading", { level: 1, name: "Opportunities" })).toBeVisible();
+  await expect(candidate.getByRole("link", { name: title })).toHaveCount(0);
+  await candidate.goto(`/career/opportunities/${jobId}`);
+  await expect(candidate.getByRole("heading", { name: "This job is not available" })).toBeVisible();
+  const hidden = await apiFromPage(candidate, "GET", `/jobs/${jobId}`);
   expect(hidden.status).toBe(404);
   expect(JSON.stringify(hidden.body)).not.toContain(reason);
 
@@ -153,12 +170,12 @@ test("job moderation: hold hides the job, lift makes it visible again", async ({
   ).toBeVisible();
 
   // 4. Visible again.
-  await candidatePage.goto("/career/opportunities");
-  await expect(candidatePage.getByRole("link", { name: title })).toBeVisible();
-  await candidatePage.getByRole("link", { name: title }).click();
-  await expect(candidatePage.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await candidate.goto("/career/opportunities");
+  await expect(candidate.getByRole("link", { name: title })).toBeVisible();
+  await candidate.getByRole("link", { name: title }).click();
+  await expect(candidate.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
-  await candidateContext.close();
+  await candidate.context().close();
   await ownerPage.context().close();
   await adminPage.context().close();
 });
