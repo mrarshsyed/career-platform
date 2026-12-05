@@ -12,14 +12,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmptyState, NotFoundState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/loading";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiError } from "@/lib/api/client";
-import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_TONE } from "@/lib/applications/labels";
+import { ApplicationStatusBadge } from "@/components/applications/status-badge";
+import { Icon } from "@/components/icons/icons";
+import { Avatar } from "@/components/ui/avatar";
+import { cn } from "@/lib/cn";
 import { isActive } from "@/lib/applications/types";
 import { EMPLOYMENT_TYPE_LABEL, formatDate, WORKPLACE_TYPE_LABEL } from "@/lib/jobs/labels";
 import { applicationsApi, type Application, type ApplicationSummary } from "./applications-api";
@@ -33,11 +35,65 @@ const WITHDRAW_MESSAGES: Record<string, string> = {
   throttled: "Too many changes in a short time. Wait a while and try again.",
 };
 
-function StatusBadge({ application }: { readonly application: ApplicationSummary }) {
+function StatusBadge({
+  application,
+  className,
+}: {
+  readonly application: ApplicationSummary;
+  readonly className?: string;
+}) {
+  return <ApplicationStatusBadge status={application.status} className={className} />;
+}
+
+/**
+ * Progress through the steps that exist (Package 5C): applied, employer review,
+ * shortlist. The reference's tracker also shows interviews, assessments and offers;
+ * those stages do not exist yet, so they are not drawn (docs/launch/FIGMA_PARITY.md).
+ * Ended applications (not selected, withdrawn) show their status only.
+ */
+const STAGES = [
+  { label: "Applied", reached: ["submitted", "in_review", "shortlisted"] },
+  { label: "Employer review", reached: ["in_review", "shortlisted"] },
+  { label: "Shortlist", reached: ["shortlisted"] },
+] as const;
+
+function StageTracker({ application }: { readonly application: ApplicationSummary }) {
+  if (!isActive(application.status)) return null;
+  const status = application.status;
   return (
-    <Badge tone={APPLICATION_STATUS_TONE[application.status]}>
-      {APPLICATION_STATUS_LABEL[application.status]}
-    </Badge>
+    <ol aria-label="Progress" className="flex items-center gap-2">
+      {STAGES.map((stage, index) => {
+        const reached = (stage.reached as readonly string[]).includes(status);
+        return (
+          <li key={stage.label} className="flex flex-1 items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
+                reached ? "border-primary bg-primary text-primary-foreground" : "border-border",
+              )}
+            >
+              {reached && <Icon name="check" className="size-3" />}
+            </span>
+            <span
+              className={cn(
+                "text-body-xs",
+                reached ? "text-foreground font-medium" : "text-muted-foreground",
+              )}
+            >
+              {stage.label}
+              <span className="sr-only">{reached ? " (reached)" : " (not yet)"}</span>
+            </span>
+            {index < STAGES.length - 1 && (
+              <span
+                aria-hidden="true"
+                className={cn("h-0.5 flex-1 rounded-full", reached ? "bg-primary" : "bg-border")}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -112,19 +168,23 @@ export function ApplicationList() {
       {state.applications.map((application) => (
         <li key={application.id}>
           <Card>
-            <CardHeader>
-              <CardTitle as="h2">
-                <Link
-                  href={`${APPLICATIONS_PATH}/${application.id}`}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {application.job.title}
-                </Link>
-              </CardTitle>
-              <JobLine application={application} />
+            <CardHeader className="flex-row items-start gap-3">
+              <Avatar name={application.job.organization.name} decorative className="rounded-lg" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <CardTitle as="h2">
+                  <Link
+                    href={`${APPLICATIONS_PATH}/${application.id}`}
+                    className="hover:text-primary underline-offset-4 hover:underline"
+                  >
+                    {application.job.title}
+                  </Link>
+                </CardTitle>
+                <JobLine application={application} />
+              </div>
+              <StatusBadge application={application} className="ms-auto" />
             </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <StatusBadge application={application} />
+            <CardContent className="flex flex-col gap-3">
+              <StageTracker application={application} />
               <Dates application={application} />
             </CardContent>
           </Card>
