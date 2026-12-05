@@ -181,6 +181,8 @@ REST_FRAMEWORK = {
         "candidate_write": "600/hour",
         "cv_upload": "10/day",
         "cv_version": "30/day",
+        # Package 4: Career Agent questions (DEC-4-4).
+        "career_agent": "20/hour",
     },
 }
 
