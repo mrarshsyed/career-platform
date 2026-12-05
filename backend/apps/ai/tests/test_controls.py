@@ -720,6 +720,119 @@ class InProgressTests(ThreadMixin, TruncatingTestCase):
         self.assertEqual(event.metadata["changes"], {"limit_tokens": [1_000_000, 0]})
 
 
+@override_settings(**ON)
+class SwitchOrderingTests(ThreadMixin, TruncatingTestCase):
+    """S4 (review fix 1, PR #19): the final switch check and the budget reservation are
+    one transaction holding ``FOR SHARE`` on the switch row; disabling holds ``FOR
+    UPDATE`` on it. Real transactions, both orders, with the provider call count."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        test_provider.reset()
+        self.addCleanup(test_provider.reset)
+        GatewayControl.objects.update_or_create(pk=1, defaults={"enabled": True, "reason": ""})
+        task = registry.register(echo_task())
+        self.addCleanup(registry.unregister, task.name)
+        self.admin = mfa_client(
+            grant_manage_ai(make_user("ai-admin@example.test", platform_admin=True))
+        )
+        self.candidate = make_user("cand@example.test", candidate=True)
+        self.platform = set_budget("platform", 1_000_000)
+        set_budget("user", 100_000, user=self.candidate)
+
+    def echo(self):
+        return gateway.run("synthetic.echo", {"text": "synthetic"}, actor=self.candidate)
+
+    def disable(self):
+        response = self.admin.put(
+            f"{BASE}/gateway", {"enabled": False, "reason": "Synthetic ordering"}
+        )
+        return response.status_code
+
+    def budget_untouched(self):
+        budget = Budget.objects.get(pk=self.platform.pk)
+        self.assertEqual((budget.used_tokens, budget.reserved_tokens), (0, 0))
+
+    def test_disable_commits_first_request_rejected_without_provider_call(self):
+        # The disable has written the row and holds FOR UPDATE, not yet committed.
+        inside, release = self.pause_in(controls, "ai.gateway_disabled")
+        switch, switch_results, switch_errors = self.run_thread(self.disable)
+        self.assertTrue(inside.wait(10), switch_errors)
+        # The request passes the early (unlocked) check, which still reads "enabled",
+        # then must wait at the final check for the disable to commit.
+        flight, results, errors = self.run_thread(self.echo)
+        flight.join(1)
+        self.assertTrue(flight.is_alive(), "the reservation must wait for the disable")
+        self.assertEqual(len(test_provider.calls), 0)
+        release.set()
+        switch.join(10)
+        flight.join(10)
+        self.assertEqual((switch_errors, switch_results["value"]), ({}, 200))
+        self.assertNotIn("value", results)
+        self.assertIsInstance(errors["value"], gateway.GatewayDisabled)
+        self.assertEqual(len(test_provider.calls), 0)
+        row = GatewayRequest.objects.get()
+        self.assertEqual(
+            (row.state, row.error_code, row.reserved_tokens), (State.REJECTED, "ai_disabled", 0)
+        )
+        self.budget_untouched()
+
+    def test_reservation_first_may_finish_and_no_lock_is_held_during_provider_call(self):
+        # The reservation holds FOR SHARE on the switch row and the budget locks.
+        reserving, release_reservation = threading.Event(), threading.Event()
+        real_create = GatewayRequest.objects.create
+
+        def slow_create(**kwargs):
+            if kwargs.get("state") == State.RESERVED:
+                reserving.set()
+                release_reservation.wait(10)
+            return real_create(**kwargs)
+
+        # The provider call blocks until released, to show the disable is not waiting
+        # on any lock while the provider runs.
+        in_provider, release_provider = threading.Event(), threading.Event()
+        real_complete = test_provider.complete
+
+        def slow_complete(request):
+            in_provider.set()
+            release_provider.wait(10)
+            return real_complete(request)
+
+        for target, name, fn in (
+            (GatewayRequest.objects, "create", slow_create),
+            (test_provider, "complete", slow_complete),
+        ):
+            patcher = mock.patch.object(target, name, side_effect=fn)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+        flight, results, errors = self.run_thread(self.echo)
+        self.assertTrue(reserving.wait(10), errors)
+        switch, switch_results, switch_errors = self.run_thread(self.disable)
+        switch.join(1)
+        self.assertTrue(switch.is_alive(), "the disable must wait for the reservation")
+        release_reservation.set()
+        self.assertTrue(in_provider.wait(10), errors)
+        # Reservation committed, provider still running: the disable completes now.
+        switch.join(5)
+        self.assertFalse(switch.is_alive(), "no lock may be held during the provider call")
+        self.assertEqual((switch_errors, switch_results["value"]), ({}, 200))
+        self.assertFalse(GatewayControl.objects.get(pk=1).enabled)
+        release_provider.set()
+        flight.join(10)
+        self.assertEqual(errors, {})
+        self.assertEqual(results["value"].output, {"answer": "synthetic"})  # allowed to finish
+        self.assertEqual(len(test_provider.calls), 1)
+        self.assertEqual(GatewayRequest.objects.get(state=State.SUCCEEDED).charged_tokens, 15)
+        # The next request sees the committed disable and never reaches the provider.
+        with self.assertRaises(gateway.GatewayDisabled):
+            self.echo()
+        self.assertEqual(len(test_provider.calls), 1)
+        budget = Budget.objects.get(pk=self.platform.pk)
+        self.assertEqual((budget.used_tokens, budget.reserved_tokens), (15, 0))
+
+
 class MigrationTests(TruncatingTestCase):
     """K4: identity.0006 and ai.0003 grant nothing and keep the switch state."""
 

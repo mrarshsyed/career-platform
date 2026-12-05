@@ -36,7 +36,7 @@ Errors (all subclasses of `GatewayError`, each with a stable `code`):
    - **Configuration switch:** `AI_GATEWAY_ENABLED=true` and `AI_PROVIDER` is not `disabled`.
    - **Emergency switch:** the database row `ai.GatewayControl` is enabled. Operators flip it at runtime with `python manage.py ai_gateway disable --reason "…"`; the change is audited and takes effect on the next call in every process (read from the database on each call, not cached).
 3. **Inputs:** validated by the task's input serializer (unknown fields rejected, sizes capped).
-4. **Budget reservation:** atomic, in PostgreSQL (below).
+4. **Budget reservation:** atomic, in PostgreSQL (below). Since Package 6C (review fix 1) the emergency switch is checked again in the same transaction, under `FOR SHARE` on its row, so a disable that commits first refuses the request; the transaction commits before the provider call.
 5. **Provider call:** exactly one attempt, with the task's timeout. The reservation funds that one attempt.
 6. **Output:**
    - parsed as JSON: one object, size-capped;

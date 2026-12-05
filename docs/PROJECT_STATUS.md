@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 6C: AI Controls and Usage** |
-| Status | **Implemented; awaiting independent review.** Not merged, not deployed. |
+| Status | **Implemented; review fix 1 (switch and reservation ordering) applied (docs/package-6c/REVIEW_FIXES.md); awaiting re-review. Required CI has not run (GitHub account billing blocked every job).** Not merged, not deployed. |
 | Branch / base | `claude/package-6c-ai-controls-5r7x1f` from `main` at `7253845` (Package 6B merge, PR #17) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 6C PR. After merge, an operator must grant `manage_ai` before anyone can use `/admin/ai` (`docs/package-6c/PROVISIONING.md`). Live Kimi setup, model choice, pricing and deployment: **not started; each requires explicit approval.** |
@@ -32,7 +32,7 @@
 | Gateway state | **Implemented:** `/admin/ai` shows the effective state with the environment configuration and the emergency switch separately, and what blocks it |
 | Emergency switch | **Implemented:** reuses `ai.GatewayControl`; reason and confirmation required; turning it on never overrides a disabled configuration (tested) |
 | Limits | **Implemented:** platform monthly token budget (global, shared by all features) for this and next month; candidate monthly budget (per candidate, shared by all features) as an admin override of `AI_CANDIDATE_MONTHLY_TOKENS`, applying to budgets created after the change; no per-feature budgets (IMP-103) |
-| Enforcement | **Unchanged and tested:** a disabled gateway or an exhausted budget refuses before any provider call; requests already in progress finish and are charged |
+| Enforcement | **Tested:** a disabled gateway or an exhausted budget refuses before any provider call; requests already in progress finish and are charged. Review fix 1: the final switch check and the reservation are atomic with respect to disabling (`FOR SHARE` on the switch row), locks released before the provider call |
 | Usage | **Implemented:** per feature from the gateway ledger (requests, succeeded, refused by reason, failed by kind, in progress, tokens); shared budgets labelled shared; candidate budgets in aggregate only; no cost |
 | Permission | **Implemented:** explicit `manage_ai` grant + MFA on every route (6A pattern, operator commands); grant rechecked under the admin's row lock in every write; existing admins get nothing |
 | Audit | **Implemented:** actor, time, old and new values for every setting change (screen and operator commands); no prompts, CV text, answers or credentials (tested) |
@@ -41,7 +41,7 @@
 | Design and contracts | `docs/package-6c/` (README with decisions, limit table, migration notes, limitations; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
 | Evidence | `audit-logs/package-6c/` |
 
-Register: IMP-103 (per-feature budgets proposal), IMP-104 (6C open points). Public registration stays closed (D-062).
+Register: IMP-103 (per-feature budgets proposal), IMP-104 (6C open points), IMP-105 (review fix 1). Public registration stays closed (D-062).
 
 ### Next owner actions
 

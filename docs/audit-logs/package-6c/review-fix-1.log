@@ -1,0 +1,32 @@
+# Package 6C review fix 1 (switch and reservation ordering), 2026-12-05, local PostgreSQL 16
+
+## Regression tests WITHOUT the fix (previous backend/apps/ai/gateway.py from 24bba7e)
+$ python manage.py test apps.ai.tests.test_controls.SwitchOrderingTests --parallel 1
+FAIL: test_disable_commits_first_request_rejected_without_provider_call (apps.ai.tests.test_controls.SwitchOrderingTests.test_disable_commits_first_request_rejected_without_provider_call)
+AssertionError: False is not true : the reservation must wait for the disable
+FAIL: test_reservation_first_may_finish_and_no_lock_is_held_during_provider_call (apps.ai.tests.test_controls.SwitchOrderingTests.test_reservation_first_may_finish_and_no_lock_is_held_during_provider_call)
+AssertionError: False is not true : the disable must wait for the reservation
+Ran 2 tests in 21.825s
+FAILED (failures=2)
+
+## Regression tests and full suite WITH the fix
+$ ruff check . && ruff format --check .
+All checks passed!
+227 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test --parallel 1 (local PostgreSQL 16; Redis and ClamAV tests skip without REQUIRE_TEST_SERVICES)
+Found 580 test(s).
+Ran 580 tests in 216.601s
+OK (skipped=4)
+
+## Full-stack browser specs WITH the fix (real backend, AI test provider; S3/ClamAV not running locally)
+Running 3 tests using 1 worker
+  ✓  1 [fullstack-chromium] › e2e-fullstack/ai-controls.spec.ts:66:1 › AI controls: effective state, emergency switch, budgets and usage by feature (14.7s)
+  ✓  2 [fullstack-chromium] › e2e-fullstack/career.spec.ts:21:1 › Career Home, Grow and the Career Agent follow the saved profile (8.5s)
+  ✓  3 [fullstack-chromium] › e2e-fullstack/catalogue.spec.ts:31:1 › create an occupation and a skill, link them with a basis, approve all three (10.0s)
+  3 passed (40.5s)
+$ python manage.py ai_gateway status
+configured: provider=test enabled=True
+emergency switch: enabled (CI full-stack tests)
+effective: enabled
