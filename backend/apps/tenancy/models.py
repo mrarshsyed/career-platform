@@ -6,6 +6,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class Organization(models.Model):
@@ -13,14 +14,53 @@ class Organization(models.Model):
         ACTIVE = "active"
         SUSPENDED = "suspended"
 
+    class Verification(models.TextChoices):
+        """Package 5A (docs/package-5a/README.md, DEC-5A-2): manual verification by a
+        platform administrator. Only verified organizations may publish jobs."""
+
+        UNVERIFIED = "unverified"
+        VERIFIED = "verified"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=150)
     slug = models.SlugField(max_length=64, unique=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    verification_status = models.CharField(
+        max_length=16, choices=Verification.choices, default=Verification.UNVERIFIED
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(verification_status="verified")
+                    & Q(verified_at__isnull=False)
+                    & Q(verified_by__isnull=False)
+                )
+                | (
+                    Q(verification_status="unverified")
+                    & Q(verified_at__isnull=True)
+                    & Q(verified_by__isnull=True)
+                ),
+                name="tenancy_organization_verification_recorded",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.slug
+
+    @property
+    def is_verified(self) -> bool:
+        return self.verification_status == self.Verification.VERIFIED
 
 
 class Membership(models.Model):

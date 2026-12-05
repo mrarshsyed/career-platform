@@ -16,6 +16,7 @@ api_v1 = [
     path("", include("apps.candidates.urls")),
     path("", include("apps.documents.urls")),
     path("", include("apps.careers.urls")),
+    path("", include("apps.jobs.urls")),
 ]
 
 urlpatterns = [path("api/v1/", include(api_v1))]
