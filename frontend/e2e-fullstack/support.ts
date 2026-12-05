@@ -171,3 +171,30 @@ export async function verifiedCandidate(
   await expect(page).toHaveURL(/\/career$/);
   return email;
 }
+
+/**
+ * A verified candidate created on the backend, then signed in through the UI. Use it in
+ * specs that do not test registration: the specs share the per-IP registration throttle
+ * (10/hour), and registration itself is covered by the candidate, onboarding and
+ * public-journey specs. Synthetic records only.
+ */
+export async function seededCandidate(
+  page: Page,
+  fullName: string,
+  label = "seeded",
+): Promise<string> {
+  const email = uniqueEmail(label);
+  manage(
+    "shell",
+    "-c",
+    [
+      "from django.utils import timezone",
+      "from apps.identity.models import User",
+      `User.objects.create_user(email="${email}", password="${PASSWORD}", ` +
+        `full_name="${fullName}", is_candidate=True, email_verified_at=timezone.now())`,
+    ].join("; "),
+  );
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/career$/);
+  return email;
+}

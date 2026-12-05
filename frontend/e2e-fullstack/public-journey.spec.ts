@@ -1,15 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import {
-  apiFromPage,
-  enrollMfa,
-  expectAccessible,
-  linkFromMail,
-  manage,
-  PASSWORD,
-  setPasswordFromLink,
-  signIn,
-  uniqueEmail,
-} from "./support";
+import { expect, test } from "@playwright/test";
+import { expectAccessible, linkFromMail, manage, PASSWORD, uniqueEmail } from "./support";
 
 /**
  * Launch preparation (docs/launch/PUBLIC_JOURNEYS.md): an anonymous visitor browses
@@ -18,78 +8,43 @@ import {
  * stay invisible to visitors. Synthetic organization and accounts only.
  */
 
-async function privilegedPage(browser: Browser, email: string, landing: RegExp): Promise<Page> {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await setPasswordFromLink(page, await linkFromMail(email, "/password-reset/confirm"));
-  await signIn(page, email, PASSWORD);
-  await expect(page).toHaveURL(/\/mfa$/);
-  await enrollMfa(page);
-  await expect(page).toHaveURL(landing);
-  return page;
-}
-
-async function call(page: Page, method: string, path: string, body?: unknown) {
-  const response = await apiFromPage(page, method, path, body);
-  expect(response.status, `${method} ${path}: ${JSON.stringify(response.body)}`).toBeLessThan(300);
-  return response.body as Record<string, unknown>;
-}
-
-function inDays(days: number): string {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString();
-}
-
 test("visitor browses jobs, registers from a job and returns to it after verification", async ({
-  browser,
   page,
 }, testInfo) => {
   const stamp = String(Date.now());
   const orgName = `E2E Public ${stamp}`;
   const title = `Synthetic Public Analyst ${stamp}`;
 
-  const admin = uniqueEmail("pj-admin");
-  manage("provision_platform_admin", "--email", admin, "--name", "Ari Admin");
-  manage("grant_platform_permission", "--email", admin, "--permission", "verify_employers");
-  const adminPage = await privilegedPage(browser, admin, /\/admin$/);
-  const owner = uniqueEmail("pj-owner");
-  manage(
-    "provision_organization",
-    "--name",
-    orgName,
-    "--slug",
-    `pj-${stamp}`,
-    "--owner-email",
-    owner,
-    "--owner-name",
-    "Olive Owner",
+  // The organization, its verification and both jobs are created on the backend. The
+  // employer and admin screens are covered by the jobs and job-moderation specs; signing
+  // in here as well would push the suite past the per-IP sign-in throttle (30/hour) that
+  // the specs share. Synthetic records only.
+  const created = manage(
+    "shell",
+    "-c",
+    [
+      "import json",
+      "from datetime import timedelta",
+      "from django.utils import timezone",
+      "from apps.identity.models import User",
+      "from apps.tenancy.models import Organization",
+      "from apps.jobs.models import Job",
+      "now = timezone.now()",
+      `admin = User.objects.create_user(email="${uniqueEmail("pj-admin")}", full_name="Ari Admin", email_verified_at=now)`,
+      `org = Organization.objects.create(name="${orgName}", slug="pj-${stamp}", verification_status="verified", verified_at=now, verified_by=admin)`,
+      "common = dict(organization=org, description='A synthetic role used by the full-stack test. It is not a real job opening.', " +
+        "employment_type='full_time', workplace_type='hybrid', location_city='Dubai', location_country='AE', expires_at=now + timedelta(days=30))",
+      `job = Job.objects.create(title="${title}", status="published", published_at=now, **common)`,
+      `draft = Job.objects.create(title="Synthetic Draft ${stamp}", **common)`,
+      "assert Job.objects.visible().filter(pk=job.pk).exists() and not Job.objects.visible().filter(pk=draft.pk).exists()",
+      "print(json.dumps({'job': str(job.pk), 'draft': str(draft.pk)}))",
+    ].join("; "),
   );
-  const ownerPage = await privilegedPage(browser, owner, /\/employer$/);
-  const orgs = (await call(adminPage, "GET", "/admin/organizations")) as unknown as {
-    organizations: { id: string; name: string }[];
+  const ids = JSON.parse(created.trim().split("\n").pop() ?? "{}") as {
+    job: string;
+    draft: string;
   };
-  const org = orgs.organizations.find((o) => o.name === orgName);
-  await call(adminPage, "POST", `/admin/organizations/${org?.id ?? ""}/verification`, {
-    action: "verify",
-  });
-  const fields = {
-    description: "A synthetic role used by the full-stack test. It is not a real job opening.",
-    employment_type: "full_time",
-    workplace_type: "hybrid",
-    location_city: "Dubai",
-    location_country: "AE",
-    expires_at: inDays(30),
-  };
-  const draft = await call(ownerPage, "POST", "/organization/jobs", { title, ...fields });
-  const jobId = String(draft.id);
-  await call(ownerPage, "POST", `/organization/jobs/${jobId}/publish`, {
-    revision: draft.revision,
-  });
-  const unpublished = await call(ownerPage, "POST", "/organization/jobs", {
-    title: `Synthetic Draft ${stamp}`,
-    ...fields,
-  });
+  const jobId = ids.job;
 
   // Anonymous: the list and the job, without any comparison.
   await page.goto("/jobs");
@@ -104,7 +59,7 @@ test("visitor browses jobs, registers from a job and returns to it after verific
   await expectAccessible(page, testInfo, "public-job");
 
   // A draft is not reachable by direct link either.
-  await page.goto(`/jobs/${String(unpublished.id)}`);
+  await page.goto(`/jobs/${ids.draft}`);
   await expect(page.getByRole("heading", { name: "This job is not available" })).toBeVisible();
 
   // Register from the job, verify, sign in: back on the same job.

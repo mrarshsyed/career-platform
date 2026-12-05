@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiFromPage, expectAccessible, manage, verifiedCandidate } from "./support";
+import { apiFromPage, expectAccessible, manage, seededCandidate } from "./support";
 
 /**
  * Package 4 browser acceptance (docs/package-4/ACCEPTANCE_TESTS.md) against the real
@@ -21,7 +21,7 @@ function pathCard(page: Page, title: string) {
 test("Career Home, Grow and the Career Agent follow the saved profile", async ({
   page,
 }, testInfo) => {
-  const email = await verifiedCandidate(page, "Robin Example", "p4");
+  const email = await seededCandidate(page, "Robin Example", "p4");
 
   // An empty profile cannot support an estimate: say so instead of guessing.
   await expect(page.getByRole("heading", { name: "Where you are now" })).toBeVisible();

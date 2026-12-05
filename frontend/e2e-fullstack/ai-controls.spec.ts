@@ -9,7 +9,7 @@ import {
   setPasswordFromLink,
   signIn,
   uniqueEmail,
-  verifiedCandidate,
+  seededCandidate,
 } from "./support";
 
 /**
@@ -87,7 +87,7 @@ test("AI controls: effective state, emergency switch, budgets and usage by featu
   const candidateContext = await browser.newContext();
   const candidate = await candidateContext.newPage();
   try {
-    await verifiedCandidate(candidate, "Casey Example", "p6c");
+    await seededCandidate(candidate, "Casey Example", "p6c");
     const before = agentFigures(await overview(page));
 
     // 3. A candidate question reaches the test provider and is counted.

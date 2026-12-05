@@ -9,7 +9,7 @@ import {
   setPasswordFromLink,
   signIn,
   uniqueEmail,
-  verifiedCandidate,
+  seededCandidate,
 } from "./support";
 
 /**
@@ -125,7 +125,7 @@ test("draft, verify, publish, visible to candidates, close, no longer visible", 
   // 4. A candidate sees it, without private employer fields.
   const candidateContext = await browser.newContext();
   const candidatePage = await candidateContext.newPage();
-  await verifiedCandidate(candidatePage, "Casey Candidate", "p5-candidate");
+  await seededCandidate(candidatePage, "Casey Candidate", "p5-candidate");
   await candidatePage.goto("/career/opportunities");
   await expect(candidatePage.getByRole("link", { name: title })).toBeVisible();
   await expectAccessible(candidatePage, testInfo, "career-opportunities");
