@@ -224,3 +224,14 @@ Runbook and limitations: `docs/infrastructure/STAGING.md`. Local evidence: `docs
 | Backend review fixes | `apps/careers/tests/test_review_fixes.py` | PR #12 findings: production fixture gate, evidence-based requirement statuses, consistent snapshot (real transactions: an edit while the provider answers, an edit blocked mid-snapshot) |
 
 No CI change: the full-stack job already runs the test provider with the gateway on and a platform budget; candidates get the development default budget.
+
+## Package 5A: Employer verification and jobs
+
+| Layer | Location | Covers |
+|---|---|---|
+| Backend API | `apps/jobs/tests/test_jobs.py` | J1–J8 and R1–R5 (docs/package-5a/ACCEPTANCE_TESTS.md): unverified draft-only, verified publish, publishing fields, role grants, MFA on every route, cross-tenant `404`, revisions and transitions, close, expiry boundary with patched time, hidden states, public field allow-list, read permissions, pagination |
+| Backend admin | `apps/administration/tests/test_verification.py` | V1–V4: verify and revoke with who and when, audit, revoke hides jobs, invalid transitions, admin-with-MFA only, database constraint |
+| Frontend unit | `src/modules/employer/jobs.test.tsx`, `src/modules/admin/organizations.test.tsx`, `src/modules/candidate/opportunities.test.tsx` | Verification notice, role-based buttons, publish confirmation, field errors, not-found; admin verify confirmation; candidate list, empty and not-available states |
+| Full stack | `e2e-fullstack/jobs.spec.ts` | Unverified draft refused at publish, admin verification, publish, candidate visibility without private fields, close, not-available direct link, with axe checks |
+
+No CI change: the existing full-stack job picks up the new spec.

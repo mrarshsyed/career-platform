@@ -1,0 +1,5 @@
+$ ruff check . && ruff format --check .
+All checks passed!
+189 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected

@@ -109,3 +109,24 @@ A job is visible if and only if, at the moment of the read: `status = published`
 ## Processes
 
 No background task, no AI call, no new dependency.
+
+## Implemented, simulated, missing
+
+| Area | Status |
+|---|---|
+| Employer verification | **Implemented:** `tenancy.0002`; `POST /admin/organizations/<id>/verification` (verify, revoke) for platform admins with MFA; `verified_at` and `verified_by` stored; audited; `/admin/organizations` screen with confirmation |
+| Job management | **Implemented:** `apps.jobs` (`jobs.0001`); create, edit, publish, close under `/organization/jobs`, scoped to the active organization, role grants per DEC-5A-3, MFA on every route, optimistic revisions, row locks, database check constraints; audited creation, edits (field names only), publication, refused publication and closing; `/employer/jobs` screens |
+| Job visibility | **Implemented:** `GET /jobs` and `GET /jobs/<id>` for candidates, one `visible()` query evaluated at read time (status, expiry, verification, organization status); not-visible jobs are `404`; allow-listed public fields; `/career/opportunities` screens |
+| Simulated | **Nothing.** No fixture jobs or organizations exist outside tests; tests and the browser run use synthetic `example.test` accounts |
+| Missing (not in scope) | Matching, applications, pipeline, assignments and delegation, job moderation, reopen and clone, anonymous public job pages and SEO, master data for skills and occupations, employer self-signup, pagination of the employer list |
+
+## Limitations and assumptions
+
+- **Existing organizations start unverified** after `tenancy.0002`. Any organization already provisioned (for example on staging) must be verified by a platform admin before it can publish.
+- **One admin role verifies** (DEC-5A-1). A dedicated trust role is Package 6 (IMP-089).
+- **Recruiters cannot publish** until assignments or delegation exist (DEC-5A-3, IMP-089).
+- **Closing date** is entered as a calendar date and stored as 23:59:59 UTC of that day; the form allows up to 89 days ahead so the end of that day stays inside the 90-day window. The API accepts any instant within 90 days.
+- **Revocation** keeps jobs `published` in the database but invisible; re-verifying makes unexpired ones visible again. Drafts are never affected.
+- **Employer list** returns the newest 200 jobs without pagination; the job editor loads the list for the organization's verification and permissions plus the job itself (IMP-090).
+- **Candidate list** is ordered by publication time only; there is no search, filter or matching.
+- Employer job routes are not rate limited beyond the session and CSRF controls; candidate reads are limited to 600 per hour per user.

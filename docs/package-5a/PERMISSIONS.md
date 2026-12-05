@@ -13,6 +13,8 @@ Default deny. Every check is server-side and re-reads membership, organization a
 | Verify / revoke organization | `403` | `403` | `403` | `403` | — | ✓ (MFA) | `403` | `401` |
 | Read visible jobs (`/jobs`) | `403`\* | `403`\* | `403`\* | `403`\* | — | `403` | ✓ | `401` |
 
+`403` on `/jobs` is `not_candidate`; elsewhere `permission_denied`, `mfa_required` or `organization_unverified`.
+
 \* An employer member who is also a career candidate (separate flag on the same account) reads `/jobs` as a candidate.
 
 - **Tenant isolation:** employer job queries start from `Job.objects.filter(organization=request.membership.organization)`; no route accepts an organization ID.

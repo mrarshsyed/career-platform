@@ -8,7 +8,8 @@ Django 5.2 LTS + Django REST Framework modular monolith on PostgreSQL 16. Design
 | `apps.audit` | Append-only `AuditEvent` (model guard + PostgreSQL trigger) |
 | `apps.identity` | Users, tokens, session registry, authentication and MFA endpoints, `/me` |
 | `apps.tenancy` | Organizations, memberships, active-organization context, member endpoints, provisioning |
-| `apps.administration` | Platform administration API |
+| `apps.administration` | Platform administration API, manual employer verification (Package 5A) |
+| `apps.jobs` | Employer jobs: lifecycle, publication rules and candidate visibility (Package 5A, `docs/package-5a/`) |
 
 ## Local development
 
