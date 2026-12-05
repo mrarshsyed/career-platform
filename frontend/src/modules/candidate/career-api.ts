@@ -41,9 +41,12 @@ export interface MissingItem {
 export type RequirementStatus =
   | "met"
   | "mentioned_not_listed"
+  | "level_unconfirmed"
+  | "unconfirmed"
   | "below_level"
   | "insufficient_experience"
   | "expired"
+  | "not_matched"
   | "not_mentioned";
 
 export interface Requirement {
@@ -81,7 +84,13 @@ export interface CareerAnalysis {
   readonly version: string;
   readonly profile_revision: number;
   readonly computed_at: string;
-  readonly catalogue: { readonly id: string; readonly fixture: boolean; readonly notice: string };
+  /** `available: false` where no approved role data exists (production): no paths. */
+  readonly catalogue: {
+    readonly id: string | null;
+    readonly fixture: boolean;
+    readonly available: boolean;
+    readonly notice: string;
+  };
   readonly level: LevelEstimate;
   readonly strengths: {
     readonly status: "available" | "insufficient_information";
@@ -89,7 +98,8 @@ export interface CareerAnalysis {
   };
   readonly missing_information: readonly MissingItem[];
   readonly paths: {
-    readonly status: "available" | "insufficient_information";
+    readonly status: "available" | "insufficient_information" | "unavailable";
+    readonly reason: "no_approved_catalogue" | null;
     readonly unmatched_targets: readonly string[];
     readonly items: readonly CareerPath[];
     readonly missing: readonly string[];

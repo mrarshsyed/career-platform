@@ -299,6 +299,12 @@ AI_MAX_INPUT_CHARS = 50_000
 AI_MAX_RESPONSE_BYTES = 1024 * 1024
 AI_CANDIDATE_MONTHLY_TOKENS = ENV.ai_candidate_monthly_tokens
 
+# Package 4 (DEC-4-2, IMP-086): the synthetic role catalogue `fixture-roles-v1` is for
+# development, CI and staging only. Production never loads it: fixture-dependent
+# recommendations are reported as unavailable until approved role data exists. Not
+# configurable by environment variable, so a deployment cannot switch it on.
+CAREER_FIXTURE_CATALOGUE_ALLOWED = DJANGO_ENV != "production"
+
 # CV upload and extraction (apps/documents, docs/package-3/CV_PIPELINE.md).
 CV_EXTRACTION_MAX_ATTEMPTS = 3
 CV_EXTRACTION_LEASE_SECONDS = 300

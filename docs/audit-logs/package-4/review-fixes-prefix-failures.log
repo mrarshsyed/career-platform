@@ -1,0 +1,29 @@
+$ (pre-fix production code, new tests) python manage.py test apps.careers.tests.test_review_fixes
+ERROR: test_agent_context_labels_fixture_paths_outside_production (apps.careers.tests.test_review_fixes.FixtureGateTests.test_agent_context_labels_fixture_paths_outside_production)
+ERROR: test_catalogue_cannot_be_read_where_it_is_not_allowed (apps.careers.tests.test_review_fixes.FixtureGateTests.test_catalogue_cannot_be_read_where_it_is_not_allowed)
+ERROR: test_fixture_paths_are_available_outside_production (apps.careers.tests.test_review_fixes.FixtureGateTests.test_fixture_paths_are_available_outside_production)
+ERROR: test_paths_are_explicitly_unavailable_and_nothing_fixture_derived_is_returned (apps.careers.tests.test_review_fixes.FixtureGateTests.test_paths_are_explicitly_unavailable_and_nothing_fixture_derived_is_returned)
+ERROR: test_unconfirmed_education_gets_a_confirm_action (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_unconfirmed_education_gets_a_confirm_action)
+ERROR: test_no_edit_can_land_inside_a_snapshot (apps.careers.tests.test_review_fixes.ProviderRaceTests.test_no_edit_can_land_inside_a_snapshot)
+FAIL: test_agent_context_has_no_fixture_paths (apps.careers.tests.test_review_fixes.FixtureGateTests.test_agent_context_has_no_fixture_paths)
+FAIL: test_a_bootcamp_meets_a_requirement_that_accepts_one_but_not_a_degree_only_one (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_a_bootcamp_meets_a_requirement_that_accepts_one_but_not_a_degree_only_one)
+FAIL: test_a_degree_in_another_field_is_not_matched (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_a_degree_in_another_field_is_not_matched)
+FAIL: test_a_qualification_below_the_stated_level_is_not_matched (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_a_qualification_below_the_stated_level_is_not_matched)
+FAIL: test_missing_detail_is_unconfirmed_not_met (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_missing_detail_is_unconfirmed_not_met) (qualification='BSc', field='')
+FAIL: test_missing_detail_is_unconfirmed_not_met (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_missing_detail_is_unconfirmed_not_met) (qualification='', field='Statistics')
+FAIL: test_missing_detail_is_unconfirmed_not_met (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_missing_detail_is_unconfirmed_not_met) (qualification='', field='')
+FAIL: test_skill_without_a_level_is_unconfirmed_when_the_role_sets_a_minimum (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_skill_without_a_level_is_unconfirmed_when_the_role_sets_a_minimum)
+FAIL: test_the_best_matching_entry_is_cited (apps.careers.tests.test_review_fixes.RequirementEvidenceTests.test_the_best_matching_entry_is_cited)
+FAIL: test_a_stale_profile_object_never_supplies_the_revision (apps.careers.tests.test_review_fixes.SnapshotConsistencyTests.test_a_stale_profile_object_never_supplies_the_revision)
+FAIL: test_editing_a_cited_fact_while_the_provider_answers (apps.careers.tests.test_review_fixes.ProviderRaceTests.test_editing_a_cited_fact_while_the_provider_answers)
+Ran 21 tests in 1.129s
+FAILED (failures=11, errors=6)
+
+$ (pre-fix components, new tests) pnpm exec vitest run career-intelligence.test.tsx career-agent.test.tsx
+     × never lets an in-flight answer replace a newer revision already seen 17ms
+     × labels fixture data on the page and on every role 26ms
+     × keeps unconfirmed requirements out of Met and shows a different qualification as a gap 12ms
+     × says paths are unavailable without an approved catalogue, and shows no fixture data 1004ms
+     × keeps the profile-only analysis and explains why paths are missing 10ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 18 passed (23)

@@ -54,6 +54,10 @@ export function CareerAgent() {
   const [exchanges, setExchanges] = useState<readonly Exchange[]>([]);
   const [revision, setRevision] = useState<number | null>(null);
   const fieldId = useId();
+  // Revisions only increase, so keep the newest one observed from any response.
+  const observe = useCallback((next: number) => {
+    setRevision((current) => (current === null ? next : Math.max(current, next)));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -76,14 +80,14 @@ export function CareerAgent() {
     function refresh() {
       careerApi
         .profileRevision()
-        .then(setRevision)
+        .then(observe)
         .catch(() => undefined);
     }
     window.addEventListener("focus", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [observe]);
 
   const submit = useCallback(
     async (event: SubmitEvent<HTMLFormElement>) => {
@@ -95,7 +99,9 @@ export function CareerAgent() {
       try {
         const answer = await careerApi.ask(text);
         setExchanges((previous) => [{ id: Date.now(), question: text, answer }, ...previous]);
-        setRevision(answer.profile_revision);
+        // A slow answer may have been built from an older revision than one already
+        // seen: never move the observed revision backwards, so it stays marked stale.
+        observe(answer.profile_revision);
         setQuestion("");
       } catch (caught) {
         setFailure(failureFor(caught));
@@ -103,7 +109,7 @@ export function CareerAgent() {
         setPending(false);
       }
     },
-    [question, pending],
+    [question, pending, observe],
   );
 
   if (loadError)

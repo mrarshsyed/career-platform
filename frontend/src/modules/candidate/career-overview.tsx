@@ -153,7 +153,9 @@ function NextSteps({ data }: { readonly data: CareerAnalysis }) {
         <CardTitle as="h3">Paths and next steps</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {paths.length > 0 ? (
+        {data.paths.status === "unavailable" ? (
+          <p className="text-body-sm text-muted-foreground">{data.catalogue.notice}</p>
+        ) : paths.length > 0 ? (
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-body-sm text-muted-foreground">

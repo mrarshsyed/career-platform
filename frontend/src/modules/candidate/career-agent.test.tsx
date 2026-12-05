@@ -9,6 +9,7 @@ const server = vi.hoisted(() => ({
   askError: null as Error | null,
   revision: 3,
   asked: [] as string[],
+  pending: null as Promise<AgentAnswer> | null,
 }));
 
 vi.mock("./career-api", async (importOriginal) => {
@@ -20,6 +21,7 @@ vi.mock("./career-api", async (importOriginal) => {
       agent: () => Promise.resolve(server.availability),
       ask: (question: string) => {
         server.asked.push(question);
+        if (server.pending) return server.pending;
         return server.askError ? Promise.reject(server.askError) : Promise.resolve(server.answer);
       },
       profileRevision: () => Promise.resolve(server.revision),
@@ -60,6 +62,7 @@ beforeEach(() => {
   server.askError = null;
   server.revision = 3;
   server.asked = [];
+  server.pending = null;
 });
 
 async function ask(text = "How does my SQL help?") {
@@ -151,5 +154,29 @@ describe("Career Agent", () => {
       await Promise.resolve();
     });
     expect(await screen.findByText(/Your profile changed after this answer/)).toBeInTheDocument();
+  });
+
+  it("never lets an in-flight answer replace a newer revision already seen", async () => {
+    let resolve: (value: AgentAnswer) => void = () => undefined;
+    const pendingAnswer = new Promise<AgentAnswer>((done) => {
+      resolve = done;
+    });
+    render(<CareerAgent />);
+    const box = await screen.findByLabelText("Ask about your career");
+    // The answer is built from revision 3 but arrives after revision 4 was observed.
+    server.pending = pendingAnswer;
+    fireEvent.change(box, { target: { value: "What next?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    server.revision = 4;
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      resolve(answer); // profile_revision 3
+      await pendingAnswer;
+    });
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument();
+    expect(screen.getByText(/Your profile changed after this answer/)).toBeInTheDocument();
   });
 });

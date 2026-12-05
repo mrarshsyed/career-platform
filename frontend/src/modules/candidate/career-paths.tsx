@@ -30,8 +30,14 @@ export const GROUPS: readonly {
   {
     id: "gaps",
     title: "Gaps to build",
-    hint: "Your profile shows these below what the role asks for.",
-    statuses: ["below_level", "insufficient_experience", "expired"],
+    hint: "Your profile shows these below, or different from, what the role asks for.",
+    statuses: ["below_level", "insufficient_experience", "expired", "not_matched"],
+  },
+  {
+    id: "unconfirmed",
+    title: "Not yet confirmed",
+    hint: "Your profile lists these, but without the detail needed to check them against the role. Add the detail to confirm them.",
+    statuses: ["level_unconfirmed", "unconfirmed"],
   },
   {
     id: "mentioned",
@@ -83,7 +89,11 @@ export function PathsContent({ data }: { readonly data: CareerAnalysis }) {
             {paths.unmatched_targets.join(", ")}: their requirements cannot be compared yet.
           </Alert>
         ) : null}
-        {paths.items.length === 0 ? (
+        {paths.status === "unavailable" ? (
+          <Alert tone="info" title="Career paths are not available yet">
+            {data.catalogue.notice}
+          </Alert>
+        ) : paths.items.length === 0 ? (
           <Card>
             <CardContent>
               <Insufficient>

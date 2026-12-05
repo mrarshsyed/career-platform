@@ -60,6 +60,8 @@ The candidate navigation already reserves these Package 4 items, so no screen is
 | Staleness | **Implemented:** analysis is computed on every read, so it is never stale; agent answers carry `profile_revision` and the UI marks an answer once the profile changes (checked on window focus) |
 | Live AI (Kimi), market data, job matching, applications, employer features, deployment | **Missing (not in scope)** |
 
+After the independent review of PR #12: production never loads the fixture catalogue and reports paths as unavailable; `met` requires saved evidence (`level_unconfirmed`, `unconfirmed`, `not_matched` added); the analysis and the Agent work from one consistent snapshot, released before the provider call. Details: [REVIEW_FIXES.md](REVIEW_FIXES.md).
+
 Routine choices made during implementation:
 
 - Evidence references are cited once each, in first-cited order (a duplicate was found by the browser test and fixed in `Snapshot.cite`; regression test `test_a8_evidence_refs_are_unique`).

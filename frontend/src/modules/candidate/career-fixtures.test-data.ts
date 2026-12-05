@@ -8,7 +8,7 @@ export const emptyAnalysis: CareerAnalysis = {
   version: "career-analysis-v1",
   profile_revision: 1,
   computed_at: "2026-12-05T10:00:00Z",
-  catalogue: { id: "fixture-roles-v1", fixture: true, notice: NOTICE },
+  catalogue: { id: "fixture-roles-v1", fixture: true, available: true, notice: NOTICE },
   level: {
     status: "insufficient_information",
     level: null,
@@ -25,7 +25,13 @@ export const emptyAnalysis: CareerAnalysis = {
       link: { label: "Add experience", href: "/career/onboarding?step=experience" },
     },
   ],
-  paths: { status: "insufficient_information", unmatched_targets: [], items: [], missing: [] },
+  paths: {
+    status: "insufficient_information",
+    reason: null,
+    unmatched_targets: [],
+    items: [],
+    missing: [],
+  },
   action_plan: [
     {
       id: "complete-setup",
@@ -65,6 +71,7 @@ export const fullAnalysis: CareerAnalysis = {
   missing_information: [],
   paths: {
     status: "available",
+    reason: null,
     unmatched_targets: ["Marine Biologist"],
     missing: [],
     items: [
@@ -113,6 +120,26 @@ export const fullAnalysis: CareerAnalysis = {
             basis,
           },
           {
+            id: "excel",
+            kind: "skill",
+            name: "Excel",
+            importance: "core",
+            status: "level_unconfirmed",
+            detail: "You list Excel without a level; this role asks for at least advanced.",
+            evidence: ["skill:s3"],
+            basis,
+          },
+          {
+            id: "degree",
+            kind: "education",
+            name: "Degree in a quantitative field",
+            importance: "helpful",
+            status: "not_matched",
+            detail: "You list BA in History; the field differs from what this role asks for.",
+            evidence: ["education:d1"],
+            basis,
+          },
+          {
             id: "data-visualisation",
             kind: "skill",
             name: "Data visualisation",
@@ -154,5 +181,40 @@ export const fullAnalysis: CareerAnalysis = {
     },
     "skill:s1": { kind: "skill", label: "SQL (Intermediate)", source: "manual" },
     "skill:s2": { kind: "skill", label: "Tableau", source: "manual" },
+    "skill:s3": { kind: "skill", label: "Excel", source: "manual" },
+    "education:d1": {
+      kind: "education",
+      label: "BA History, Example University",
+      source: "manual",
+    },
   },
+};
+
+/** Production: no approved role catalogue, so no fixture-derived paths or actions. */
+export const noCatalogueAnalysis: CareerAnalysis = {
+  ...fullAnalysis,
+  catalogue: {
+    id: null,
+    fixture: false,
+    available: false,
+    notice:
+      "Career path recommendations are not available yet: no approved role catalogue is configured.",
+  },
+  paths: {
+    status: "unavailable",
+    reason: "no_approved_catalogue",
+    unmatched_targets: [],
+    items: [],
+    missing: [],
+  },
+  action_plan: [
+    {
+      id: "missing-skill_levels",
+      priority: 1,
+      title: "Add skill levels",
+      reason: "Add a level to each skill.",
+      evidence: [],
+      link: { label: "Add skill levels", href: "/career/profile#profile-skills" },
+    },
+  ],
 };

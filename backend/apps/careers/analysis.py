@@ -16,6 +16,8 @@ from datetime import date
 from functools import cache
 from pathlib import Path
 
+from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from apps.candidates.models import CandidateProfile, CareerStage, Language, Skill, Source
@@ -46,7 +48,51 @@ PROFESSIONAL_LANGUAGE = {
 }
 MAX_PATHS = 4
 MAX_ACTIONS = 5
-GAP_STATUSES = ("below_level", "insufficient_experience", "expired")
+GAP_STATUSES = ("below_level", "insufficient_experience", "expired", "not_matched")
+UNCONFIRMED_STATUSES = ("level_unconfirmed", "unconfirmed")
+# Production never loads the fixture catalogue (DEC-4-2, IMP-086).
+CATALOGUE_UNAVAILABLE = {
+    "id": None,
+    "fixture": False,
+    "available": False,
+    "notice": "Career path recommendations are not available yet: no approved role "
+    "catalogue is configured. Your level, strengths and missing information come from "
+    "your profile alone.",
+}
+# Qualification levels recognised in free text, most specific first. Provisional.
+QUALIFICATION_LEVELS = [
+    ("doctorate", {"phd", "dphil", "doctorate", "doctor of philosophy", "edd"}),
+    ("master", {"master", "masters", "msc", "ma", "mba", "meng", "mphil", "mres", "llm"}),
+    (
+        "bachelor",
+        {"bachelor", "bachelors", "bsc", "ba", "beng", "bba", "bs", "llb", "bcom"},
+    ),
+    ("bootcamp", {"bootcamp", "boot camp"}),
+    (
+        "below_degree",
+        {
+            "diploma",
+            "certificate",
+            "high school",
+            "secondary school",
+            "a level",
+            "a levels",
+            "gcse",
+            "associate",
+            "foundation",
+        },
+    ),
+    ("degree", {"degree"}),
+]
+DEGREE_LEVELS = {"doctorate", "master", "bachelor", "degree"}
+LEVEL_NAMES = {
+    "doctorate": "a doctorate",
+    "master": "a master's degree",
+    "bachelor": "a bachelor's degree",
+    "degree": "a degree",
+    "bootcamp": "a bootcamp",
+    "below_degree": "a qualification below degree level",
+}
 
 
 # Text matching -------------------------------------------------------------------
@@ -67,14 +113,29 @@ def words(text: str) -> set[str]:
     return set(norm(text).split())
 
 
-@cache
+def catalogue_allowed() -> bool:
+    return bool(settings.CAREER_FIXTURE_CATALOGUE_ALLOWED)
+
+
+class CatalogueUnavailable(RuntimeError):
+    """Raised if anything tries to read the fixture catalogue where it is not allowed."""
+
+
 def catalogue() -> dict:
+    if not catalogue_allowed():
+        raise CatalogueUnavailable("The fixture role catalogue is not allowed here.")
+    return _load_catalogue()
+
+
+@cache
+def _load_catalogue() -> dict:
     with open(CATALOGUE_FILE, encoding="utf-8") as fh:
         data = json.load(fh)
     for role in data["roles"]:
         role["_aliases"] = sorted({norm(a) for a in [role["title"], *role["aliases"]]}, key=len)
         for req in role["requirements"]:
             req["_terms"] = {norm(t) for t in [req["name"], *req.get("aliases", [])]}
+            req["_fields"] = {norm(t) for t in req.get("fields", [])}
     return data
 
 
@@ -212,6 +273,21 @@ def snapshot(profile: CandidateProfile, today: date | None = None) -> Snapshot:
                 "source": "profile",
             }
     return snap
+
+
+def capture(profile: CandidateProfile, today: date | None = None) -> Snapshot:
+    """One consistent snapshot of the saved profile, with its revision.
+
+    Every profile write locks the profile row first (``candidates.services``), so
+    reading the row and its entries under the same lock sees one committed state:
+    no edit can land between the row and its entries. The lock is released when this
+    returns, before any slow work such as an AI provider call. Everything derived
+    from the snapshot (analysis, agent input, citation labels, revision) is then
+    computed from memory.
+    """
+    with transaction.atomic():
+        locked = CandidateProfile.objects.select_for_update().get(pk=profile.pk)
+        return snapshot(locked, today)
 
 
 def exp_ref(exp) -> str:
@@ -500,9 +576,11 @@ def evaluate(snap: Snapshot, role: dict, req: dict) -> dict:
                     f"level; this role asks for at least {need}."
                 )
             elif need and not skill.proficiency:
-                status = "met"
+                # Listed, but the profile cannot show the minimum level: not met.
+                status = "level_unconfirmed"
                 detail = (
-                    f"You list {skill.name}, without a level; this role asks for at least {need}."
+                    f"You list {skill.name} without a level; this role asks for at least "
+                    f"{need}. Add your level to confirm it."
                 )
             else:
                 status, detail = "met", f"You list {skill.name}."
@@ -537,19 +615,71 @@ def evaluate(snap: Snapshot, role: dict, req: dict) -> dict:
                 status, detail = "expired", f"Your {cert.name} certification has expired."
             else:
                 status, detail = "met", f"You hold {cert.name}."
-    elif req["kind"] == "education":
-        qualified = [e for e in snap.education if e.qualification]
-        if qualified:
-            edu = qualified[0]
-            evidence = [f"education:{edu.pk}"]
-            status = "met"
-            detail = (
-                f"You list {edu.qualification}"
-                + (f" in {edu.field_of_study}" if edu.field_of_study else "")
-                + f". The role asks for: {req['name']}."
-            )
+    elif req["kind"] == "education" and snap.education:
+        status, detail, evidence = evaluate_education(snap, req)
     out.update(status=status, detail=detail, evidence=snap.cite(*evidence))
     return out
+
+
+def qualification_level(text: str) -> str | None:
+    text = norm(text)
+    for level, terms in QUALIFICATION_LEVELS:
+        if any(contains(text, term) for term in terms):
+            return level
+    return None
+
+
+EDUCATION_ORDER = {"met": 0, "unconfirmed": 1, "not_matched": 2}
+
+
+def education_entry(edu, req: dict) -> tuple[str, str]:
+    """Compare one education entry with the stated requirement (level and field).
+    ``met`` only when the saved entry shows both; ``unconfirmed`` when it lacks the
+    detail to tell; ``not_matched`` when its detail differs from the requirement."""
+    accepted = set(req.get("accepted_levels", []))
+    accepted_levels = (DEGREE_LEVELS if "degree" in accepted else set()) | (accepted - {"degree"})
+    fields = req["_fields"]
+    level = qualification_level(edu.qualification)
+    stated_field = edu.field_of_study.strip()
+    field_text = norm(f"{edu.field_of_study} {edu.qualification}")
+    field_hit = not fields or any(contains(field_text, f) for f in fields)
+    field_known = bool(stated_field) or field_hit
+    shown = edu.qualification or "an education entry"
+    if stated_field:
+        shown += f" in {stated_field}"
+    if level is not None and accepted_levels and level not in accepted_levels:
+        return "not_matched", (
+            f"You list {shown}, which reads as {LEVEL_NAMES[level]}; this role asks for: "
+            f"{req['name']}."
+        )
+    if field_known and not field_hit:
+        return "not_matched", (
+            f"You list {shown}; the field differs from what this role asks for: {req['name']}."
+        )
+    if level is None and field_hit and fields:
+        return "unconfirmed", (
+            f"You list {shown}, but the qualification level is not clear from your "
+            f"profile; this role asks for: {req['name']}. Add the qualification to confirm it."
+        )
+    if level is None:
+        return "unconfirmed", (
+            f"Your education entry does not say the qualification or field; this role "
+            f"asks for: {req['name']}. Add them to confirm it."
+        )
+    if not field_hit:  # degree level shown, field not stated
+        return "unconfirmed", (
+            f"You list {shown}, without a field of study; this role asks for: "
+            f"{req['name']}. Add the field to confirm it."
+        )
+    return "met", f"You list {shown}, which matches: {req['name']}."
+
+
+def evaluate_education(snap: Snapshot, req: dict) -> tuple[str, str, list[str]]:
+    results = [(education_entry(edu, req), edu) for edu in snap.education]
+    best = min(EDUCATION_ORDER[status] for (status, _), _ in results)
+    chosen = [(detail, edu) for (status, detail), edu in results if EDUCATION_ORDER[status] == best]
+    status = next(s for s, rank in EDUCATION_ORDER.items() if rank == best)
+    return status, chosen[0][0], [f"education:{edu.pk}" for _, edu in chosen]
 
 
 def skill_coverage(snap: Snapshot, role: dict) -> tuple[int, int, list]:
@@ -566,6 +696,15 @@ def skill_coverage(snap: Snapshot, role: dict) -> tuple[int, int, list]:
 
 
 def paths(snap: Snapshot) -> dict:
+    if not catalogue_allowed():
+        # No approved role data: nothing fixture-derived, and say so explicitly.
+        return {
+            "status": "unavailable",
+            "reason": "no_approved_catalogue",
+            "unmatched_targets": [],
+            "items": [],
+            "missing": [],
+        }
     p = snap.profile
     chosen: dict[str, list] = {}
     order: list[str] = []
@@ -628,6 +767,7 @@ def paths(snap: Snapshot) -> dict:
         )
     result = {
         "status": "available" if items else "insufficient_information",
+        "reason": None,
         "unmatched_targets": unmatched,
         "items": items,
         "missing": [],
@@ -685,7 +825,25 @@ def action_plan(snap: Snapshot, path_result: dict, missing: list[str]) -> list[d
                     {"label": "Edit skills", "href": "/career/profile#profile-skills"},
                 )
         for req in ordered:
-            if req["status"] in GAP_STATUSES:
+            if req["status"] == "level_unconfirmed":
+                add(
+                    f"confirm-{req['id']}",
+                    f"Add your {req['name']} level",
+                    f"{req['detail']} ({req['importance']} requirement for {title}).",
+                    req["evidence"],
+                    {"label": "Edit skills", "href": "/career/profile#profile-skills"},
+                )
+            elif req["status"] == "unconfirmed" and req["kind"] == "education":
+                add(
+                    f"confirm-{req['id']}",
+                    "Add detail to your education",
+                    f"{req['detail']} ({req['importance']} requirement for {title}).",
+                    req["evidence"],
+                    {"label": "Edit education", "href": "/career/profile#profile-education"},
+                )
+        for req in ordered:
+            # A different qualification is shown on the path, not turned into a "build" step.
+            if req["status"] in GAP_STATUSES and req["kind"] != "education":
                 add(
                     f"build-{req['id']}",
                     f"Build {req['name']}",
@@ -715,8 +873,12 @@ def action_plan(snap: Snapshot, path_result: dict, missing: list[str]) -> list[d
 # Entry point -----------------------------------------------------------------------
 
 
-def analyse(profile: CandidateProfile, today: date | None = None) -> dict:
-    snap = snapshot(profile, today)
+def analyse(
+    profile: CandidateProfile, today: date | None = None, snap: Snapshot | None = None
+) -> dict:
+    """The analysis of one consistent snapshot (``capture``), never of live rows read
+    piecemeal. Pass ``snap`` to analyse a snapshot already captured."""
+    snap = snap or capture(profile, today)
     missing = missing_keys(snap)
     level = career_level(snap)
     strength = strengths(snap)
@@ -724,12 +886,21 @@ def analyse(profile: CandidateProfile, today: date | None = None) -> dict:
     plan = action_plan(snap, path_result, missing)
     for action in plan:
         snap.cite(*action["evidence"])
-    data = catalogue()
+    if catalogue_allowed():
+        data = catalogue()
+        catalogue_info = {
+            "id": data["id"],
+            "fixture": data["fixture"],
+            "available": True,
+            "notice": data["notice"],
+        }
+    else:
+        catalogue_info = dict(CATALOGUE_UNAVAILABLE)
     return {
         "version": VERSION,
-        "profile_revision": profile.revision,
+        "profile_revision": snap.profile.revision,
         "computed_at": timezone.now().isoformat().replace("+00:00", "Z"),
-        "catalogue": {"id": data["id"], "fixture": data["fixture"], "notice": data["notice"]},
+        "catalogue": catalogue_info,
         "level": level,
         "strengths": strength,
         "missing_information": [missing_item(k) for k in missing],

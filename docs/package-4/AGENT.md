@@ -4,11 +4,11 @@
 
 1. `IsCareerCandidate`, CSRF and the `career_agent` throttle (20 per hour per account).
 2. Validate the question (1–500 characters, plain text).
-3. Read the caller's saved profile (`request.user` only) and build the **minimized context** below, with fact references.
+3. Capture one consistent snapshot of the caller's saved profile (`request.user` only) under the profile row lock, then release the lock. The analysis, the **minimized context** below, the citation labels and the returned revision all come from this snapshot (review finding 3).
 4. Ensure the candidate's monthly budget row exists (the Package 3 helper, DEC-3-3 / DEC-4-4).
 5. `gateway.run("career.agent_answer", inputs, actor=request.user)`. The gateway already applies, in order: task and switches (configuration and the emergency switch), strict input validation, input size limit, atomic budget reservation on the platform and candidate budgets, the provider call with the task timeout, strict output validation, usage settlement and the ledger.
 6. **Post-validation in the view** (beyond the schema): every cited reference must be one supplied in this request's context; `supported` and `partial` must cite at least one fact; the answer must contain no URL. A failure is treated as invalid output (`503 agent_unavailable`, reason `ai_invalid_output`), and the ledger row is updated to `invalid_output`.
-7. Return the answer, the cited facts rendered from the database (labels never come from the model), `simulated = (provider == test)` and the profile revision.
+7. Return the answer, the cited facts rendered from the snapshot sent to the provider (labels never come from the model, and an edit made while the provider was answering does not change them), `simulated = (provider == test)` and the snapshot's profile revision.
 
 Nothing is written except the gateway ledger and budget counters. The question and the answer are not stored or logged (DEC-4-3).
 
@@ -30,7 +30,7 @@ Sent to the provider, as JSON inside `<profile_data>`:
 | Reference, name, proficiency for skills and languages | — |
 | Reference, name, issued and expiry month for certifications | Issuer |
 | Career stage, career direction, target role, desired roles, headline | Name, phone, city, country, summary, salary, notice period, job-search status, email, account data, documents |
-| Analysis summary: level label and top path titles | Any other candidate's data |
+| Analysis summary: level label; top path titles labelled as test fixture data, **only where the fixture catalogue is allowed** (in production: `"paths": "unavailable: no approved role catalogue"`) | Any other candidate's data |
 
 The question goes inside `<question>`. Each delimiter is escaped inside its data so data cannot close it. The context is capped well below `AI_MAX_INPUT_CHARS`.
 

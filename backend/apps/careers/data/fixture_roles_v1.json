@@ -53,7 +53,26 @@
      "kind": "education",
      "name": "Degree in a quantitative field",
      "importance": "helpful",
-     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data.",
+     "accepted_levels": [
+      "degree"
+     ],
+     "fields": [
+      "mathematics",
+      "maths",
+      "math",
+      "statistics",
+      "economics",
+      "econometrics",
+      "physics",
+      "engineering",
+      "computer science",
+      "data science",
+      "finance",
+      "accounting",
+      "actuarial science",
+      "operational research"
+     ]
     }
    ]
   },
@@ -337,7 +356,21 @@
      "kind": "education",
      "name": "Degree or bootcamp in computing",
      "importance": "helpful",
-     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data.",
+     "accepted_levels": [
+      "degree",
+      "bootcamp"
+     ],
+     "fields": [
+      "computer science",
+      "computing",
+      "software engineering",
+      "software development",
+      "web development",
+      "information technology",
+      "informatics",
+      "computer engineering"
+     ]
     }
    ]
   },

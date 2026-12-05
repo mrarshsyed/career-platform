@@ -91,9 +91,11 @@ Inputs that would make the analysis better. This is **not** Profile Strength, wh
 
 `backend/apps/careers/data/fixture_roles_v1.json`. **Synthetic test data**, written for this package, not market data. Every API response that uses it says so (`catalogue.fixture = true`, `catalogue.notice`), and the UI shows a *Test fixture data* label wherever a role or requirement appears.
 
+**Production gate (review finding 1):** where `CAREER_FIXTURE_CATALOGUE_ALLOWED` is false (always in production), the catalogue is never loaded (`analysis.catalogue()` raises), paths are `unavailable` with reason `no_approved_catalogue`, path-derived actions are omitted, and the Agent context carries no path titles. Development, CI and staging keep it, labelled.
+
 About ten roles in three families (data, software, operations/people), at several levels. Each role has:
 - `id`, `title`, `family`, `level`, `aliases` (title phrases that match it), `next` (roles it commonly leads to);
-- `requirements`: `{id, kind: skill | experience | certification | education, name, importance: core | helpful, min_proficiency?, min_months?, aliases?}`;
+- `requirements`: `{id, kind: skill | experience | certification | education, name, importance: core | helpful, min_proficiency?, min_months?, aliases?, accepted_levels?, fields?}`. Education requirements state the qualification levels they accept (`degree`, `bootcamp`) and the fields of study that match;
 - `basis`: *Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data.*
 
 ## 5. Career paths
@@ -111,14 +113,19 @@ A profile can show that a skill is present. It **cannot** prove that a skill is 
 
 | Status | Meaning | Group in the UI |
 |---|---|---|
-| `met` | Skill listed (at or above `min_proficiency` when one is set); experience or certification requirement satisfied | Met |
+| `met` | Saved evidence shows it: a listed skill (with a stated level at or above `min_proficiency` when one is set); enough months in matching roles; a current matching certification; an education entry whose level and field both match | Met |
 | `mentioned_not_listed` | Not a listed skill, but mentioned in an experience entry | Mentioned but not listed: add it if you have it |
+| `level_unconfirmed` | Skill listed **without a level** while the role sets `min_proficiency`: present, but the minimum cannot be confirmed | Not yet confirmed |
+| `unconfirmed` | Education entry that lacks the detail to compare: no recognisable qualification level, or a degree level with no field of study | Not yet confirmed |
 | `below_level` | Listed, but the stated proficiency is below the requirement's minimum | **Gap to build** |
 | `insufficient_experience` | Experience requirement with a measurable shortfall (for example 14 of 36 months in the family) | **Gap to build** |
 | `expired` | The matching certification has expired | **Gap to build** |
+| `not_matched` | Education entry with enough detail that differs from the requirement: a level it does not accept (for example a diploma for a degree) or another field | **Gap to build** (shown on the path; no "build" action) |
 | `not_mentioned` | The profile says nothing about it | Not in your profile: add it if you have it, or build it |
 
 Each requirement carries its `basis` (from the catalogue) and its evidence (the facts that met or partly met it).
+
+**Education matching.** The qualification text is read for a level (doctorate, master's, bachelor's, generic degree, bootcamp, below degree; provisional word lists in `analysis.QUALIFICATION_LEVELS`); the field is read from the field of study, or from the qualification text when no field is stated (for example *BSc Mathematics*). With several entries the best result wins (`met`, then `unconfirmed`, then `not_matched`) and only those entries are cited.
 
 ## 6. Action plan
 
@@ -126,8 +133,9 @@ At most five actions, ordered by priority. Each has `{id, priority, title, reaso
 
 1. Missing inputs that block an estimate or the paths (`experience`, `skills`, `target_role`).
 2. `mentioned_not_listed` core skills on the top path: *List X as a skill*, citing the experience that mentions it.
-3. Gaps to build on the top path (`below_level`, `insufficient_experience`, `expired`), core before helpful.
-4. `not_mentioned` core skills on the top path: *Add X if you have it, or plan to build it.*
-5. Other missing information (`experience_detail`, `skill_levels`, `career_stage`, `education`).
+3. Unconfirmed requirements on the top path: *Add your X level* (`level_unconfirmed`, links to skills) and *Add detail to your education* (`unconfirmed` education, links to education).
+4. Gaps to build on the top path (`below_level`, `insufficient_experience`, `expired`), core before helpful. A `not_matched` qualification is shown on the path but gets no action.
+5. `not_mentioned` core skills on the top path: *Add X if you have it, or plan to build it.*
+6. Other missing information (`experience_detail`, `skill_levels`, `career_stage`, `education`).
 
 No profile data → a single action: complete the profile set-up.

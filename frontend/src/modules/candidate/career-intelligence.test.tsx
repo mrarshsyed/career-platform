@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { CareerAnalysis } from "./career-api";
-import { emptyAnalysis, fullAnalysis } from "./career-fixtures.test-data";
+import { emptyAnalysis, fullAnalysis, noCatalogueAnalysis } from "./career-fixtures.test-data";
 
 const server = vi.hoisted(() => ({
   analysis: null as CareerAnalysis | null,
@@ -82,7 +82,7 @@ describe("Grow: career paths", () => {
     expect(
       within(card.closest("div") as HTMLElement).getByText("Test fixture data"),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/Basis: Synthetic requirement/).length).toBe(4);
+    expect(screen.getAllByText(/Basis: Synthetic requirement/).length).toBe(6);
   });
 
   it("separates gaps from facts the profile does not mention", async () => {
@@ -130,5 +130,40 @@ describe("Grow: career paths", () => {
     server.analysis = emptyAnalysis;
     render(<CareerPaths />);
     expect(await screen.findByText("Insufficient information")).toBeInTheDocument();
+  });
+
+  it("keeps unconfirmed requirements out of Met and shows a different qualification as a gap", async () => {
+    render(<CareerPaths />);
+    await screen.findByRole("heading", { name: "Senior Data Analyst" });
+    const group = (id: string) => document.querySelector(`[data-group="${id}"]`) as HTMLElement;
+    expect(
+      within(group("unconfirmed")).getByText(/You list Excel without a level/),
+    ).toBeInTheDocument();
+    expect(within(group("unconfirmed")).getByText(/without the detail needed/)).toBeInTheDocument();
+    expect(within(group("gaps")).getByText("Degree in a quantitative field")).toBeInTheDocument();
+    expect(within(group("met")).queryByText(/Excel/)).not.toBeInTheDocument();
+    expect(
+      within(group("met")).queryByText("Degree in a quantitative field"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says paths are unavailable without an approved catalogue, and shows no fixture data", async () => {
+    server.analysis = noCatalogueAnalysis;
+    render(<CareerPaths />);
+    expect(await screen.findByText("Career paths are not available yet")).toBeInTheDocument();
+    expect(screen.getByText(/no approved role catalogue is configured/)).toBeInTheDocument();
+    expect(screen.queryByText(/Test fixture data/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Insufficient information")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add skill levels" })).toBeInTheDocument();
+  });
+});
+
+describe("Career Home without an approved catalogue", () => {
+  it("keeps the profile-only analysis and explains why paths are missing", async () => {
+    server.analysis = noCatalogueAnalysis;
+    render(<CareerOverview />);
+    expect(await screen.findByText("Mid-level")).toBeInTheDocument();
+    expect(screen.getByText(/no approved role catalogue is configured/)).toBeInTheDocument();
+    expect(screen.queryByText(/Test fixture data/)).not.toBeInTheDocument();
   });
 });

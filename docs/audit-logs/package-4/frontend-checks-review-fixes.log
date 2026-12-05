@@ -1,0 +1,6 @@
+$ pnpm exec tsc --noEmit && pnpm lint && pnpm exec prettier --check . && pnpm exec vitest run   (after the PR #12 review fixes)
+tsc: no errors
+eslint: no problems
+All matched files use Prettier code style!
+ Test Files  28 passed (28)
+      Tests  336 passed (336)

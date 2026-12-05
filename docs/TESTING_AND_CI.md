@@ -221,5 +221,6 @@ Runbook and limitations: `docs/infrastructure/STAGING.md`. Local evidence: `docs
 | Backend agent | `apps/careers/tests/test_agent.py` | G1–G13: simulated answers citing supplied facts, insufficient evidence, minimized and escaped input, disabled gateway, platform and candidate budgets, malformed and unsupported output (invalid refs, URLs, uncited claims), throttle, read-only behaviour, isolation |
 | Frontend unit | `src/modules/candidate/career-intelligence.test.tsx`, `career-agent.test.tsx` | Overview and Grow states, fixture labels, requirement grouping, action plan links, agent availability, each failure reason, throttling, simulated label and stale marker |
 | Full stack | `e2e-fullstack/career.spec.ts` | Career Home, Grow and Career Agent against the real backend and the AI test provider, with axe checks |
+| Backend review fixes | `apps/careers/tests/test_review_fixes.py` | PR #12 findings: production fixture gate, evidence-based requirement statuses, consistent snapshot (real transactions: an edit while the provider answers, an edit blocked mid-snapshot) |
 
 No CI change: the full-stack job already runs the test provider with the gateway on and a platform budget; candidates get the development default budget.

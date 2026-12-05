@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 4: Career Intelligence** |
-| Status | **Implemented and tested; awaiting independent review.** Not merged, not deployed. |
+| Status | **Three independent review findings fixed (docs/package-4/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
 | Branch / base | `milestone/package-4-career-intelligence` from `main` at `d53a22b` (staging stack, PR #11; includes Package 3, PR #10) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 4 PR. Job matching, applications, employer features, deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |

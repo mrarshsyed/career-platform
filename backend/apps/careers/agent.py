@@ -114,13 +114,14 @@ def _month(value) -> str | None:
     return f"{value:%Y-%m}" if value else None
 
 
-def build_context(profile, result: dict | None = None) -> tuple[str, set[str]]:
+def build_context(snap: analysis.Snapshot, result: dict | None = None) -> tuple[str, set[str]]:
     """The minimized profile sent to the provider (AGENT.md, *Input minimization*) and
-    the set of refs it contains. Company, institution, issuer, name, contact,
-    location, summary and salary are never included."""
-    snap = analysis.snapshot(profile)
+    the set of refs it contains, built from one captured snapshot. Company,
+    institution, issuer, name, contact, location, summary and salary are never
+    included. Fixture-derived paths are included only where the fixture catalogue is
+    allowed (never in production)."""
     facts: list[dict] = []
-    p = profile
+    p = snap.profile
     for key, value in (
         ("career_stage", p.career_stage),
         ("career_direction", p.career_direction),
@@ -173,12 +174,14 @@ def build_context(profile, result: dict | None = None) -> tuple[str, set[str]]:
                 "expires": _month(cert.expires_month),
             }
         )
-    summary = {}
+    summary: dict = {}
     if result:
-        summary = {
-            "level": result["level"]["label"],
-            "paths": [path["role"]["title"] for path in result["paths"]["items"]],
-        }
+        summary["level"] = result["level"]["label"]
+        if result["catalogue"]["available"]:
+            summary["paths"] = [path["role"]["title"] for path in result["paths"]["items"]]
+            summary["paths_source"] = "test fixture catalogue, not market data"
+        else:
+            summary["paths"] = "unavailable: no approved role catalogue"
     payload = {"facts": facts, "analysis": summary}
     text = json.dumps(payload, ensure_ascii=False)
     while len(text) > CONTEXT_MAX and payload["facts"]:
@@ -221,8 +224,13 @@ def _invalid(request_id: str, code: str) -> AgentUnavailable:
 
 
 def ask(user, profile, question: str) -> dict:
-    result = analysis.analyse(profile)
-    context, refs = build_context(profile, result)
+    # One consistent snapshot: the analysis, the provider input, the citation labels
+    # and the revision all come from it. ``capture`` releases the profile lock before
+    # the provider is called, so edits during a slow answer are never blocked; such an
+    # answer reports the older revision and the UI marks it as stale.
+    snap = analysis.capture(profile)
+    result = analysis.analyse(snap.profile, snap=snap)
+    context, refs = build_context(snap, result)
     ensure_candidate_budget(user)
     try:
         answer = gateway.run(TASK, {"question": question, "context": context}, actor=user)
@@ -236,7 +244,7 @@ def ask(user, profile, question: str) -> dict:
         raise _invalid(answer.request_id, "ai_missing_reference")
     if URL.search(out["answer"]) or URL.search(out.get("limitations", "")):
         raise _invalid(answer.request_id, "ai_link_in_output")
-    facts = analysis.snapshot(profile).facts
+    facts = snap.facts  # labels as the provider saw them, never re-read
     from apps.ai.providers import get_provider
 
     provider = get_provider()
@@ -246,7 +254,7 @@ def ask(user, profile, question: str) -> dict:
         "supporting_facts": [{"ref": ref, **facts[ref]} for ref in cited if ref in facts],
         "limitations": out.get("limitations", ""),
         "simulated": getattr(provider, "name", "") == "test",
-        "profile_revision": profile.revision,
+        "profile_revision": snap.profile.revision,
         "request_id": answer.request_id,
     }
 
