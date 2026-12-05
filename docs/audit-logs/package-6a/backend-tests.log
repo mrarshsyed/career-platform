@@ -1,0 +1,84 @@
+$ ruff check . && ruff format --check .
+All checks passed!
+208 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test --parallel 1 --noinput (whole backend suite; verbosity 2 for the Package 6A modules below)
+Ran 519 tests in 166.888s
+OK (skipped=4)
+$ DJANGO_ENV=test python manage.py test --verbosity 2 apps.administration.tests.test_verification_permission apps.applications.tests.test_review_pause
+  Applying identity.0001_initial... OK
+  Applying tenancy.0001_initial... OK
+  Applying ai.0001_initial... OK
+  Applying ai.0002_gateway_control_row... OK
+  Applying tenancy.0002_organization_verification... OK
+  Applying jobs.0001_initial... OK
+  Applying applications.0001_initial... OK
+  Applying applications.0002_immutable_snapshot_trigger... OK
+  Applying applications.0003_pipeline... OK
+  Applying audit.0001_initial... OK
+  Applying audit.0002_append_only_trigger... OK
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying files.0001_initial... OK
+  Applying files.0002_package3_cv_purposes... OK
+  Applying candidates.0001_initial... OK
+  Applying documents.0001_initial... OK
+  Applying candidates.0002_certification_source_document_and_more... OK
+  Applying core.0001_rate_limit_cache_table... OK
+  Applying documents.0002_cv_versions... OK
+  Applying otp_totp.0001_initial... OK
+  Applying otp_totp.0002_auto_20190420_0723... OK
+  Applying otp_totp.0003_add_timestamps... OK
+  Applying otp_static.0001_initial... OK
+  Applying otp_static.0002_throttling... OK
+  Applying otp_static.0003_add_timestamps... OK
+  Applying identity.0002_one_confirmed_mfa_device_per_user... OK
+  Applying identity.0003_usersession_lineage... OK
+  Applying identity.0004_platformpermissiongrant... OK
+  Applying notifications.0001_initial... OK
+  Applying sessions.0001_initial... OK
+test_a1_authorized_admin_verifies_and_revokes_with_audit (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a1_authorized_admin_verifies_and_revokes_with_audit) ... ok
+test_a2_admin_without_grant_is_refused_and_audited (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a2_admin_without_grant_is_refused_and_audited) ... ok
+test_a2_revoking_needs_the_grant_too (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a2_revoking_needs_the_grant_too) ... ok
+test_a3_missing_mfa_and_non_admins (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a3_missing_mfa_and_non_admins) ... ok
+test_a4_inactive_account_refused (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a4_inactive_account_refused) ... ok
+test_a4_removed_grant_and_role_take_effect_in_open_sessions (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a4_removed_grant_and_role_take_effect_in_open_sessions) ... ok
+test_a5_grant_and_revoke_commands (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a5_grant_and_revoke_commands) ... ok
+test_a5_grant_refuses_non_admins_unknown_accounts_and_unknown_permissions (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a5_grant_refuses_non_admins_unknown_accounts_and_unknown_permissions) ... ok
+test_a5_provisioning_an_admin_grants_nothing (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_a5_provisioning_an_admin_grants_nothing) ... ok
+test_database_rejects_unknown_permission_and_duplicates (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_database_rejects_unknown_permission_and_duplicates) ... ok
+test_p1_audit_metadata_has_no_personal_content (apps.administration.tests.test_verification_permission.VerificationPermissionTests.test_p1_audit_metadata_has_no_personal_content) ... ok
+test_signed_in_before_revocation (apps.applications.tests.test_review_pause.CandidateSessionDuringPause.test_signed_in_before_revocation) ... ok
+test_p1_revocation_audit_holds_no_applicant_content (apps.applications.tests.test_review_pause.ReviewPauseTests.test_p1_revocation_audit_holds_no_applicant_content) ... ok
+test_r1_every_route_paused_for_owner_and_admin_in_open_sessions (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r1_every_route_paused_for_owner_and_admin_in_open_sessions) ... ok
+test_r1_status_change_refused_before_body_validation (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r1_status_change_refused_before_body_validation) ... ok
+test_r2_jobs_area_still_works_and_reports_the_pause (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r2_jobs_area_still_works_and_reports_the_pause) ... ok
+test_r2_other_organization_unaffected (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r2_other_organization_unaffected) ... ok
+test_r2_scope_and_role_checks_still_come_first (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r2_scope_and_role_checks_still_come_first) ... ok
+test_r3_reverification_does_not_restore_removed_or_demoted_members (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r3_reverification_does_not_restore_removed_or_demoted_members) ... ok
+test_r3_reverification_restores_access (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r3_reverification_restores_access) ... ok
+test_r3_suspended_organization_stays_refused_after_reverification (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r3_suspended_organization_stays_refused_after_reverification) ... ok
+test_r4_closed_or_expired_job_stays_reviewable_when_verified (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r4_closed_or_expired_job_stays_reviewable_when_verified) ... ok
+test_r5_candidate_reads_and_withdraws_during_the_pause (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r5_candidate_reads_and_withdraws_during_the_pause) ... ok
+test_r5_other_candidates_cannot_read_during_the_pause (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r5_other_candidates_cannot_read_during_the_pause) ... ok
+test_r5_rejected_application_not_withdrawable_during_the_pause (apps.applications.tests.test_review_pause.ReviewPauseTests.test_r5_rejected_application_not_withdrawable_during_the_pause) ... ok
+test_m1_migration_grants_nothing (apps.administration.tests.test_verification_permission.GrantMigrationTests.test_m1_migration_grants_nothing) ... ok
+test_c1_revocation_first_note_waits_then_refused (apps.applications.tests.test_review_pause.RevocationConcurrencyTests.test_c1_revocation_first_note_waits_then_refused) ... ok
+test_c1_revocation_first_status_change_waits_then_refused (apps.applications.tests.test_review_pause.RevocationConcurrencyTests.test_c1_revocation_first_status_change_waits_then_refused) ... ok
+test_c2_status_change_first_revocation_waits_and_change_stands (apps.applications.tests.test_review_pause.RevocationConcurrencyTests.test_c2_status_change_first_revocation_waits_and_change_stands) ... ok
+Candidate withdrawal does not touch the organization row, so a revocation in ... ok
+Ran 30 tests in 20.961s
+OK

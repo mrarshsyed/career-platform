@@ -124,7 +124,7 @@ No background task, no AI call, no new dependency.
 ## Limitations and assumptions
 
 - **Existing organizations start unverified** after `tenancy.0002`. Any organization already provisioned (for example on staging) must be verified by a platform admin before it can publish.
-- **One admin role verifies** (DEC-5A-1). A dedicated trust role is Package 6 (IMP-089).
+- **One admin role verifies** (DEC-5A-1). A dedicated trust role is Package 6 (IMP-089). _Superseded by Package 6A: verification also needs an explicit `verify_employers` grant (`docs/package-6a/`)._
 - **Recruiters cannot publish** until assignments or delegation exist (DEC-5A-3, IMP-089).
 - **Closing date** is entered as a calendar date and stored as 23:59:59 UTC of that day; the form allows up to 89 days ahead so the end of that day stays inside the 90-day window. The API accepts any instant within 90 days.
 - **Revocation** keeps jobs `published` in the database but invisible; re-verifying makes unexpired ones visible again. Drafts are never affected.

@@ -11,7 +11,8 @@ Default deny; role plus resource ownership, membership, job assignment, consent 
 | Change recruitment stage | no | authorized tenant/job | assigned job | delegated evaluation only | no by default |
 | Read internal notes | no | authorized job | assigned job | assigned evaluation scope | exceptional audited grant |
 | Manage tenant members | no | authorized tenant | no by default | no | restricted platform operation |
-| Verify employer/moderate job | no | no | no | no | designated trust role + MFA |
+| Verify employer/moderate job | no | no | no | no | designated trust role + MFA (verify/revoke implemented in 6A: `verify_employers` grant + MFA) |
 | Configure AI/provider | no | tenant limits later | no | no | designated AI admin + MFA |
 | Read private agent history | own | no | no | no | no by default |
+**Implemented so far (Package 6A):** verifying or revoking an employer needs an active platform admin, MFA in the session and an explicit `verify_employers` grant given and removed only by operator commands (`docs/package-6a/PROVISIONING.md`); being a platform admin alone is not enough. While an organization is not verified, its owners' and admins' applicant access (list, read, status, notes) is paused (`403 organization_unverified`); candidates keep reading and withdrawing their own applications. Job moderation is not implemented.
 Separate finance, viewer, approver and support roles; exact grants pending. No self-escalation, cross-tenant access or privilege inheritance from payment. Support grants time-limited, purpose-bound, audited and approved. Test positive and negative cases for every implemented action, including background tasks and object storage. Human approval for consequential agent actions. This matrix is not a final RBAC contract.

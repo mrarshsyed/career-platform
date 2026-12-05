@@ -68,3 +68,32 @@ Unique `(user, permission)`.
 | `/career/applications` | Unchanged |
 
 No background task, AI call, notification or new dependency.
+
+## Implementation status
+
+| Area | Status |
+|---|---|
+| Verification permission | **Implemented:** `identity.PlatformPermissionGrant` (`identity.0004`); `has_platform_permission` re-reads the grant, role, active flag and MFA on every request; `HasPlatformPermission` on `POST /admin/organizations/<id>/verification`; refused attempts by admins without the grant audited (`organization.verification_denied`) |
+| Grant and removal | **Implemented:** `grant_platform_permission` (refuses unknown accounts and non-admins; idempotent) and `revoke_platform_permission`, each audited (`platform_permission.granted` / `.revoked`); `provision_platform_admin` unchanged and grants nothing |
+| Admin screen | **Implemented:** `/admin/organizations` shows the Action column and confirmation only when `permissions.verify_organizations` is true; otherwise a *View only* notice |
+| Applicant pause | **Implemented:** `apps/applications/pipeline.py` checks verification after the job and role checks on every applicant route (`403 organization_unverified`); status changes and notes hold `FOR SHARE` on the organization row; tested with real concurrent transactions in both orders, and shown to fail without the lock |
+| Employer screens | **Implemented:** paused state (with page heading) on the applicant list and detail, including when a write is refused mid-session; paused note instead of the *Applicants* link in the job editor; unverified notice mentions applicant review |
+| Candidate | **Unchanged and tested:** list, detail and withdrawal work during the pause; a withdrawal is not blocked by an in-flight revocation |
+| Audit | **Implemented:** verification events gain `from_status` and `to_status` (the 5A `changes` entry is kept); `permission` added to the allow-list; no applicant, profile or note content (tested) |
+| Simulated | Nothing. Synthetic data in tests only |
+| Broader admin roles, granting through the UI, notifications, master data, deployment | **Missing (not in scope)** |
+
+## Migration notes
+
+- `identity.0004_platformpermissiongrant` only creates a table. It is safe to apply with the application running and is reversible (`migrate identity 0003` drops the table and every grant; re-grant afterwards).
+- **After deploying, nobody can verify or revoke employers** until an operator grants `verify_employers` (PROVISIONING.md, *After deploying Package 6A*). Existing platform admins keep read access to `/admin/organizations`.
+- No data migration: organizations keep their verification state. Any organization currently `unverified` that has applications (verification was revoked under 5C) is paused immediately on deploy.
+
+## Limitations
+
+- Grants are managed only through operator commands; there is no screen listing who holds the permission (use the audit events or the `identity_platformpermissiongrant` table). Grants are not time-limited.
+- No command removes the `platform_admin` role itself; removing it (directly in the database today) makes any grant inert.
+- Employers are not notified when verification is revoked or restored; they see the paused state on their next request.
+- Reads are not locked: a list or detail request that runs while a revocation is still uncommitted returns data as of that moment. Writes are serialized (DEC-6A-4). A page already rendered in the browser keeps its content until it is reloaded or the next action is refused.
+- An unknown organization ID returns `403` (not `404`) to an admin without the grant, because the grant is checked first.
+- The pause also applies to organizations that were never verified; they cannot have applications, so nothing changes for them in practice.

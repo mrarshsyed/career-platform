@@ -29,7 +29,7 @@ Reason: the baseline matrix (`docs/security/PERMISSION_MATRIX.md`) grants recrui
 | Add a note | ✓ | ✓ | `403` | `403` | `404` | `403` | `403` | `401` |
 | Withdraw (own application) | — | — | — | — | — | — | ✓ | `401` |
 
-Order of checks, as in 5A: authentication, employer membership, MFA (`403 mfa_required`), active organization, job lookup in the active organization (`404`), role (`403`), application lookup **within that job** (`404`), then state rules (`409`). An application ID from another job of the same organization is `404` under the wrong job. No route accepts an organization ID. Platform admins have no membership, so no access.
+Order of checks, as in 5A: authentication, employer membership, MFA (`403 mfa_required`), active organization, job lookup in the active organization (`404`), role (`403`), organization verified (`403 organization_unverified`, added in Package 6A), application lookup **within that job** (`404`), then state rules (`409`). An application ID from another job of the same organization is `404` under the wrong job. No route accepts an organization ID. Platform admins have no membership, so no access.
 
 ## Pipeline
 
@@ -50,7 +50,7 @@ Allowed transitions (everything else is `409 invalid_transition`):
 | `shortlisted` | `rejected` | `withdrawn` |
 | `rejected`, `withdrawn` | — | — |
 
-No backward moves, no skipping (`submitted` → `shortlisted` is refused) and no reopening (DEC-5C-2). Employer status changes and candidate withdrawal are allowed whatever the job's state (draft cannot have applications; published, expired or closed all allow them), and whatever the organization's verification state, as long as the organization and membership are active (DEC-5C-3).
+No backward moves, no skipping (`submitted` → `shortlisted` is refused) and no reopening (DEC-5C-2). Employer status changes and candidate withdrawal are allowed whatever the job's state (draft cannot have applications; published, expired or closed all allow them), as long as the organization and membership are active (DEC-5C-3). Since Package 6A, every employer applicant route also requires the organization to be verified (`403 organization_unverified` otherwise); candidate withdrawal does not.
 
 ## Concurrency and stale updates (DEC-5C-4)
 
@@ -122,7 +122,7 @@ No background task, AI call, notification or new dependency.
 |---|---|
 | DEC-5C-1 | Owners and admins only; recruiters and hiring managers `403` until job assignments exist |
 | DEC-5C-2 | Strictly forward pipeline, no skipping, no reopening of rejected or withdrawn applications |
-| DEC-5C-3 | Employers keep reviewing after a job closes or expires and after verification is revoked; withdrawn applications stay listed with their snapshot (retention remains IMP-093) |
+| DEC-5C-3 | Employers keep reviewing after a job closes or expires and after verification is revoked; withdrawn applications stay listed with their snapshot (retention remains IMP-093). _Partly superseded by Package 6A (DEC-6A-6): review is paused while the organization is not verified; closing and expiry still do not pause it._ |
 | DEC-5C-4 | Row lock plus application `revision`; the employer must send the revision it saw; candidate withdrawal needs no revision |
 | DEC-5C-5 | Notes are internal, append-only, owners and admins only, never in candidate responses or audit metadata |
 | DEC-5C-6 | Candidates see `rejected` as *Not selected*; no reason is recorded or shown |
