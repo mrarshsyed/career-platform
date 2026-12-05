@@ -2,6 +2,51 @@
 
 | | |
 |---|---|
+| Current package | **Package 3: Candidate Onboarding, CV, and Digital Twin** |
+| Status | **Implemented; the three findings from the independent review of PR #10 are addressed (IMP-079–IMP-081); awaiting re-review and owner approval.** Not merged, not deployed. |
+| Branch / base | `milestone/package-3-candidate-onboarding` from `main` at `322bafe` (Package 2B, PR #9) |
+| Date | 2026-12-05 |
+| Next | Package 4. **Not started; requires explicit approval.** |
+
+| Package | Status |
+|---|---|
+| 0 Blueprint consolidation | ✅ Approved and merged (PR #6, `32a47e5`) |
+| 1 Shared application foundation | ✅ Approved and merged (PR #7, `8dc4a4f`) |
+| 2A Identity and tenant isolation | ✅ Approved and merged (PR #8, `053786d`) |
+| 2B Background jobs, private storage, AI gateway | ✅ Approved and merged (PR #9, `322bafe`) |
+| 3 Candidate onboarding, CV and Digital Twin | **Implemented; review findings addressed; awaiting re-review** |
+| 4–7 | Not started |
+
+## Package 3 summary
+
+| Area | Status |
+|---|---|
+| Candidate profile and onboarding | **Implemented:** candidate-owned profile and sections with server-side validation and optimistic revisions; resumable onboarding saved on the server (CV or manual path, any device); deterministic profile strength with the fields still needed; the getting-started area is reachable before onboarding is complete (`package-3/ONBOARDING.md`) |
+| CV upload and scan | **Implemented:** private PDF and DOCX uploads through the Package 2B storage and ClamAV pipeline; only clean files reach extraction; no request path touches the broker (IMP-069 resolved); per-candidate serialized deduplication and limits, with S3 cleanup and an hourly orphan sweep (IMP-080, IMP-076) (`package-3/CV_PIPELINE.md`) |
+| Extraction and review | **Implemented with the test provider only:** background extraction through the AI gateway, CV text treated as untrusted (resource-limited parser subprocess with an explicit minimal environment and no worker credentials, IMP-081; delimited prompt, strict output validation); results stored as a draft the candidate edits, rejects or confirms, against the profile revision they reviewed (IMP-079); confirmed data never overwritten without explicit approval; bounded, duplicate-safe retries. **Simulated:** extraction output comes from the deterministic synthetic test provider; live Kimi is not configured (IMP-068, IMP-077) |
+| Digital Twin and CV versions | **Implemented:** the confirmed profile is the editable Digital Twin (`/career/profile`); basic CV (template `basic-v1`) generated from confirmed facts as PDF (embedded Noto Sans) or DOCX, previewed and downloaded, generated only from the preview revision the candidate saw (IMP-079); immutable versions; the original upload kept separately (`package-3/CV_VERSIONS.md`) |
+| Employer access | **None by default:** every route is under `/me/`; employers and admins get `403`, other candidates `404`, and the Package 2B file endpoint `404` (`package-3/PERMISSIONS.md`) |
+| Retention and deletion | **Designed, not implemented:** policy awaits the owner (IMP-063); proposals in `package-3/RETENTION_AND_DELETION.md` |
+| Parser filesystem and network isolation | **Missing; deployment gate** before real candidate files are processed (IMP-081) |
+| Live S3, Kimi, public registration, deployment | **Missing (not authorized)** |
+
+Design record (committed before coding): `package-3/`. Evidence: `audit-logs/package-3/README.md`. Register: IMP-069 resolved pending review; new entries IMP-074–IMP-078; review findings IMP-079–IMP-081; IMP-076 resolved; IMP-075 moved to before launch.
+
+### Next owner actions
+
+1. Independent re-review of PR #10, then merge approval.
+2. Separately: retention periods (IMP-063), live S3 and Kimi configuration (IMP-068, IMP-077), excluded profile fields (IMP-074), Arabic PDF support before launch (IMP-075), parser sandbox with the worker hosting decision (IMP-081), deployment, Package 4.
+
+---
+
+The following is the earlier status (Package 2B), kept as history, not current authorization:
+
+## Package 2B status (history)
+
+_Superseded: Package 2B was later approved and merged (PR #9, `322bafe`)._
+
+| | |
+|---|---|
 | Current package | **Package 2B: Background Jobs, Private Storage, and AI Gateway** |
 | Status | **Independent review findings addressed (IMP-071–IMP-073). Awaiting independent re-review and owner approval.** Not merged, not deployed. |
 | Branch / base | `milestone/package-2b-jobs-storage-ai` from `main` at `053786d` (Package 2A, PR #8) |

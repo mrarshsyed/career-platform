@@ -76,7 +76,9 @@ class StoreTests(StorageTestCase):
         self.assertEqual(head["ServerSideEncryption"], "AES256")
         self.assertEqual(head["ContentType"], "application/octet-stream")
         self.assertEqual(stored.original_name, "CV final.pdf")
-        self.assertEqual(len(callbacks), 1)  # the scan is queued after commit
+        # Package 3 (IMP-069): nothing is published or queued from the caller; the
+        # scan sweep picks the file up.
+        self.assertEqual(len(callbacks), 0)
         self.assertTrue(
             AuditEvent.objects.filter(event_type="file.stored", target_user=self.candidate).exists()
         )

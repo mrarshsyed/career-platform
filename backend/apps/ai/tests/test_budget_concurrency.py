@@ -8,7 +8,7 @@ from django.db import connections
 from django.test import override_settings
 
 from apps.ai import gateway, registry
-from apps.ai.models import Budget, GatewayRequest
+from apps.ai.models import Budget, GatewayControl, GatewayRequest
 from apps.ai.providers import ProviderResponse
 from apps.ai.providers.testing import test_provider
 from apps.ai.testing import echo_task, set_budget
@@ -25,6 +25,9 @@ class ConcurrentBudgetTests(TruncatingTestCase):
         super().setUp()
         test_provider.reset()
         self.addCleanup(test_provider.reset)
+        # The emergency switch row comes from a data migration; an earlier truncating
+        # test case in the same run may have removed it.
+        GatewayControl.objects.get_or_create(pk=1, defaults={"enabled": True})
         task = registry.register(echo_task())
         self.addCleanup(registry.unregister, task.name)
 

@@ -17,13 +17,16 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly fields: Record<string, string[]>;
+  /** The whole response body, for errors that carry more than the envelope. */
+  readonly payload: unknown;
 
-  constructor(status: number, body: ApiErrorBody) {
+  constructor(status: number, body: ApiErrorBody, payload?: unknown) {
     super(body.message);
     this.name = "ApiError";
     this.status = status;
     this.code = body.code;
     this.fields = body.fields ?? {};
+    this.payload = payload;
   }
 }
 
@@ -72,6 +75,7 @@ export async function apiRequest<T>(
     throw new ApiError(
       response.status,
       error ?? { code: "server_error", message: "Something went wrong. Try again later." },
+      data,
     );
   }
   return data as T;
@@ -80,4 +84,7 @@ export async function apiRequest<T>(
 export const api = {
   get: <T>(path: string) => apiRequest<T>("GET", path),
   post: <T>(path: string, body?: unknown) => apiRequest<T>("POST", path, body),
+  put: <T>(path: string, body?: unknown) => apiRequest<T>("PUT", path, body),
+  patch: <T>(path: string, body?: unknown) => apiRequest<T>("PATCH", path, body),
+  delete: (path: string) => apiRequest<undefined>("DELETE", path),
 };

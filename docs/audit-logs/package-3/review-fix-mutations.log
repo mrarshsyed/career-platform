@@ -1,0 +1,121 @@
+== M1 claim ignores the clean check
+-                 .filter(due, document__stored_file__state=FileState.CLEAN)
++                 .filter(due)
+   FAIL: test_a_quarantined_file_is_never_claimed (apps.documents.tests.test_pipeline.ExtractionTests.test_a_quarantined_file_is_never_claimed)
+   Ran 66 tests in 39.554s
+   FAILED (failures=1)
+== M2 confirm ignores an earlier decision
+-         if draft.state != ExtractionDraft.State.PENDING_REVIEW:
++         if False:
+-         if draft.state != ExtractionDraft.State.PENDING_REVIEW:
++         if False:
+   FAIL: test_a_second_confirmation_applies_nothing (apps.documents.tests.test_review.DecisionOnceTests.test_a_second_confirmation_applies_nothing)
+   FAIL: test_reject_applies_nothing_and_a_second_decision_is_refused (apps.documents.tests.test_review.DecisionOnceTests.test_reject_applies_nothing_and_a_second_decision_is_refused)
+   FAIL: test_concurrent_confirmations_apply_exactly_once (apps.documents.tests.test_concurrency.DuplicateConfirmationTests.test_concurrent_confirmations_apply_exactly_once)
+   Ran 66 tests in 39.951s
+   FAILED (failures=3)
+== M3 confirm ignores conflicts
+-         if conflicts:
++         if False:
+   FAIL: test_conflicts_need_explicit_replace (apps.documents.tests.test_review.NeverOverwriteTests.test_conflicts_need_explicit_replace)
+   Ran 66 tests in 41.614s
+   FAILED (failures=1)
+== M4 extraction skips the digest check
+-     if hashlib.sha256(data).hexdigest() != fresh.sha256:
++     if False:
+   FAIL: test_a_changed_clean_object_fails_the_digest_check (apps.documents.tests.test_pipeline.ExtractionTests.test_a_changed_clean_object_fails_the_digest_check)
+   Ran 66 tests in 40.199s
+   FAILED (failures=1)
+== M5 success ignores the claim token
+-             pk=job.pk, claim_token=job.claim_token, state=State.RUNNING
++             pk=job.pk, state=State.RUNNING
+-         pk=job.pk, claim_token=job.claim_token, state=State.RUNNING
++         pk=job.pk, state=State.RUNNING
+   FAIL: test_a_worker_whose_lease_was_taken_over_cannot_record_first (apps.documents.tests.test_concurrency.DuplicatedJobTests.test_a_worker_whose_lease_was_taken_over_cannot_record_first)
+   Ran 66 tests in 39.859s
+   FAILED (failures=1)
+== M6 generation without the profile lock
+-         profile = lock_profile(user)
++         profile = get_profile(user)
+   FAIL: test_concurrent_generation_creates_one_version (apps.documents.tests.test_concurrency.ConcurrentGenerationTests.test_concurrent_generation_creates_one_version)
+   Ran 66 tests in 40.752s
+   FAILED (failures=1)
+== M7 versions become mutable
+-         if not self._state.adding:
++         if False:
+   FAIL: test_versions_are_immutable (apps.documents.tests.test_versions.VersioningTests.test_versions_are_immutable)
+   Ran 66 tests in 40.785s
+   FAILED (failures=1)
+== M8 regeneration ignores the existing version
+-         if existing is not None:
++         if False:
+   FAIL: test_regenerating_unchanged_facts_returns_the_existing_version (apps.documents.tests.test_versions.VersioningTests.test_regenerating_unchanged_facts_returns_the_existing_version)
+   FAIL: test_concurrent_generation_creates_one_version (apps.documents.tests.test_concurrency.ConcurrentGenerationTests.test_concurrent_generation_creates_one_version)
+   Ran 66 tests in 40.211s
+   FAILED (failures=2)
+== M9 confirm ignores the reviewed revision
+-         if profile.revision != body["profile_revision"]:
++         if False:
+   FAIL: test_a_change_on_another_device_refuses_the_confirmation (apps.documents.tests.test_review.ReviewedRevisionTests.test_a_change_on_another_device_refuses_the_confirmation)
+   FAIL: test_a_revision_ahead_of_the_profile_is_also_refused (apps.documents.tests.test_review.ReviewedRevisionTests.test_a_revision_ahead_of_the_profile_is_also_refused)
+   Ran 66 tests in 40.155s
+   FAILED (failures=2)
+== M10 generation ignores the reviewed revision
+-         if profile.revision != reviewed_revision:
++         if False:
+   FAIL: test_a_change_on_another_device_refuses_generation (apps.documents.tests.test_versions.ReviewedPreviewTests.test_a_change_on_another_device_refuses_generation)
+   FAIL: test_an_existing_version_is_not_returned_for_a_stale_preview (apps.documents.tests.test_versions.ReviewedPreviewTests.test_an_existing_version_is_not_returned_for_a_stale_preview)
+   Ran 66 tests in 40.408s
+   FAILED (failures=2)
+== M11 upload without the per-candidate lock
+-             lock_profile(user)
++             get_profile(user)
+   FAIL: test_concurrent_distinct_cvs_stay_within_the_limit (apps.documents.tests.test_concurrency.ConcurrentUploadTests.test_concurrent_distinct_cvs_stay_within_the_limit)
+   Ran 66 tests in 40.064s
+   FAILED (failures=1)
+== M12 store keeps the object when its row fails
+-         discard_object(stored.quarantine_key)
++         pass
+   FAIL: test_a_failure_saving_the_file_row_removes_the_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_a_failure_saving_the_file_row_removes_the_object)
+   Ran 66 tests in 40.512s
+   FAILED (failures=1)
+== M13 upload caller skips cleanup
+-             files.discard_object(key)
++             pass
+   FAIL: test_a_database_failure_after_the_upload_write_leaves_no_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_a_database_failure_after_the_upload_write_leaves_no_object)
+   FAIL: test_when_the_immediate_delete_fails_the_sweep_removes_the_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_when_the_immediate_delete_fails_the_sweep_removes_the_object)
+   Ran 66 tests in 39.795s
+   FAILED (failures=2)
+== M14 generation caller skips cleanup
+-             files.discard_object(key)
++             pass
+   FAIL: test_a_database_failure_after_generation_leaves_no_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_a_database_failure_after_generation_leaves_no_object)
+   Ran 66 tests in 39.850s
+   FAILED (failures=1)
+== M15 sweep ignores stored-file rows
+-         if pk in known:
++         if False:
+   FAIL: test_old_orphans_are_deleted_and_referenced_objects_kept (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_old_orphans_are_deleted_and_referenced_objects_kept)
+   FAIL: test_the_command_reports_counts_and_supports_a_dry_run (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_the_command_reports_counts_and_supports_a_dry_run)
+   Ran 66 tests in 39.391s
+   FAILED (failures=2)
+== M16 sweep ignores the grace period
+-             if modified > cutoff:
++             if False:
+   FAIL: test_when_the_immediate_delete_fails_the_sweep_removes_the_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_when_the_immediate_delete_fails_the_sweep_removes_the_object)
+   FAIL: test_recent_orphans_are_kept (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_recent_orphans_are_kept)
+   Ran 66 tests in 39.522s
+   FAILED (failures=2)
+== M17 parser inherits the worker environment
+-             env=parser_env(),
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='POSTGRES_PASSWORD')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='REDIS_URL')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='AWS_ACCESS_KEY_ID')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='AWS_SECRET_ACCESS_KEY')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='AWS_SESSION_TOKEN')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='AI_KIMI_API_KEY')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='DJANGO_SECRET_KEY')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) (name='EMAIL_HOST_PASSWORD')
+   FAIL: test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser)
+   Ran 66 tests in 39.903s
+   FAILED (failures=9)

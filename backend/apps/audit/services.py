@@ -26,6 +26,19 @@ ALLOWED_METADATA = frozenset(
         "scope",
         "limit",
         "enabled",
+        # Package 3: CV documents, extraction and generated versions (IDs, states,
+        # codes and counts only; never names, CV text or profile values).
+        "document_id",
+        "job_id",
+        "draft_id",
+        "attempt",
+        "error_code",
+        "applied",
+        "skipped",
+        "replaced",
+        "version_id",
+        "format",
+        "profile_revision",
     }
 )
 

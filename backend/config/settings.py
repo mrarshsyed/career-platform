@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.files",
     "apps.ai",
+    "apps.candidates",
+    "apps.documents",
 ]
 
 MIDDLEWARE = [
@@ -174,6 +176,10 @@ REST_FRAMEWORK = {
         "reset_confirm_ip": "30/hour",
         "mfa_ip": "30/hour",
         "mfa_user": "10/15m",
+        # Package 3: candidate profile writes (autosave included).
+        "candidate_write": "600/hour",
+        "cv_upload": "10/day",
+        "cv_version": "30/day",
     },
 }
 
@@ -213,8 +219,8 @@ CELERY_TIMEZONE = "UTC"
 CELERY_BROKER_CONNECTION_TIMEOUT = 2
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Publishing must never hang its caller when Redis is down. Web requests publish
-# nothing for email (the beat sweep below is the outbox dispatcher); the file-scan
-# publish after storing a file uses this policy, and the scan sweep is its backstop.
+# nothing: email, scans and CV extraction are picked up by the beat sweeps below.
+# Only the operator's files_rescan command publishes, with this policy.
 CELERY_TASK_PUBLISH_RETRY_POLICY = {
     "max_retries": 2,
     "interval_start": 0,
@@ -222,6 +228,9 @@ CELERY_TASK_PUBLISH_RETRY_POLICY = {
     "interval_max": 0.5,
 }
 EMAIL_DISPATCH_INTERVAL_SECONDS = 5.0
+FILES_SCAN_INTERVAL_SECONDS = 5.0
+CV_EXTRACTION_INTERVAL_SECONDS = 5.0
+FILES_ORPHAN_SWEEP_SECONDS = 3600.0
 CELERY_BEAT_SCHEDULE = {
     # The email outbox dispatcher: picks up committed outbox rows from PostgreSQL.
     # A sweep not started within its interval is dropped; the next one replaces it.
@@ -230,9 +239,23 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": EMAIL_DISPATCH_INTERVAL_SECONDS,
         "options": {"expires": EMAIL_DISPATCH_INTERVAL_SECONDS},
     },
+    # The scan sweep is the only scan trigger for uploads (Package 3, IMP-069).
     "dispatch-due-scans": {
         "task": "files.dispatch_due_scans",
-        "schedule": 60.0,
+        "schedule": FILES_SCAN_INTERVAL_SECONDS,
+        "options": {"expires": FILES_SCAN_INTERVAL_SECONDS},
+    },
+    # CV extraction (apps/documents, docs/package-3/CV_PIPELINE.md).
+    "dispatch-due-extractions": {
+        "task": "documents.dispatch_due_extractions",
+        "schedule": CV_EXTRACTION_INTERVAL_SECONDS,
+        "options": {"expires": CV_EXTRACTION_INTERVAL_SECONDS},
+    },
+    # Deletes S3 objects whose row never committed (apps/files/reconcile.py).
+    "reconcile-file-orphans": {
+        "task": "files.reconcile_orphans",
+        "schedule": FILES_ORPHAN_SWEEP_SECONDS,
+        "options": {"expires": FILES_ORPHAN_SWEEP_SECONDS},
     },
 }
 
@@ -252,6 +275,9 @@ FILES_MAX_BYTES = 10 * 1024 * 1024
 FILES_SCAN_MAX_ATTEMPTS = 6
 FILES_SCAN_LEASE_SECONDS = 600
 FILES_SCAN_BATCH_SIZE = 20
+# An object with no row is deleted only once older than this: far longer than any
+# upload or generation transaction (apps/files/reconcile.py).
+FILES_ORPHAN_GRACE_SECONDS = 3600
 CLAMAV_HOST = ENV.clamav_host
 CLAMAV_PORT = ENV.clamav_port
 CLAMAV_CONNECT_TIMEOUT = 5
@@ -268,6 +294,15 @@ AI_KIMI_API_KEY = ENV.ai_kimi_api_key
 AI_MAX_TASK_TIMEOUT_SECONDS = 120
 AI_MAX_INPUT_CHARS = 50_000
 AI_MAX_RESPONSE_BYTES = 1024 * 1024
+AI_CANDIDATE_MONTHLY_TOKENS = ENV.ai_candidate_monthly_tokens
+
+# CV upload and extraction (apps/documents, docs/package-3/CV_PIPELINE.md).
+CV_EXTRACTION_MAX_ATTEMPTS = 3
+CV_EXTRACTION_LEASE_SECONDS = 300
+CV_EXTRACTION_BATCH_SIZE = 10
+CV_MAX_DOCUMENTS = 20
+CV_MAX_VERSIONS = 100
+CV_EXTRACT_TEXT_CHARS = 40_000
 
 # Temporary working name (D-012: the permanent brand is undecided). Used in email
 # subjects and as the issuer shown in authenticator apps.

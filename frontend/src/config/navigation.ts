@@ -56,13 +56,14 @@ function item(
   icon: IconName,
   plannedPackage: number,
   summary: string,
+  status: FeatureStatus = "unavailable",
 ): NavItem {
   return {
     id: segment || "home",
     segment,
     label,
     icon,
-    status: "unavailable",
+    status,
     plannedPackage,
     summary,
   };
@@ -131,6 +132,7 @@ export const candidateNavigation: AreaNavigation = {
       "user",
       3,
       "Your Digital Twin: experience, skills and evidence.",
+      "available", // Package 3: /career/profile
     ),
   ],
 };
