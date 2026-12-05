@@ -84,6 +84,7 @@ export const candidateNavigation: AreaNavigation = {
           "home",
           4,
           "Your career dashboard: profile strength, analysis and next steps.",
+          "available", // Package 4
         ),
         item(
           "opportunities",
@@ -104,14 +105,16 @@ export const candidateNavigation: AreaNavigation = {
           "Grow",
           "trending-up",
           4,
-          "Skill gaps, a capability passport and growth recommendations.",
+          "Career paths, skill gaps and a prioritized plan from your profile.",
+          "available", // Package 4
         ),
         item(
           "agent",
           "Career Agent",
           "bot",
           4,
-          "A contextual career agent that works from your own profile.",
+          "A read-only career agent that answers from your own profile.",
+          "available", // Package 4
         ),
       ],
     },
