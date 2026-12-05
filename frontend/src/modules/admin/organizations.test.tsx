@@ -1,0 +1,77 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const calls = vi.hoisted(() => ({
+  requests: [] as { method: string; path: string; body: unknown }[],
+}));
+
+const unverified = {
+  id: "o1",
+  name: "Acme",
+  slug: "acme",
+  status: "active",
+  member_count: 2,
+  verification_status: "unverified",
+  verified_at: null,
+  verified_by: null,
+  created_at: "2026-12-01T00:00:00Z",
+};
+
+vi.mock("@/lib/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+  return {
+    ...actual,
+    api: {
+      get: (path: string) => {
+        calls.requests.push({ method: "GET", path, body: undefined });
+        return Promise.resolve({ organizations: [unverified] });
+      },
+      post: (path: string, body: unknown) => {
+        calls.requests.push({ method: "POST", path, body });
+        return Promise.resolve({
+          ...unverified,
+          verification_status: "verified",
+          verified_at: "2026-12-05T10:00:00Z",
+          verified_by: { id: "a1", full_name: "Platform Admin" },
+        });
+      },
+    },
+  };
+});
+
+const { OrganizationVerification } = await import("./organizations");
+
+beforeEach(() => {
+  calls.requests = [];
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  });
+});
+
+describe("OrganizationVerification", () => {
+  it("verifies an organization after confirmation and shows who verified it", async () => {
+    render(<OrganizationVerification />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verify Acme" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Verify Acme?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Verify organization" }));
+    expect(await screen.findByText("Acme is verified and can publish jobs.")).toBeInTheDocument();
+    expect(calls.requests.at(-1)).toEqual({
+      method: "POST",
+      path: "/admin/organizations/o1/verification",
+      body: { action: "verify" },
+    });
+    expect(screen.getByText(/Platform Admin, 5 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Revoke verification for Acme" })).toBeVisible();
+  });
+
+  it("does nothing when the confirmation is cancelled", async () => {
+    render(<OrganizationVerification />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verify Acme" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(calls.requests.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+});

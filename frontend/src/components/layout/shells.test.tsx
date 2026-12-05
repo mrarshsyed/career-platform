@@ -97,7 +97,10 @@ describe("WorkspaceShell", () => {
     const active = links.filter((link) => link.getAttribute("aria-current") === "page");
     expect(active).toHaveLength(1);
     expect(active[0]).toHaveAttribute("href", `${navigation.basePath}/settings`);
-    expect(within(sidebar).getAllByText(", not available yet")).toHaveLength(links.length);
+    const unavailable = navigation.sections
+      .flatMap((section) => section.items)
+      .filter((item) => item.status === "unavailable");
+    expect(within(sidebar).getAllByText(", not available yet")).toHaveLength(unavailable.length);
   });
 
   it("opens the mobile navigation drawer as a modal dialog", () => {
