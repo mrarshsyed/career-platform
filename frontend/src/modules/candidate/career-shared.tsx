@@ -32,7 +32,9 @@ export function Evidence({
   readonly facts: Readonly<Record<string, Fact>>;
   readonly label?: string;
 }) {
-  const items = refs.map((ref) => ({ ref, fact: facts[ref] })).filter((item) => item.fact);
+  const items = [...new Set(refs)]
+    .map((ref) => ({ ref, fact: facts[ref] }))
+    .filter((item) => item.fact);
   if (items.length === 0) return null;
   return (
     <div className="text-body-sm text-muted-foreground">

@@ -138,7 +138,8 @@ class Snapshot:
     cited: set = field(default_factory=set)
 
     def cite(self, *refs: str) -> list[str]:
-        refs = [r for r in refs if r in self.facts]
+        # Known facts only, each once, in first-cited order.
+        refs = list(dict.fromkeys(r for r in refs if r in self.facts))
         self.cited.update(refs)
         return refs
 

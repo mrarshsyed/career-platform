@@ -1,0 +1,911 @@
+$ DJANGO_ENV=test python manage.py test apps.careers apps.ai apps.candidates apps.documents --parallel 1 -v 2
+Found 181 test(s).
+Creating test database for alias 'default' ('test_cp_ci')...
+Operations to perform:
+  Synchronize unmigrated apps: careers, django_otp, rest_framework
+  Apply all migrations: ai, audit, auth, candidates, contenttypes, core, documents, files, identity, notifications, otp_static, otp_totp, sessions, tenancy
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying identity.0001_initial... OK
+  Applying tenancy.0001_initial... OK
+  Applying ai.0001_initial... OK
+  Applying ai.0002_gateway_control_row... OK
+  Applying audit.0001_initial... OK
+  Applying audit.0002_append_only_trigger... OK
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying files.0001_initial... OK
+  Applying files.0002_package3_cv_purposes... OK
+  Applying candidates.0001_initial... OK
+  Applying documents.0001_initial... OK
+  Applying candidates.0002_certification_source_document_and_more... OK
+  Applying core.0001_rate_limit_cache_table... OK
+  Applying documents.0002_cv_versions... OK
+  Applying otp_totp.0001_initial... OK
+  Applying otp_totp.0002_auto_20190420_0723... OK
+  Applying otp_totp.0003_add_timestamps... OK
+  Applying otp_static.0001_initial... OK
+  Applying otp_static.0002_throttling... OK
+  Applying otp_static.0003_add_timestamps... OK
+  Applying identity.0002_one_confirmed_mfa_device_per_user... OK
+  Applying identity.0003_usersession_lineage... OK
+  Applying notifications.0001_initial... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_availability_reports_simulated_and_limits (apps.careers.tests.test_agent.AgentHappyPathTests.test_availability_reports_simulated_and_limits) ... ok
+test_g1_simulated_answer_with_facts_rendered_from_the_database (apps.careers.tests.test_agent.AgentHappyPathTests.test_g1_simulated_answer_with_facts_rendered_from_the_database) ... ok
+test_g8_insufficient_evidence_is_a_normal_answer (apps.careers.tests.test_agent.AgentHappyPathTests.test_g8_insufficient_evidence_is_a_normal_answer) ... ok
+test_p1_anonymous (apps.careers.tests.test_agent.AgentPermissionTests.test_p1_anonymous) ... ok
+test_p2_employer_and_admin (apps.careers.tests.test_agent.AgentPermissionTests.test_p2_employer_and_admin) ... ok
+test_p3_context_contains_only_the_callers_facts (apps.careers.tests.test_agent.AgentPermissionTests.test_p3_context_contains_only_the_callers_facts) ... ok
+test_p4_post_without_csrf_is_refused (apps.careers.tests.test_agent.AgentPermissionTests.test_p4_post_without_csrf_is_refused) ... ok
+test_g10_injection_stays_inside_its_delimiters (apps.careers.tests.test_agent.AgentSafetyTests.test_g10_injection_stays_inside_its_delimiters) ... ok
+test_g11_read_only (apps.careers.tests.test_agent.AgentSafetyTests.test_g11_read_only) ... ok
+test_g12_hourly_limit (apps.careers.tests.test_agent.AgentSafetyTests.test_g12_hourly_limit) ... ok
+test_g12_validation (apps.careers.tests.test_agent.AgentSafetyTests.test_g12_validation) ... ok
+test_g13_question_and_answer_are_not_stored_or_logged (apps.careers.tests.test_agent.AgentSafetyTests.test_g13_question_and_answer_are_not_stored_or_logged) ... ok
+test_g9_minimization (apps.careers.tests.test_agent.AgentSafetyTests.test_g9_minimization) ... ok
+test_g2_disabled_by_configuration (apps.careers.tests.test_agent.AgentUnavailableTests.test_g2_disabled_by_configuration) ... 2026-12-05 08:53:49,560 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g2_emergency_switch (apps.careers.tests.test_agent.AgentUnavailableTests.test_g2_emergency_switch) ... 2026-12-05 08:53:49,616 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g3_candidate_budget_exhausted (apps.careers.tests.test_agent.AgentUnavailableTests.test_g3_candidate_budget_exhausted) ... 2026-12-05 08:53:49,689 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g3_new_candidate_with_zero_default_budget (apps.careers.tests.test_agent.AgentUnavailableTests.test_g3_new_candidate_with_zero_default_budget) ... 2026-12-05 08:53:49,791 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g3_platform_budget_exhausted (apps.careers.tests.test_agent.AgentUnavailableTests.test_g3_platform_budget_exhausted) ... 2026-12-05 08:53:49,846 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g4_provider_timeout_and_error (apps.careers.tests.test_agent.AgentUnavailableTests.test_g4_provider_timeout_and_error) ... 2026-12-05 08:53:49,904 WARNING apps.ai ai_gateway state=timeout task=career.agent_answer code=ai_timeout request_id=e79b3bfd-6882-471c-a47d-da47f7ef0136 charged=1642 latency_ms=0
+2026-12-05 08:53:49,904 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:49,932 WARNING apps.ai ai_gateway state=provider_error task=career.agent_answer code=bad_request request_id=ca34ae17-b03f-4f4e-b829-7fac8593165f charged=1642 latency_ms=0
+2026-12-05 08:53:49,933 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g5_malformed_and_schema_violating_output (apps.careers.tests.test_agent.AgentUnavailableTests.test_g5_malformed_and_schema_violating_output) ... 2026-12-05 08:53:49,991 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=d1188ad9-f5f9-4626-bd20-8e03caecb083 charged=15 latency_ms=0
+2026-12-05 08:53:49,991 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,023 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=e8f42bd6-4a45-4ecd-a5cf-a336357d0db4 charged=15 latency_ms=0
+2026-12-05 08:53:50,024 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,056 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=951b40f6-0bd0-430e-9936-baaefed65dc4 charged=15 latency_ms=0
+2026-12-05 08:53:50,056 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,084 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=f608a4d9-73c7-45b9-a063-15c19831ed06 charged=15 latency_ms=0
+2026-12-05 08:53:50,085 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,117 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=e747f8bf-16a2-4022-9f30-898aed725493 charged=15 latency_ms=0
+2026-12-05 08:53:50,118 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,148 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=f56a7b04-7135-4dba-ae28-372f73cface5 charged=15 latency_ms=0
+2026-12-05 08:53:50,148 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,178 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=6a5eb234-e747-4a09-8bcd-6b39ca0131cd charged=15 latency_ms=0
+2026-12-05 08:53:50,179 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,207 WARNING apps.ai ai_gateway state=invalid_output task=career.agent_answer code=ai_invalid_output request_id=92b005e2-1d95-45d3-9e4e-4d5c5fabbcc6 charged=15 latency_ms=0
+2026-12-05 08:53:50,208 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g6_citation_outside_the_supplied_context (apps.careers.tests.test_agent.AgentUnavailableTests.test_g6_citation_outside_the_supplied_context) ... 2026-12-05 08:53:50,304 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,334 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,370 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_g7_supported_without_citation_and_links (apps.careers.tests.test_agent.AgentUnavailableTests.test_g7_supported_without_citation_and_links) ... 2026-12-05 08:53:50,438 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,466 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+2026-12-05 08:53:50,496 ERROR django.request Service Unavailable: /api/v1/me/career/agent/questions
+ok
+test_p1_anonymous_is_refused (apps.careers.tests.test_analysis.AnalysisPermissionTests.test_p1_anonymous_is_refused) ... ok
+test_p2_employer_and_admin_are_refused (apps.careers.tests.test_analysis.AnalysisPermissionTests.test_p2_employer_and_admin_are_refused) ... ok
+test_p3_each_candidate_sees_only_their_own_facts (apps.careers.tests.test_analysis.AnalysisPermissionTests.test_p3_each_candidate_sees_only_their_own_facts) ... ok
+test_a10_action_plan_order_and_links (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a10_action_plan_order_and_links) ... ok
+test_a11_confirmed_cv_entries_are_used_and_labelled (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a11_confirmed_cv_entries_are_used_and_labelled) ... ok
+test_a11_unconfirmed_extraction_draft_has_no_effect (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a11_unconfirmed_extraction_draft_has_no_effect) ... ok
+test_a12_profile_edit_is_reflected_with_the_new_revision (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a12_profile_edit_is_reflected_with_the_new_revision) ... ok
+test_a13_deterministic_and_fixture_labelled (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a13_deterministic_and_fixture_labelled) ... ok
+test_a14_every_reference_resolves_and_belongs_to_the_caller (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a14_every_reference_resolves_and_belongs_to_the_caller) ... ok
+test_a1_empty_profile_is_insufficient_everywhere (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a1_empty_profile_is_insufficient_everywhere) ... ok
+test_a2_graduate_with_education_is_entry_level (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a2_graduate_with_education_is_entry_level) ... ok
+test_a2_graduate_without_education_is_insufficient (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a2_graduate_without_education_is_insufficient) ... ok
+test_a3_bands (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a3_bands) ... ok
+test_a3_current_role_runs_to_this_month (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a3_current_role_runs_to_this_month) ... ok
+test_a3_future_months_are_not_counted (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a3_future_months_are_not_counted) ... ok
+test_a3_month_bands_count_overlaps_once_and_ignore_the_future (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a3_month_bands_count_overlaps_once_and_ignore_the_future) ... ok
+test_a4_career_changer_note (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a4_career_changer_note) ... ok
+test_a4_title_signals_move_at_most_one_band (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a4_title_signals_move_at_most_one_band) ... ok
+test_a5_languages_and_education (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a5_languages_and_education) ... ok
+test_a5_strengths_cite_their_facts (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a5_strengths_cite_their_facts) ... ok
+test_a6_missing_information_links_to_existing_screens (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a6_missing_information_links_to_existing_screens) ... ok
+test_a6_profile_strength_is_unchanged (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a6_profile_strength_is_unchanged) ... ok
+test_a7_stated_target_comes_first_and_unmatched_targets_are_reported (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a7_stated_target_comes_first_and_unmatched_targets_are_reported) ... ok
+test_a8_evidence_refs_are_unique (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a8_evidence_refs_are_unique) ... ok
+test_a8_progression_and_skill_overlap_merge_duplicates (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a8_progression_and_skill_overlap_merge_duplicates) ... ok
+test_a9_met_and_experience_in_family (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a9_met_and_experience_in_family) ... ok
+test_a9_requirement_statuses_with_evidence_and_basis (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a9_requirement_statuses_with_evidence_and_basis) ... ok
+test_a9_unmentioned_skill_is_never_called_missing (apps.careers.tests.test_analysis.AnalysisRulesTests.test_a9_unmentioned_skill_is_never_called_missing) ... ok
+test_budget_command_sets_and_audits_limits (apps.ai.tests.test_gateway.BudgetTests.test_budget_command_sets_and_audits_limits) ... ok
+test_exhausted_platform_user_or_organization_budget_stops_the_call (apps.ai.tests.test_gateway.BudgetTests.test_exhausted_platform_user_or_organization_budget_stops_the_call) ... ok
+test_missing_usage_or_timeout_charges_the_full_reservation (apps.ai.tests.test_gateway.BudgetTests.test_missing_usage_or_timeout_charges_the_full_reservation) ... 2026-12-05 08:53:51,292 WARNING apps.ai ai_gateway state=timeout task=synthetic.echo code=ai_timeout request_id=e1cc0c99-aaca-4751-9c3c-ae355c7dd3d5 charged=143 latency_ms=0
+ok
+test_no_budget_means_no_call (apps.ai.tests.test_gateway.BudgetTests.test_no_budget_means_no_call) ... ok
+test_organization_scope_is_charged_instead_of_the_user (apps.ai.tests.test_gateway.BudgetTests.test_organization_scope_is_charged_instead_of_the_user) ... ok
+test_provider_error_is_settled_and_reported (apps.ai.tests.test_gateway.BudgetTests.test_provider_error_is_settled_and_reported) ... 2026-12-05 08:53:51,349 WARNING apps.ai ai_gateway state=provider_error task=synthetic.echo code=http_400 request_id=b0d3f598-9cfb-4b7a-8845-c21e9a463347 charged=143 latency_ms=0
+ok
+test_reported_usage_replaces_the_reservation (apps.ai.tests.test_gateway.BudgetTests.test_reported_usage_replaces_the_reservation) ... ok
+test_stale_reservations_can_be_settled_by_operators (apps.ai.tests.test_gateway.BudgetTests.test_stale_reservations_can_be_settled_by_operators) ... 2026-12-05 08:53:51,382 WARNING apps.ai ai_gateway state=provider_error task=synthetic.echo code=stale_reservation request_id=4fb08683-9b48-4c0b-a8b8-3d3ae72c7efb charged=500 latency_ms=None
+ok
+test_invalid_inputs_stop_before_reservation (apps.ai.tests.test_gateway.InputValidationTests.test_invalid_inputs_stop_before_reservation) ... ok
+test_task_timeout_cannot_exceed_the_gateway_maximum (apps.ai.tests.test_gateway.InputValidationTests.test_task_timeout_cannot_exceed_the_gateway_maximum) ... ok
+test_total_prompt_size_is_capped (apps.ai.tests.test_gateway.InputValidationTests.test_total_prompt_size_is_capped) ... ok
+test_inputs_are_delimited_data_in_the_user_message (apps.ai.tests.test_gateway.OutputValidationTests.test_inputs_are_delimited_data_in_the_user_message) ... ok
+test_ledger_stores_no_content (apps.ai.tests.test_gateway.OutputValidationTests.test_ledger_stores_no_content) ... ok
+test_malformed_outputs_are_rejected_and_never_returned (apps.ai.tests.test_gateway.OutputValidationTests.test_malformed_outputs_are_rejected_and_never_returned) ... 2026-12-05 08:53:51,504 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=43a7e429-fde3-43dc-a732-ab2d82c5adae charged=15 latency_ms=0
+2026-12-05 08:53:51,512 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=46d58b64-5faf-4282-8fe7-dfbbf4d79765 charged=15 latency_ms=0
+2026-12-05 08:53:51,520 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=f2d57342-fa9e-4192-9cc6-760e7b3fbdd2 charged=15 latency_ms=0
+2026-12-05 08:53:51,528 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=f5808e9c-1d55-4b17-ac39-1d393e983c42 charged=15 latency_ms=0
+2026-12-05 08:53:51,536 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=37484f3a-5958-4269-8c9b-258badbd2eb6 charged=15 latency_ms=0
+2026-12-05 08:53:51,543 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=baf40964-ca54-4f22-9521-8a09ebf65d19 charged=15 latency_ms=0
+2026-12-05 08:53:51,550 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=ee63b4df-850d-4b38-bc21-30c63bb9706f charged=15 latency_ms=0
+2026-12-05 08:53:51,557 WARNING apps.ai ai_gateway state=invalid_output task=synthetic.echo code=ai_invalid_output request_id=be98f93a-659b-4517-b22f-2539bf9f237a charged=15 latency_ms=0
+ok
+test_valid_output_is_returned_as_plain_validated_data (apps.ai.tests.test_gateway.OutputValidationTests.test_valid_output_is_returned_as_plain_validated_data) ... ok
+test_configuration_switch_off_stops_before_the_provider (apps.ai.tests.test_gateway.SwitchTests.test_configuration_switch_off_stops_before_the_provider) ... ok
+test_disabled_or_unknown_task_is_refused (apps.ai.tests.test_gateway.SwitchTests.test_disabled_or_unknown_task_is_refused) ... ok
+test_emergency_switch_applies_without_restart_and_is_audited (apps.ai.tests.test_gateway.SwitchTests.test_emergency_switch_applies_without_restart_and_is_audited) ... ok
+test_missing_control_row_counts_as_disabled (apps.ai.tests.test_gateway.SwitchTests.test_missing_control_row_counts_as_disabled) ... ok
+test_client_errors_are_not_retried (apps.ai.tests.test_kimi.KimiAdapterTests.test_client_errors_are_not_retried) ... ok
+test_deadline_is_enforced (apps.ai.tests.test_kimi.KimiAdapterTests.test_deadline_is_enforced) ... ok
+test_key_is_not_exposed_by_the_object (apps.ai.tests.test_kimi.KimiAdapterTests.test_key_is_not_exposed_by_the_object) ... ok
+test_malformed_and_oversized_responses (apps.ai.tests.test_kimi.KimiAdapterTests.test_malformed_and_oversized_responses) ... ok
+test_missing_or_invalid_usage_is_reported_as_unknown (apps.ai.tests.test_kimi.KimiAdapterTests.test_missing_or_invalid_usage_is_reported_as_unknown) ... ok
+test_rate_limits_and_server_errors_are_not_retried (apps.ai.tests.test_kimi.KimiAdapterTests.test_rate_limits_and_server_errors_are_not_retried) ... ok
+test_request_shape_and_usage (apps.ai.tests.test_kimi.KimiAdapterTests.test_request_shape_and_usage) ... ok
+test_unreachable_provider_is_unavailable (apps.ai.tests.test_kimi.KimiAdapterTests.test_unreachable_provider_is_unavailable) ... ok
+test_an_unfunded_retry_never_reaches_the_provider (apps.ai.tests.test_kimi.KimiThroughGatewayTests.test_an_unfunded_retry_never_reaches_the_provider)
+A budget for exactly one call: a failed or timed-out attempt is charged in ... 2026-12-05 08:53:59,739 WARNING apps.ai ai_gateway state=timeout task=synthetic.echo code=ai_timeout request_id=66cb8f89-e111-44b3-bd08-d94cb0dac4c9 charged=140 latency_ms=1002
+2026-12-05 08:53:59,759 WARNING apps.ai ai_gateway state=provider_error task=synthetic.echo code=http_503 request_id=4fd056c0-6a6b-4020-be24-56d172ef4e5c charged=140 latency_ms=1
+2026-12-05 08:53:59,778 WARNING apps.ai ai_gateway state=provider_error task=synthetic.echo code=http_429 request_id=2d8e250e-08ef-4eb5-acf7-06a52da2d65b charged=140 latency_ms=1
+ok
+test_configured_kimi_provider_end_to_end (apps.ai.tests.test_kimi.KimiThroughGatewayTests.test_configured_kimi_provider_end_to_end) ... ok
+test_key_never_reaches_ledger_logs_errors_or_results (apps.ai.tests.test_kimi.KimiThroughGatewayTests.test_key_never_reaches_ledger_logs_errors_or_results) ... ok
+test_timeout_through_the_gateway (apps.ai.tests.test_kimi.KimiThroughGatewayTests.test_timeout_through_the_gateway) ... 2026-12-05 08:54:03,306 WARNING apps.ai ai_gateway state=timeout task=synthetic.echo code=ai_timeout request_id=bd3fa29a-3a48-4f93-90c2-0103cbfb69d8 charged=140 latency_ms=1001
+ok
+test_missing_fields_per_stage_then_completion (apps.candidates.tests.test_profile_api.CompletionTests.test_missing_fields_per_stage_then_completion) ... ok
+test_strength_endpoint_matches_profile (apps.candidates.tests.test_profile_api.CompletionTests.test_strength_endpoint_matches_profile) ... ok
+test_section_changes_advance_the_revision (apps.candidates.tests.test_profile_api.ConcurrencyTests.test_section_changes_advance_the_revision) ... ok
+test_stale_revision_is_refused_with_the_current_profile (apps.candidates.tests.test_profile_api.ConcurrencyTests.test_stale_revision_is_refused_with_the_current_profile) ... ok
+test_unchanged_values_do_not_advance_the_revision (apps.candidates.tests.test_profile_api.ConcurrencyTests.test_unchanged_values_do_not_advance_the_revision) ... ok
+test_first_call_creates_profile_and_progress (apps.candidates.tests.test_profile_api.FirstUseTests.test_first_call_creates_profile_and_progress) ... ok
+test_career_area_is_open_in_every_onboarding_state (apps.candidates.tests.test_profile_api.GettingStartedTests.test_career_area_is_open_in_every_onboarding_state) ... ok
+test_entries_can_be_edited_and_deleted (apps.candidates.tests.test_profile_api.ManualPathTests.test_entries_can_be_edited_and_deleted) ... ok
+test_resume_on_another_device (apps.candidates.tests.test_profile_api.ManualPathTests.test_resume_on_another_device) ... ok
+test_sections_and_steps_are_saved_and_returned (apps.candidates.tests.test_profile_api.ManualPathTests.test_sections_and_steps_are_saved_and_returned) ... ok
+test_anonymous_is_refused (apps.candidates.tests.test_profile_api.OwnershipTests.test_anonymous_is_refused) ... ok
+test_dual_account_reaches_only_its_own_candidate_data (apps.candidates.tests.test_profile_api.OwnershipTests.test_dual_account_reaches_only_its_own_candidate_data) ... ok
+test_each_session_sees_only_its_own_profile (apps.candidates.tests.test_profile_api.OwnershipTests.test_each_session_sees_only_its_own_profile) ... ok
+test_foreign_entries_are_not_found (apps.candidates.tests.test_profile_api.OwnershipTests.test_foreign_entries_are_not_found) ... ok
+test_non_candidates_are_refused (apps.candidates.tests.test_profile_api.OwnershipTests.test_non_candidates_are_refused) ... ok
+test_completed_state_survives_step_changes (apps.candidates.tests.test_profile_api.StepTests.test_completed_state_survives_step_changes) ... ok
+test_invalid_steps_are_refused (apps.candidates.tests.test_profile_api.StepTests.test_invalid_steps_are_refused) ... ok
+test_switching_path_keeps_data (apps.candidates.tests.test_profile_api.StepTests.test_switching_path_keeps_data) ... ok
+test_duplicate_names_are_rejected_case_insensitively (apps.candidates.tests.test_profile_api.ValidationTests.test_duplicate_names_are_rejected_case_insensitively) ... ok
+test_entry_limits (apps.candidates.tests.test_profile_api.ValidationTests.test_entry_limits) ... ok
+test_options_match_the_validation (apps.candidates.tests.test_profile_api.ValidationTests.test_options_match_the_validation) ... ok
+test_partial_edit_is_checked_against_the_stored_entry (apps.candidates.tests.test_profile_api.ValidationTests.test_partial_edit_is_checked_against_the_stored_entry) ... ok
+test_salary_needs_currency_and_period (apps.candidates.tests.test_profile_api.ValidationTests.test_salary_needs_currency_and_period) ... ok
+test_scalar_validation (apps.candidates.tests.test_profile_api.ValidationTests.test_scalar_validation) ... ok
+test_section_validation (apps.candidates.tests.test_profile_api.ValidationTests.test_section_validation) ... ok
+test_unknown_section_is_not_found (apps.candidates.tests.test_profile_api.ValidationTests.test_unknown_section_is_not_found) ... ok
+test_a_changed_clean_object_fails_the_digest_check (apps.documents.tests.test_pipeline.ExtractionTests.test_a_changed_clean_object_fails_the_digest_check) ... 2026-12-05 08:54:06,910 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:06] "PUT /cp-test-83e0c51814074fa5 HTTP/1.1" 200 -
+2026-12-05 08:54:06,977 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:06] "PUT /cp-test-83e0c51814074fa5/quarantine/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:06,997 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:06] "HEAD /cp-test-83e0c51814074fa5/quarantine/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:07,001 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "GET /cp-test-83e0c51814074fa5/quarantine/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:07,009 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "PUT /cp-test-83e0c51814074fa5/clean/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:07,013 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "GET /cp-test-83e0c51814074fa5/clean/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:07,017 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "[35m[1mDELETE /cp-test-83e0c51814074fa5/quarantine/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:07,033 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "PUT /cp-test-83e0c51814074fa5/clean/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:07,052 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "GET /cp-test-83e0c51814074fa5/clean/2d48d8d7-3702-4671-80c0-2aed33f05035 HTTP/1.1" 200 -
+2026-12-05 08:54:07,056 WARNING apps.documents cv_extraction state=failed job_id=2 document_id=ad28ada5-b64b-4f56-9e03-e9a424c3503c attempt=1 error_code=file_changed
+ok
+test_a_quarantined_file_is_never_claimed (apps.documents.tests.test_pipeline.ExtractionTests.test_a_quarantined_file_is_never_claimed) ... 2026-12-05 08:54:07,516 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "PUT /cp-test-ea13883eb5694f22 HTTP/1.1" 200 -
+2026-12-05 08:54:07,556 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:07] "PUT /cp-test-ea13883eb5694f22/quarantine/838c62c2-616e-40f6-8b54-d5dec78d2ca8 HTTP/1.1" 200 -
+ok
+test_clean_scan_then_extraction_creates_one_normalised_draft (apps.documents.tests.test_pipeline.ExtractionTests.test_clean_scan_then_extraction_creates_one_normalised_draft) ... 2026-12-05 08:54:08,034 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "PUT /cp-test-526c84f634844337 HTTP/1.1" 200 -
+2026-12-05 08:54:08,082 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "PUT /cp-test-526c84f634844337/quarantine/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1" 200 -
+2026-12-05 08:54:08,106 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "HEAD /cp-test-526c84f634844337/quarantine/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1" 200 -
+2026-12-05 08:54:08,111 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "GET /cp-test-526c84f634844337/quarantine/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1" 200 -
+2026-12-05 08:54:08,117 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "PUT /cp-test-526c84f634844337/clean/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1" 200 -
+2026-12-05 08:54:08,121 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "GET /cp-test-526c84f634844337/clean/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1" 200 -
+2026-12-05 08:54:08,124 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "[35m[1mDELETE /cp-test-526c84f634844337/quarantine/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1[0m" 204 -
+2026-12-05 08:54:08,155 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "GET /cp-test-526c84f634844337/clean/3dc081ff-eda2-47e0-a79f-85872612e39e HTTP/1.1" 200 -
+ok
+test_cv_text_stays_untrusted_data (apps.documents.tests.test_pipeline.ExtractionTests.test_cv_text_stays_untrusted_data) ... 2026-12-05 08:54:08,763 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "PUT /cp-test-f606693233a741ac HTTP/1.1" 200 -
+2026-12-05 08:54:08,802 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "PUT /cp-test-f606693233a741ac/quarantine/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1" 200 -
+2026-12-05 08:54:08,821 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "HEAD /cp-test-f606693233a741ac/quarantine/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1" 200 -
+2026-12-05 08:54:08,825 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "GET /cp-test-f606693233a741ac/quarantine/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1" 200 -
+2026-12-05 08:54:08,832 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "PUT /cp-test-f606693233a741ac/clean/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1" 200 -
+2026-12-05 08:54:08,835 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "GET /cp-test-f606693233a741ac/clean/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1" 200 -
+2026-12-05 08:54:08,838 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "[35m[1mDELETE /cp-test-f606693233a741ac/quarantine/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:08,857 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:08] "GET /cp-test-f606693233a741ac/clean/57945896-86d5-48fa-9fb7-c0c4d8c55f62 HTTP/1.1" 200 -
+ok
+test_docx_is_extracted_too (apps.documents.tests.test_pipeline.ExtractionTests.test_docx_is_extracted_too) ... 2026-12-05 08:54:09,343 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "PUT /cp-test-0d59b1415bb24d30 HTTP/1.1" 200 -
+2026-12-05 08:54:09,387 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "PUT /cp-test-0d59b1415bb24d30/quarantine/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1" 200 -
+2026-12-05 08:54:09,405 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "HEAD /cp-test-0d59b1415bb24d30/quarantine/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1" 200 -
+2026-12-05 08:54:09,409 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "GET /cp-test-0d59b1415bb24d30/quarantine/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1" 200 -
+2026-12-05 08:54:09,415 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "PUT /cp-test-0d59b1415bb24d30/clean/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1" 200 -
+2026-12-05 08:54:09,418 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "GET /cp-test-0d59b1415bb24d30/clean/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1" 200 -
+2026-12-05 08:54:09,422 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "[35m[1mDELETE /cp-test-0d59b1415bb24d30/quarantine/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1[0m" 204 -
+2026-12-05 08:54:09,441 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "GET /cp-test-0d59b1415bb24d30/clean/45001c4f-0fd7-48e0-9e01-c0fc39a2be6d HTTP/1.1" 200 -
+ok
+test_infected_files_never_reach_extraction (apps.documents.tests.test_pipeline.ExtractionTests.test_infected_files_never_reach_extraction) ... 2026-12-05 08:54:09,927 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "PUT /cp-test-2c25d507c6fc47e4 HTTP/1.1" 200 -
+2026-12-05 08:54:09,973 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "PUT /cp-test-2c25d507c6fc47e4/quarantine/9fbdf3e6-4501-49e1-bb50-953d4d78d89c HTTP/1.1" 200 -
+2026-12-05 08:54:09,992 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "HEAD /cp-test-2c25d507c6fc47e4/quarantine/9fbdf3e6-4501-49e1-bb50-953d4d78d89c HTTP/1.1" 200 -
+2026-12-05 08:54:09,996 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:09] "GET /cp-test-2c25d507c6fc47e4/quarantine/9fbdf3e6-4501-49e1-bb50-953d4d78d89c HTTP/1.1" 200 -
+2026-12-05 08:54:10,001 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "[35m[1mDELETE /cp-test-2c25d507c6fc47e4/quarantine/9fbdf3e6-4501-49e1-bb50-953d4d78d89c HTTP/1.1[0m" 204 -
+2026-12-05 08:54:10,004 WARNING apps.files file_scan state=infected file_id=9fbdf3e6-4501-49e1-bb50-953d4d78d89c attempt=1 detail=Synthetic.Test.Signature
+2026-12-05 08:54:10,012 WARNING apps.documents cv_extraction state=blocked job_id=7 document_id=4bdaabf3-434c-43fc-b172-c344633970f7 attempt=0 error_code=file_blocked
+ok
+test_invalid_output_is_rejected_and_creates_no_draft (apps.documents.tests.test_pipeline.ExtractionTests.test_invalid_output_is_rejected_and_creates_no_draft) ... 2026-12-05 08:54:10,511 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "PUT /cp-test-035259568a1749cc HTTP/1.1" 200 -
+2026-12-05 08:54:10,555 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "PUT /cp-test-035259568a1749cc/quarantine/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1" 200 -
+2026-12-05 08:54:10,572 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "HEAD /cp-test-035259568a1749cc/quarantine/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1" 200 -
+2026-12-05 08:54:10,577 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "GET /cp-test-035259568a1749cc/quarantine/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1" 200 -
+2026-12-05 08:54:10,584 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "PUT /cp-test-035259568a1749cc/clean/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1" 200 -
+2026-12-05 08:54:10,588 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "GET /cp-test-035259568a1749cc/clean/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1" 200 -
+2026-12-05 08:54:10,592 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "[35m[1mDELETE /cp-test-035259568a1749cc/quarantine/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1[0m" 204 -
+2026-12-05 08:54:10,613 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "GET /cp-test-035259568a1749cc/clean/5f8a93ad-3b3e-45dd-a4d0-c953be0497ff HTTP/1.1" 200 -
+2026-12-05 08:54:10,772 WARNING apps.ai ai_gateway state=invalid_output task=cv.extract code=ai_invalid_output request_id=89025d88-ed3a-40c1-8b76-e9e0fa69fab8 charged=15 latency_ms=0
+2026-12-05 08:54:10,774 WARNING apps.documents cv_extraction state=failed job_id=8 document_id=1428bc96-1ff4-4000-84f2-501f0cb255be attempt=1 error_code=ai_invalid_output
+2026-12-05 08:54:10,812 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "PUT /cp-test-035259568a1749cc/quarantine/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1" 200 -
+2026-12-05 08:54:10,830 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "HEAD /cp-test-035259568a1749cc/quarantine/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1" 200 -
+2026-12-05 08:54:10,834 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "GET /cp-test-035259568a1749cc/quarantine/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1" 200 -
+2026-12-05 08:54:10,845 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "PUT /cp-test-035259568a1749cc/clean/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1" 200 -
+2026-12-05 08:54:10,849 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "GET /cp-test-035259568a1749cc/clean/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1" 200 -
+2026-12-05 08:54:10,853 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "[35m[1mDELETE /cp-test-035259568a1749cc/quarantine/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:10,873 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:10] "GET /cp-test-035259568a1749cc/clean/323948bf-a0d4-4820-8709-d0950bdb7821 HTTP/1.1" 200 -
+2026-12-05 08:54:11,030 WARNING apps.ai ai_gateway state=invalid_output task=cv.extract code=ai_invalid_output request_id=8685326c-844c-489f-a771-5783aece31df charged=15 latency_ms=0
+2026-12-05 08:54:11,032 WARNING apps.documents cv_extraction state=failed job_id=9 document_id=272c8e8f-d7eb-424b-b7a0-02010d4bbed0 attempt=1 error_code=ai_invalid_output
+2026-12-05 08:54:11,068 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/quarantine/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1" 200 -
+2026-12-05 08:54:11,084 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "HEAD /cp-test-035259568a1749cc/quarantine/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1" 200 -
+2026-12-05 08:54:11,088 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/quarantine/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1" 200 -
+2026-12-05 08:54:11,094 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/clean/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1" 200 -
+2026-12-05 08:54:11,098 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1" 200 -
+2026-12-05 08:54:11,101 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "[35m[1mDELETE /cp-test-035259568a1749cc/quarantine/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:11,120 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/a4a9c789-9d5b-4637-bec4-edc5cdd89154 HTTP/1.1" 200 -
+2026-12-05 08:54:11,246 WARNING apps.ai ai_gateway state=invalid_output task=cv.extract code=ai_invalid_output request_id=5f405055-547f-487b-bad6-3e88e42de1e9 charged=15 latency_ms=0
+2026-12-05 08:54:11,247 WARNING apps.documents cv_extraction state=failed job_id=10 document_id=2d24ed95-e0d6-4e20-b8e8-bcbd08ca270f attempt=1 error_code=ai_invalid_output
+2026-12-05 08:54:11,286 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/quarantine/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1" 200 -
+2026-12-05 08:54:11,303 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "HEAD /cp-test-035259568a1749cc/quarantine/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1" 200 -
+2026-12-05 08:54:11,308 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/quarantine/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1" 200 -
+2026-12-05 08:54:11,313 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/clean/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1" 200 -
+2026-12-05 08:54:11,317 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1" 200 -
+2026-12-05 08:54:11,320 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "[35m[1mDELETE /cp-test-035259568a1749cc/quarantine/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:11,340 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/d185dc09-5015-48ab-9dca-b19b4b98cb06 HTTP/1.1" 200 -
+2026-12-05 08:54:11,506 WARNING apps.ai ai_gateway state=invalid_output task=cv.extract code=ai_invalid_output request_id=5bfb5394-2b76-4805-b52d-8c812ce3338f charged=15 latency_ms=0
+2026-12-05 08:54:11,508 WARNING apps.documents cv_extraction state=failed job_id=11 document_id=c882acd3-cabd-4e23-b2db-b48a7cdcb2f7 attempt=1 error_code=ai_invalid_output
+2026-12-05 08:54:11,548 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/quarantine/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1" 200 -
+2026-12-05 08:54:11,570 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "HEAD /cp-test-035259568a1749cc/quarantine/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1" 200 -
+2026-12-05 08:54:11,574 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/quarantine/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1" 200 -
+2026-12-05 08:54:11,579 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/clean/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1" 200 -
+2026-12-05 08:54:11,583 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1" 200 -
+2026-12-05 08:54:11,587 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "[35m[1mDELETE /cp-test-035259568a1749cc/quarantine/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1[0m" 204 -
+2026-12-05 08:54:11,606 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/c8e0dc68-16b1-42fa-84df-455396daaedb HTTP/1.1" 200 -
+2026-12-05 08:54:11,741 WARNING apps.ai ai_gateway state=invalid_output task=cv.extract code=ai_invalid_output request_id=3ce2fa8d-61a5-4361-ba24-17dc7612214e charged=15 latency_ms=0
+2026-12-05 08:54:11,742 WARNING apps.documents cv_extraction state=failed job_id=12 document_id=d4edbfe6-7cc1-4f51-9554-b06d8e856402 attempt=1 error_code=ai_invalid_output
+2026-12-05 08:54:11,791 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/quarantine/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1" 200 -
+2026-12-05 08:54:11,813 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "HEAD /cp-test-035259568a1749cc/quarantine/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1" 200 -
+2026-12-05 08:54:11,819 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/quarantine/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1" 200 -
+2026-12-05 08:54:11,827 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "PUT /cp-test-035259568a1749cc/clean/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1" 200 -
+2026-12-05 08:54:11,832 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1" 200 -
+2026-12-05 08:54:11,837 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "[35m[1mDELETE /cp-test-035259568a1749cc/quarantine/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:11,857 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:11] "GET /cp-test-035259568a1749cc/clean/5920a75e-dffc-4254-9313-a8b48a336d10 HTTP/1.1" 200 -
+2026-12-05 08:54:12,000 WARNING apps.ai ai_gateway state=invalid_output task=cv.extract code=ai_invalid_output request_id=859ec4c4-f0fb-49a1-84e8-9bbef3ae69fe charged=15 latency_ms=0
+2026-12-05 08:54:12,002 WARNING apps.documents cv_extraction state=failed job_id=13 document_id=086bdce1-0c97-43bb-b0be-b3c206c0a95e attempt=1 error_code=ai_invalid_output
+ok
+test_the_delimiter_cannot_be_closed_from_inside_the_cv (apps.documents.tests.test_pipeline.ExtractionTests.test_the_delimiter_cannot_be_closed_from_inside_the_cv) ... 2026-12-05 08:54:12,345 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:12] "PUT /cp-test-72d38bac235b4602 HTTP/1.1" 200 -
+ok
+test_unscannable_files_never_reach_extraction (apps.documents.tests.test_pipeline.ExtractionTests.test_unscannable_files_never_reach_extraction) ... 2026-12-05 08:54:12,862 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:12] "PUT /cp-test-b27c0c88f95a403f HTTP/1.1" 200 -
+2026-12-05 08:54:12,908 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:12] "PUT /cp-test-b27c0c88f95a403f/quarantine/f8a4bfec-6b6f-4fc6-a298-7b1ff104a1a2 HTTP/1.1" 200 -
+2026-12-05 08:54:12,925 WARNING apps.documents cv_extraction state=blocked job_id=14 document_id=c30d61ab-2918-4cb7-a23f-66367ce52621 attempt=0 error_code=file_blocked
+ok
+test_no_profile_value_or_cv_text_in_logs_audit_or_ledger (apps.documents.tests.test_pipeline.NoContentLeakTests.test_no_profile_value_or_cv_text_in_logs_audit_or_ledger) ... 2026-12-05 08:54:13,388 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:13] "PUT /cp-test-eb50918c5c784a82 HTTP/1.1" 200 -
+ok
+test_a_crashing_parser_is_contained (apps.documents.tests.test_pipeline.ParserIsolationTests.test_a_crashing_parser_is_contained) ... 2026-12-05 08:54:13,987 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:13] "PUT /cp-test-28847cedeea0444f HTTP/1.1" 200 -
+ok
+test_a_hanging_parser_is_killed (apps.documents.tests.test_pipeline.ParserIsolationTests.test_a_hanging_parser_is_killed) ... 2026-12-05 08:54:14,501 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:14] "PUT /cp-test-1ad73188dc4b4a75 HTTP/1.1" 200 -
+ok
+test_hostile_and_unreadable_files_get_codes_and_the_worker_survives (apps.documents.tests.test_pipeline.ParserIsolationTests.test_hostile_and_unreadable_files_get_codes_and_the_worker_survives) ... 2026-12-05 08:54:15,014 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6 HTTP/1.1" 200 -
+2026-12-05 08:54:15,214 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/quarantine/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1" 200 -
+2026-12-05 08:54:15,234 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1" 200 -
+2026-12-05 08:54:15,239 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/quarantine/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1" 200 -
+2026-12-05 08:54:15,245 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/clean/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1" 200 -
+2026-12-05 08:54:15,249 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1" 200 -
+2026-12-05 08:54:15,252 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1[0m" 204 -
+2026-12-05 08:54:15,281 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/96b6f869-6efb-41ea-b899-d361ce1aaace HTTP/1.1" 200 -
+2026-12-05 08:54:15,394 WARNING apps.documents cv_extraction state=failed job_id=16 document_id=9a4f7807-6bdc-40be-ae7a-a867e74888e1 attempt=1 error_code=unreadable
+2026-12-05 08:54:15,435 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/quarantine/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1" 200 -
+2026-12-05 08:54:15,456 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1" 200 -
+2026-12-05 08:54:15,460 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/quarantine/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1" 200 -
+2026-12-05 08:54:15,466 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/clean/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1" 200 -
+2026-12-05 08:54:15,470 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1" 200 -
+2026-12-05 08:54:15,474 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:15,496 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/13550167-e579-4f66-a4a8-7febcf62dc59 HTTP/1.1" 200 -
+2026-12-05 08:54:15,634 WARNING apps.documents cv_extraction state=failed job_id=17 document_id=d9c8491e-fca5-4d2b-aeca-5bdd0e7945c7 attempt=1 error_code=encrypted
+2026-12-05 08:54:15,665 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/quarantine/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1" 200 -
+2026-12-05 08:54:15,683 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1" 200 -
+2026-12-05 08:54:15,687 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/quarantine/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1" 200 -
+2026-12-05 08:54:15,693 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/clean/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1" 200 -
+2026-12-05 08:54:15,697 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1" 200 -
+2026-12-05 08:54:15,700 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1[0m" 204 -
+2026-12-05 08:54:15,722 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/15de7333-4618-451e-9dff-dd75a4fb707e HTTP/1.1" 200 -
+2026-12-05 08:54:15,834 WARNING apps.documents cv_extraction state=failed job_id=18 document_id=a1092118-7aee-4cb1-85f9-9bec5d6cfcbb attempt=1 error_code=no_text
+2026-12-05 08:54:15,873 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/quarantine/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1" 200 -
+2026-12-05 08:54:15,895 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1" 200 -
+2026-12-05 08:54:15,900 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/quarantine/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1" 200 -
+2026-12-05 08:54:15,907 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "PUT /cp-test-d4ed1e82df0045f6/clean/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1" 200 -
+2026-12-05 08:54:15,911 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1" 200 -
+2026-12-05 08:54:15,914 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1[0m" 204 -
+2026-12-05 08:54:15,941 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:15] "GET /cp-test-d4ed1e82df0045f6/clean/151c326f-ae8f-4ec2-8a0f-871c057fcdfc HTTP/1.1" 200 -
+2026-12-05 08:54:15,979 WARNING apps.documents cv_extraction state=failed job_id=19 document_id=55e87f5b-58a5-480f-82ee-eddd88d4fe19 attempt=1 error_code=unreadable
+2026-12-05 08:54:16,016 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-d4ed1e82df0045f6/quarantine/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1" 200 -
+2026-12-05 08:54:16,035 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1" 200 -
+2026-12-05 08:54:16,040 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/quarantine/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1" 200 -
+2026-12-05 08:54:16,046 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-d4ed1e82df0045f6/clean/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1" 200 -
+2026-12-05 08:54:16,049 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/clean/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1" 200 -
+2026-12-05 08:54:16,054 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1[0m" 204 -
+2026-12-05 08:54:16,076 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/clean/812915c4-392e-4097-8452-d6685e6fce0d HTTP/1.1" 200 -
+2026-12-05 08:54:16,111 WARNING apps.documents cv_extraction state=failed job_id=20 document_id=d6518cf5-7db5-4c26-90bd-7d863dc5c7cd attempt=1 error_code=parser_limit
+2026-12-05 08:54:16,147 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-d4ed1e82df0045f6/quarantine/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1" 200 -
+2026-12-05 08:54:16,169 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1" 200 -
+2026-12-05 08:54:16,174 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/quarantine/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1" 200 -
+2026-12-05 08:54:16,181 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-d4ed1e82df0045f6/clean/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1" 200 -
+2026-12-05 08:54:16,185 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/clean/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1" 200 -
+2026-12-05 08:54:16,191 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:16,218 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/clean/14bb3551-3afe-4bf7-bdbb-ebf72da5b9e6 HTTP/1.1" 200 -
+2026-12-05 08:54:16,267 WARNING apps.documents cv_extraction state=failed job_id=21 document_id=8251939b-3216-40d7-9ba1-26126ec290ce attempt=1 error_code=parser_limit
+2026-12-05 08:54:16,304 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-d4ed1e82df0045f6/quarantine/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1" 200 -
+2026-12-05 08:54:16,329 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "HEAD /cp-test-d4ed1e82df0045f6/quarantine/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1" 200 -
+2026-12-05 08:54:16,335 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/quarantine/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1" 200 -
+2026-12-05 08:54:16,342 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-d4ed1e82df0045f6/clean/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1" 200 -
+2026-12-05 08:54:16,346 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/clean/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1" 200 -
+2026-12-05 08:54:16,352 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "[35m[1mDELETE /cp-test-d4ed1e82df0045f6/quarantine/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:16,395 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "GET /cp-test-d4ed1e82df0045f6/clean/b7d67715-e3af-4384-94ca-3158716b8b16 HTTP/1.1" 200 -
+2026-12-05 08:54:16,436 WARNING apps.documents cv_extraction state=failed job_id=22 document_id=452f3d61-5ac7-49e7-9745-854bce91c42a attempt=1 error_code=unreadable
+ok
+test_worker_credentials_never_reach_the_parser (apps.documents.tests.test_pipeline.ParserIsolationTests.test_worker_credentials_never_reach_the_parser) ... 2026-12-05 08:54:16,855 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:16] "PUT /cp-test-146a3c13bb514d6a HTTP/1.1" 200 -
+ok
+test_candidate_budget_is_created_on_first_use_from_the_setting (apps.documents.tests.test_pipeline.RefusalAndRetryTests.test_candidate_budget_is_created_on_first_use_from_the_setting) ... 2026-12-05 08:54:17,382 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "PUT /cp-test-44f09ef9cf13432e HTTP/1.1" 200 -
+2026-12-05 08:54:17,442 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "PUT /cp-test-44f09ef9cf13432e/quarantine/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+2026-12-05 08:54:17,467 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "HEAD /cp-test-44f09ef9cf13432e/quarantine/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+2026-12-05 08:54:17,473 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "GET /cp-test-44f09ef9cf13432e/quarantine/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+2026-12-05 08:54:17,481 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "PUT /cp-test-44f09ef9cf13432e/clean/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+2026-12-05 08:54:17,486 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "GET /cp-test-44f09ef9cf13432e/clean/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+2026-12-05 08:54:17,492 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "[35m[1mDELETE /cp-test-44f09ef9cf13432e/quarantine/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1[0m" 204 -
+2026-12-05 08:54:17,524 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "GET /cp-test-44f09ef9cf13432e/clean/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+2026-12-05 08:54:17,678 WARNING apps.documents cv_extraction state=unavailable job_id=23 document_id=dbb8c7df-86e2-4441-a212-d097e1a215e0 attempt=1 error_code=ai_budget_exceeded
+2026-12-05 08:54:17,720 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "GET /cp-test-44f09ef9cf13432e/clean/8a8d1b0f-ef42-48f5-a835-f624c00dbcfb HTTP/1.1" 200 -
+ok
+test_gateway_disabled_or_unfunded_is_unavailable_without_provider_calls (apps.documents.tests.test_pipeline.RefusalAndRetryTests.test_gateway_disabled_or_unfunded_is_unavailable_without_provider_calls) ... 2026-12-05 08:54:17,992 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:17] "PUT /cp-test-7d46ee3b12024435 HTTP/1.1" 200 -
+2026-12-05 08:54:18,047 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-7d46ee3b12024435/quarantine/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1" 200 -
+2026-12-05 08:54:18,074 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "HEAD /cp-test-7d46ee3b12024435/quarantine/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1" 200 -
+2026-12-05 08:54:18,079 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-7d46ee3b12024435/quarantine/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1" 200 -
+2026-12-05 08:54:18,087 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-7d46ee3b12024435/clean/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1" 200 -
+2026-12-05 08:54:18,092 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-7d46ee3b12024435/clean/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1" 200 -
+2026-12-05 08:54:18,097 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "[35m[1mDELETE /cp-test-7d46ee3b12024435/quarantine/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:18,120 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-7d46ee3b12024435/clean/c0626c30-7f4d-47cc-817e-0ca0d5537549 HTTP/1.1" 200 -
+2026-12-05 08:54:18,266 WARNING apps.documents cv_extraction state=unavailable job_id=24 document_id=5c336651-249b-4443-a4e7-fbdcbf0edd63 attempt=1 error_code=ai_disabled
+2026-12-05 08:54:18,319 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-7d46ee3b12024435/quarantine/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1" 200 -
+2026-12-05 08:54:18,342 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "HEAD /cp-test-7d46ee3b12024435/quarantine/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1" 200 -
+2026-12-05 08:54:18,348 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-7d46ee3b12024435/quarantine/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1" 200 -
+2026-12-05 08:54:18,356 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-7d46ee3b12024435/clean/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1" 200 -
+2026-12-05 08:54:18,361 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-7d46ee3b12024435/clean/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1" 200 -
+2026-12-05 08:54:18,366 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "[35m[1mDELETE /cp-test-7d46ee3b12024435/quarantine/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:18,392 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-7d46ee3b12024435/clean/edc85bc0-e122-4939-b034-cc8cbccce6c9 HTTP/1.1" 200 -
+2026-12-05 08:54:18,560 WARNING apps.documents cv_extraction state=unavailable job_id=25 document_id=5bf522b4-0f46-48c7-b6f5-e65ed887ce3b attempt=1 error_code=ai_budget_exceeded
+ok
+test_manual_onboarding_works_after_failed_unavailable_or_blocked (apps.documents.tests.test_pipeline.RefusalAndRetryTests.test_manual_onboarding_works_after_failed_unavailable_or_blocked) ... 2026-12-05 08:54:18,867 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-14388ea159694e6b HTTP/1.1" 200 -
+2026-12-05 08:54:18,932 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-14388ea159694e6b/quarantine/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1" 200 -
+2026-12-05 08:54:18,951 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "HEAD /cp-test-14388ea159694e6b/quarantine/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1" 200 -
+2026-12-05 08:54:18,956 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-14388ea159694e6b/quarantine/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1" 200 -
+2026-12-05 08:54:18,963 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "PUT /cp-test-14388ea159694e6b/clean/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1" 200 -
+2026-12-05 08:54:18,967 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "GET /cp-test-14388ea159694e6b/clean/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1" 200 -
+2026-12-05 08:54:18,972 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:18] "[35m[1mDELETE /cp-test-14388ea159694e6b/quarantine/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:19,003 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "GET /cp-test-14388ea159694e6b/clean/837a9a7e-cab2-4a7c-a974-881368d3c1d3 HTTP/1.1" 200 -
+2026-12-05 08:54:19,177 WARNING apps.documents cv_extraction state=unavailable job_id=26 document_id=37158671-00e1-49a1-bba2-56ff86f0825f attempt=1 error_code=ai_disabled
+ok
+test_no_retry_after_the_attempt_limit (apps.documents.tests.test_pipeline.RefusalAndRetryTests.test_no_retry_after_the_attempt_limit) ... 2026-12-05 08:54:19,478 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "PUT /cp-test-661e460c8ade4fea HTTP/1.1" 200 -
+2026-12-05 08:54:19,533 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "PUT /cp-test-661e460c8ade4fea/quarantine/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,555 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "HEAD /cp-test-661e460c8ade4fea/quarantine/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,560 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "GET /cp-test-661e460c8ade4fea/quarantine/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,570 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "PUT /cp-test-661e460c8ade4fea/clean/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,574 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "GET /cp-test-661e460c8ade4fea/clean/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,578 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "[35m[1mDELETE /cp-test-661e460c8ade4fea/quarantine/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:19,603 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "GET /cp-test-661e460c8ade4fea/clean/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,758 WARNING apps.ai ai_gateway state=timeout task=cv.extract code=ai_timeout request_id=c697eb87-8a42-4ce5-b411-9715632f3781 charged=4809 latency_ms=0
+2026-12-05 08:54:19,760 WARNING apps.documents cv_extraction state=failed job_id=27 document_id=1b115927-3dc7-4162-b183-8a954ddb430e attempt=1 error_code=ai_timeout
+2026-12-05 08:54:19,802 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:19] "GET /cp-test-661e460c8ade4fea/clean/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:19,986 WARNING apps.ai ai_gateway state=timeout task=cv.extract code=ai_timeout request_id=a0e0817e-1838-4a96-b396-2b3a0474e970 charged=4809 latency_ms=0
+2026-12-05 08:54:19,987 WARNING apps.documents cv_extraction state=failed job_id=27 document_id=1b115927-3dc7-4162-b183-8a954ddb430e attempt=2 error_code=ai_timeout
+2026-12-05 08:54:20,023 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "GET /cp-test-661e460c8ade4fea/clean/8f2a9a6d-8e50-4c81-9072-be39878477b7 HTTP/1.1" 200 -
+2026-12-05 08:54:20,213 WARNING apps.ai ai_gateway state=timeout task=cv.extract code=ai_timeout request_id=19715986-275f-4c07-a65d-fcb3184bb4b2 charged=4809 latency_ms=0
+2026-12-05 08:54:20,215 WARNING apps.documents cv_extraction state=failed job_id=27 document_id=1b115927-3dc7-4162-b183-8a954ddb430e attempt=3 error_code=ai_timeout
+ok
+test_retry_rules (apps.documents.tests.test_pipeline.RefusalAndRetryTests.test_retry_rules) ... 2026-12-05 08:54:20,577 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "PUT /cp-test-729fa37f65c647ae HTTP/1.1" 200 -
+2026-12-05 08:54:20,632 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "PUT /cp-test-729fa37f65c647ae/quarantine/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:20,808 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "HEAD /cp-test-729fa37f65c647ae/quarantine/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:20,813 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "GET /cp-test-729fa37f65c647ae/quarantine/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:20,822 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "PUT /cp-test-729fa37f65c647ae/clean/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:20,827 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "GET /cp-test-729fa37f65c647ae/clean/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:20,832 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "[35m[1mDELETE /cp-test-729fa37f65c647ae/quarantine/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:20,870 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:20] "GET /cp-test-729fa37f65c647ae/clean/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:21,029 WARNING apps.ai ai_gateway state=timeout task=cv.extract code=ai_timeout request_id=c57123cf-321d-4544-80d5-34ebd51558c1 charged=4809 latency_ms=0
+2026-12-05 08:54:21,031 WARNING apps.documents cv_extraction state=failed job_id=28 document_id=3248ab67-20dd-4680-b16c-03c2c77c65ff attempt=1 error_code=ai_timeout
+2026-12-05 08:54:21,090 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "GET /cp-test-729fa37f65c647ae/clean/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+2026-12-05 08:54:21,292 WARNING apps.ai ai_gateway state=timeout task=cv.extract code=ai_timeout request_id=61615add-4e2b-4b19-a99a-9dc8cb8044af charged=4809 latency_ms=0
+2026-12-05 08:54:21,295 WARNING apps.documents cv_extraction state=failed job_id=28 document_id=3248ab67-20dd-4680-b16c-03c2c77c65ff attempt=2 error_code=ai_timeout
+2026-12-05 08:54:21,354 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "GET /cp-test-729fa37f65c647ae/clean/50133232-aedf-4425-a6fa-22e3269c07e7 HTTP/1.1" 200 -
+ok
+test_documents_are_private_to_their_owner (apps.documents.tests.test_pipeline.UploadTests.test_documents_are_private_to_their_owner) ... 2026-12-05 08:54:21,840 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "PUT /cp-test-0d23dc8cbb254f36 HTTP/1.1" 200 -
+2026-12-05 08:54:21,897 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "PUT /cp-test-0d23dc8cbb254f36/quarantine/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1" 200 -
+2026-12-05 08:54:21,920 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "HEAD /cp-test-0d23dc8cbb254f36/quarantine/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1" 200 -
+2026-12-05 08:54:21,925 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "GET /cp-test-0d23dc8cbb254f36/quarantine/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1" 200 -
+2026-12-05 08:54:21,931 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "PUT /cp-test-0d23dc8cbb254f36/clean/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1" 200 -
+2026-12-05 08:54:21,935 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "GET /cp-test-0d23dc8cbb254f36/clean/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1" 200 -
+2026-12-05 08:54:21,940 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "[35m[1mDELETE /cp-test-0d23dc8cbb254f36/quarantine/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:21,964 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:21] "GET /cp-test-0d23dc8cbb254f36/clean/3cfedb85-c7fc-475a-975e-cb00968fbdd9 HTTP/1.1" 200 -
+ok
+test_pdf_and_docx_are_quarantined_and_wait_for_the_scan (apps.documents.tests.test_pipeline.UploadTests.test_pdf_and_docx_are_quarantined_and_wait_for_the_scan) ... 2026-12-05 08:54:22,443 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:22] "PUT /cp-test-0f3c94c1874e47ef HTTP/1.1" 200 -
+2026-12-05 08:54:22,504 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:22] "PUT /cp-test-0f3c94c1874e47ef/quarantine/1e456166-9ffa-4df9-bd82-f5f82ea4efc5 HTTP/1.1" 200 -
+2026-12-05 08:54:22,518 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:22] "HEAD /cp-test-0f3c94c1874e47ef/quarantine/1e456166-9ffa-4df9-bd82-f5f82ea4efc5 HTTP/1.1" 200 -
+2026-12-05 08:54:22,539 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:22] "PUT /cp-test-0f3c94c1874e47ef/quarantine/cce9d431-5265-4ee4-994e-84e128e67cf5 HTTP/1.1" 200 -
+2026-12-05 08:54:22,551 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:22] "HEAD /cp-test-0f3c94c1874e47ef/quarantine/cce9d431-5265-4ee4-994e-84e128e67cf5 HTTP/1.1" 200 -
+ok
+test_rejected_uploads_never_reach_storage (apps.documents.tests.test_pipeline.UploadTests.test_rejected_uploads_never_reach_storage) ... 2026-12-05 08:54:22,958 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:22] "PUT /cp-test-1478e8ca85064967 HTTP/1.1" 200 -
+2026-12-05 08:54:23,021 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:23] "GET /cp-test-1478e8ca85064967?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_the_same_file_twice_returns_the_existing_document (apps.documents.tests.test_pipeline.UploadTests.test_the_same_file_twice_returns_the_existing_document) ... 2026-12-05 08:54:23,475 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:23] "PUT /cp-test-338654035d394be0 HTTP/1.1" 200 -
+2026-12-05 08:54:23,537 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:23] "PUT /cp-test-338654035d394be0/quarantine/2d768c54-9c88-4601-b398-af743573c2ef HTTP/1.1" 200 -
+ok
+test_upload_rate_and_count_limits (apps.documents.tests.test_pipeline.UploadTests.test_upload_rate_and_count_limits) ... 2026-12-05 08:54:23,991 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:23] "PUT /cp-test-870f0d0c32114a05 HTTP/1.1" 200 -
+2026-12-05 08:54:24,045 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/e12c69f8-77df-4f98-b6ad-3b5ac3d782fc HTTP/1.1" 200 -
+2026-12-05 08:54:24,076 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/90d39a4e-4b04-4146-88c9-5305fa4369a5 HTTP/1.1" 200 -
+2026-12-05 08:54:24,118 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/28bb88f4-cda7-433f-9ed6-469acb9f4a58 HTTP/1.1" 200 -
+2026-12-05 08:54:24,149 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/e52eed04-ba66-4782-88b5-76a456dde8b3 HTTP/1.1" 200 -
+2026-12-05 08:54:24,175 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/0aa45045-6727-4063-977d-fe0fd9675193 HTTP/1.1" 200 -
+2026-12-05 08:54:24,204 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/01ff939d-0496-4f55-93ae-bbb5b52b8ce1 HTTP/1.1" 200 -
+2026-12-05 08:54:24,231 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/0aac21c8-c611-4146-b280-b1b586691281 HTTP/1.1" 200 -
+2026-12-05 08:54:24,256 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/7cad2694-265d-420d-942c-d9c6a3c680f1 HTTP/1.1" 200 -
+2026-12-05 08:54:24,281 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-870f0d0c32114a05/quarantine/7e3e37f8-108a-4ea5-b408-3251ef9b9d33 HTTP/1.1" 200 -
+ok
+test_accepted_values_pass_manual_entry_validation (apps.documents.tests.test_review.ConfirmTests.test_accepted_values_pass_manual_entry_validation) ... 2026-12-05 08:54:24,515 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-17cf2cb8a657451b HTTP/1.1" 200 -
+2026-12-05 08:54:24,572 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-17cf2cb8a657451b/quarantine/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1" 200 -
+2026-12-05 08:54:24,590 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "HEAD /cp-test-17cf2cb8a657451b/quarantine/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1" 200 -
+2026-12-05 08:54:24,594 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "GET /cp-test-17cf2cb8a657451b/quarantine/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1" 200 -
+2026-12-05 08:54:24,600 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "PUT /cp-test-17cf2cb8a657451b/clean/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1" 200 -
+2026-12-05 08:54:24,603 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "GET /cp-test-17cf2cb8a657451b/clean/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1" 200 -
+2026-12-05 08:54:24,606 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "[35m[1mDELETE /cp-test-17cf2cb8a657451b/quarantine/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:24,625 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:24] "GET /cp-test-17cf2cb8a657451b/clean/a38b361b-73b3-4215-b8e8-d05f082b3305 HTTP/1.1" 200 -
+ok
+test_edited_values_are_applied_with_cv_provenance (apps.documents.tests.test_review.ConfirmTests.test_edited_values_are_applied_with_cv_provenance) ... 2026-12-05 08:54:25,111 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "PUT /cp-test-e6bf1908779246da HTTP/1.1" 200 -
+2026-12-05 08:54:25,156 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "PUT /cp-test-e6bf1908779246da/quarantine/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1" 200 -
+2026-12-05 08:54:25,174 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "HEAD /cp-test-e6bf1908779246da/quarantine/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1" 200 -
+2026-12-05 08:54:25,177 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "GET /cp-test-e6bf1908779246da/quarantine/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1" 200 -
+2026-12-05 08:54:25,183 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "PUT /cp-test-e6bf1908779246da/clean/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1" 200 -
+2026-12-05 08:54:25,186 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "GET /cp-test-e6bf1908779246da/clean/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1" 200 -
+2026-12-05 08:54:25,190 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "[35m[1mDELETE /cp-test-e6bf1908779246da/quarantine/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1[0m" 204 -
+2026-12-05 08:54:25,213 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "GET /cp-test-e6bf1908779246da/clean/89a25b42-4bf2-46dc-a5fc-90241598879c HTTP/1.1" 200 -
+ok
+test_a_second_confirmation_applies_nothing (apps.documents.tests.test_review.DecisionOnceTests.test_a_second_confirmation_applies_nothing) ... 2026-12-05 08:54:25,700 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "PUT /cp-test-6d70fd131c274b20 HTTP/1.1" 200 -
+2026-12-05 08:54:25,756 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "PUT /cp-test-6d70fd131c274b20/quarantine/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1" 200 -
+2026-12-05 08:54:25,773 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "HEAD /cp-test-6d70fd131c274b20/quarantine/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1" 200 -
+2026-12-05 08:54:25,778 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "GET /cp-test-6d70fd131c274b20/quarantine/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1" 200 -
+2026-12-05 08:54:25,783 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "PUT /cp-test-6d70fd131c274b20/clean/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1" 200 -
+2026-12-05 08:54:25,787 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "GET /cp-test-6d70fd131c274b20/clean/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1" 200 -
+2026-12-05 08:54:25,791 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "[35m[1mDELETE /cp-test-6d70fd131c274b20/quarantine/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:25,815 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:25] "GET /cp-test-6d70fd131c274b20/clean/359cf6e0-a415-4fc4-b891-1d83e0827e69 HTTP/1.1" 200 -
+ok
+test_reject_applies_nothing_and_a_second_decision_is_refused (apps.documents.tests.test_review.DecisionOnceTests.test_reject_applies_nothing_and_a_second_decision_is_refused) ... 2026-12-05 08:54:26,294 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "PUT /cp-test-332b908d44fc4988 HTTP/1.1" 200 -
+2026-12-05 08:54:26,333 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "PUT /cp-test-332b908d44fc4988/quarantine/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1" 200 -
+2026-12-05 08:54:26,353 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "HEAD /cp-test-332b908d44fc4988/quarantine/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1" 200 -
+2026-12-05 08:54:26,357 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "GET /cp-test-332b908d44fc4988/quarantine/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1" 200 -
+2026-12-05 08:54:26,363 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "PUT /cp-test-332b908d44fc4988/clean/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1" 200 -
+2026-12-05 08:54:26,366 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "GET /cp-test-332b908d44fc4988/clean/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1" 200 -
+2026-12-05 08:54:26,369 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "[35m[1mDELETE /cp-test-332b908d44fc4988/quarantine/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:26,390 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "GET /cp-test-332b908d44fc4988/clean/aa9bae20-5b02-4b97-b935-eae1e03c0875 HTTP/1.1" 200 -
+ok
+test_conflicts_need_explicit_replace (apps.documents.tests.test_review.NeverOverwriteTests.test_conflicts_need_explicit_replace) ... 2026-12-05 08:54:26,883 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "PUT /cp-test-afd6744704d048f7 HTTP/1.1" 200 -
+2026-12-05 08:54:26,936 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "PUT /cp-test-afd6744704d048f7/quarantine/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1" 200 -
+2026-12-05 08:54:26,954 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "HEAD /cp-test-afd6744704d048f7/quarantine/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1" 200 -
+2026-12-05 08:54:26,959 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "GET /cp-test-afd6744704d048f7/quarantine/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1" 200 -
+2026-12-05 08:54:26,965 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "PUT /cp-test-afd6744704d048f7/clean/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1" 200 -
+2026-12-05 08:54:26,969 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "GET /cp-test-afd6744704d048f7/clean/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1" 200 -
+2026-12-05 08:54:26,972 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "[35m[1mDELETE /cp-test-afd6744704d048f7/quarantine/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:26,993 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:26] "GET /cp-test-afd6744704d048f7/clean/91370f68-2e43-4c83-825e-71b3afc307c3 HTTP/1.1" 200 -
+ok
+test_existing_entries_are_never_modified_and_duplicates_are_skipped (apps.documents.tests.test_review.NeverOverwriteTests.test_existing_entries_are_never_modified_and_duplicates_are_skipped) ... 2026-12-05 08:54:27,478 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "PUT /cp-test-73af6e4f1a034be6 HTTP/1.1" 200 -
+2026-12-05 08:54:27,533 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "PUT /cp-test-73af6e4f1a034be6/quarantine/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1" 200 -
+2026-12-05 08:54:27,556 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "HEAD /cp-test-73af6e4f1a034be6/quarantine/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1" 200 -
+2026-12-05 08:54:27,563 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "GET /cp-test-73af6e4f1a034be6/quarantine/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1" 200 -
+2026-12-05 08:54:27,570 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "PUT /cp-test-73af6e4f1a034be6/clean/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1" 200 -
+2026-12-05 08:54:27,574 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "GET /cp-test-73af6e4f1a034be6/clean/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1" 200 -
+2026-12-05 08:54:27,579 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "[35m[1mDELETE /cp-test-73af6e4f1a034be6/quarantine/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:27,599 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:27] "GET /cp-test-73af6e4f1a034be6/clean/aab14619-e075-47e8-b6bf-312d0cc81836 HTTP/1.1" 200 -
+ok
+test_a_change_on_another_device_refuses_the_confirmation (apps.documents.tests.test_review.ReviewedRevisionTests.test_a_change_on_another_device_refuses_the_confirmation) ... 2026-12-05 08:54:28,085 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "PUT /cp-test-523276cb12784b3e HTTP/1.1" 200 -
+2026-12-05 08:54:28,130 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "PUT /cp-test-523276cb12784b3e/quarantine/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1" 200 -
+2026-12-05 08:54:28,147 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "HEAD /cp-test-523276cb12784b3e/quarantine/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1" 200 -
+2026-12-05 08:54:28,151 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "GET /cp-test-523276cb12784b3e/quarantine/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1" 200 -
+2026-12-05 08:54:28,157 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "PUT /cp-test-523276cb12784b3e/clean/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1" 200 -
+2026-12-05 08:54:28,161 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "GET /cp-test-523276cb12784b3e/clean/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1" 200 -
+2026-12-05 08:54:28,164 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "[35m[1mDELETE /cp-test-523276cb12784b3e/quarantine/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1[0m" 204 -
+2026-12-05 08:54:28,188 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "GET /cp-test-523276cb12784b3e/clean/c00bad6e-8f6a-4d2c-891f-89cfe8b3496c HTTP/1.1" 200 -
+ok
+test_a_revision_ahead_of_the_profile_is_also_refused (apps.documents.tests.test_review.ReviewedRevisionTests.test_a_revision_ahead_of_the_profile_is_also_refused) ... 2026-12-05 08:54:28,667 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "PUT /cp-test-72bfa1a5360245e7 HTTP/1.1" 200 -
+2026-12-05 08:54:28,709 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "PUT /cp-test-72bfa1a5360245e7/quarantine/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1" 200 -
+2026-12-05 08:54:28,725 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "HEAD /cp-test-72bfa1a5360245e7/quarantine/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1" 200 -
+2026-12-05 08:54:28,729 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "GET /cp-test-72bfa1a5360245e7/quarantine/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1" 200 -
+2026-12-05 08:54:28,735 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "PUT /cp-test-72bfa1a5360245e7/clean/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1" 200 -
+2026-12-05 08:54:28,739 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "GET /cp-test-72bfa1a5360245e7/clean/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1" 200 -
+2026-12-05 08:54:28,743 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "[35m[1mDELETE /cp-test-72bfa1a5360245e7/quarantine/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:28,762 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:28] "GET /cp-test-72bfa1a5360245e7/clean/f22f1ff0-ca34-41f3-a2e9-78cb1cc38ea9 HTTP/1.1" 200 -
+ok
+test_without_the_reviewed_revision_nothing_is_applied (apps.documents.tests.test_review.ReviewedRevisionTests.test_without_the_reviewed_revision_nothing_is_applied) ... 2026-12-05 08:54:29,245 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "PUT /cp-test-2d2d14203be2417f HTTP/1.1" 200 -
+2026-12-05 08:54:29,287 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "PUT /cp-test-2d2d14203be2417f/quarantine/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1" 200 -
+2026-12-05 08:54:29,304 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "HEAD /cp-test-2d2d14203be2417f/quarantine/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1" 200 -
+2026-12-05 08:54:29,308 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "GET /cp-test-2d2d14203be2417f/quarantine/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1" 200 -
+2026-12-05 08:54:29,319 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "PUT /cp-test-2d2d14203be2417f/clean/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1" 200 -
+2026-12-05 08:54:29,322 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "GET /cp-test-2d2d14203be2417f/clean/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1" 200 -
+2026-12-05 08:54:29,326 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "[35m[1mDELETE /cp-test-2d2d14203be2417f/quarantine/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1[0m" 204 -
+2026-12-05 08:54:29,344 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "GET /cp-test-2d2d14203be2417f/clean/46d0e068-5bbd-4aa1-bd4b-5dbafa583c9b HTTP/1.1" 200 -
+ok
+test_a_database_failure_after_generation_leaves_no_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_a_database_failure_after_generation_leaves_no_object) ... 2026-12-05 08:54:29,833 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "PUT /cp-test-ca740b9fb2804c46 HTTP/1.1" 200 -
+2026-12-05 08:54:29,970 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "PUT /cp-test-ca740b9fb2804c46/clean/7e429894-ff3b-4eeb-ad44-628627a91bd7 HTTP/1.1" 200 -
+2026-12-05 08:54:29,982 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "[35m[1mDELETE /cp-test-ca740b9fb2804c46/clean/7e429894-ff3b-4eeb-ad44-628627a91bd7 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:29,983 ERROR apps.core.errors Unhandled API exception
+Traceback (most recent call last):
+  File "/home/user/career-platform/backend/.venv/lib/python3.13/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/user/career-platform/backend/apps/documents/views.py", line 252, in post
+    version, created = versions.generate(
+                       ~~~~~~~~~~~~~~~~~^
+        request.user, body["format"], body["profile_revision"]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/user/career-platform/backend/apps/documents/versions.py", line 78, in generate
+    return _generate(user, fmt, reviewed_revision, content_type, render, written)
+  File "/home/user/career-platform/backend/apps/documents/versions.py", line 117, in _generate
+    version = CvVersion.objects.create(
+        profile=profile,
+    ...<7 lines>...
+        size=stored.size,
+    )
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+django.db.utils.DatabaseError: synthetic
+2026-12-05 08:54:29,992 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:29] "GET /cp-test-ca740b9fb2804c46?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:30,036 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "PUT /cp-test-ca740b9fb2804c46/clean/4976fc3e-b684-4998-aba6-52902383975d HTTP/1.1" 200 -
+ok
+test_a_database_failure_after_the_upload_write_leaves_no_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_a_database_failure_after_the_upload_write_leaves_no_object) ... 2026-12-05 08:54:30,346 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "PUT /cp-test-3e10eee279ec4cc3 HTTP/1.1" 200 -
+2026-12-05 08:54:30,387 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "PUT /cp-test-3e10eee279ec4cc3/quarantine/e1c02d20-e511-4969-a822-102ecbf0de95 HTTP/1.1" 200 -
+2026-12-05 08:54:30,405 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "[35m[1mDELETE /cp-test-3e10eee279ec4cc3/quarantine/e1c02d20-e511-4969-a822-102ecbf0de95 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:30,406 ERROR apps.core.errors Unhandled API exception
+Traceback (most recent call last):
+  File "/home/user/career-platform/backend/.venv/lib/python3.13/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/user/career-platform/backend/apps/documents/views.py", line 65, in post
+    document, created = services.upload_cv(request, upload)
+                        ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/career-platform/backend/apps/documents/services.py", line 133, in upload_cv
+    ExtractionJob.objects.create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        document=document, max_attempts=settings.CV_EXTRACTION_MAX_ATTEMPTS
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+django.db.utils.DatabaseError: synthetic failure
+2026-12-05 08:54:30,412 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "GET /cp-test-3e10eee279ec4cc3?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:30,436 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "PUT /cp-test-3e10eee279ec4cc3/quarantine/e16bb421-7804-4392-9bcf-02f8dcdfec39 HTTP/1.1" 200 -
+2026-12-05 08:54:30,449 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "GET /cp-test-3e10eee279ec4cc3?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_a_failure_saving_the_file_row_removes_the_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_a_failure_saving_the_file_row_removes_the_object) ... 2026-12-05 08:54:30,865 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "PUT /cp-test-c53ff1f8426743dc HTTP/1.1" 200 -
+2026-12-05 08:54:30,924 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "PUT /cp-test-c53ff1f8426743dc/quarantine/3cea4a77-2ea2-4f1d-ae0b-9d9956b231b9 HTTP/1.1" 200 -
+2026-12-05 08:54:30,936 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "[35m[1mDELETE /cp-test-c53ff1f8426743dc/quarantine/3cea4a77-2ea2-4f1d-ae0b-9d9956b231b9 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:30,939 ERROR apps.core.errors Unhandled API exception
+Traceback (most recent call last):
+  File "/home/user/career-platform/backend/.venv/lib/python3.13/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/user/career-platform/backend/apps/documents/views.py", line 65, in post
+    document, created = services.upload_cv(request, upload)
+                        ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/career-platform/backend/apps/documents/services.py", line 116, in upload_cv
+    stored = files.store(
+        data=data,
+    ...<4 lines>...
+        purpose=StoredFile.Purpose.CANDIDATE_CV,
+    )
+  File "/home/user/career-platform/backend/apps/files/services.py", line 160, in store
+    stored.save(force_insert=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+django.db.utils.DatabaseError: synthetic
+2026-12-05 08:54:30,945 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:30] "GET /cp-test-c53ff1f8426743dc?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_when_the_immediate_delete_fails_the_sweep_removes_the_object (apps.documents.tests.test_storage_cleanup.FailedWriteTests.test_when_the_immediate_delete_fails_the_sweep_removes_the_object) ... 2026-12-05 08:54:31,382 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "PUT /cp-test-6d65030c17174361 HTTP/1.1" 200 -
+2026-12-05 08:54:31,442 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "PUT /cp-test-6d65030c17174361/quarantine/2aaebdae-5957-4088-9538-b2d0fd549d03 HTTP/1.1" 200 -
+2026-12-05 08:54:31,450 ERROR apps.core.errors Unhandled API exception
+Traceback (most recent call last):
+  File "/home/user/career-platform/backend/.venv/lib/python3.13/site-packages/rest_framework/views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/home/user/career-platform/backend/apps/documents/views.py", line 65, in post
+    document, created = services.upload_cv(request, upload)
+                        ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/career-platform/backend/apps/documents/services.py", line 133, in upload_cv
+    ExtractionJob.objects.create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        document=document, max_attempts=settings.CV_EXTRACTION_MAX_ATTEMPTS
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+django.db.utils.DatabaseError: x
+2026-12-05 08:54:31,456 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "GET /cp-test-6d65030c17174361?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:31,464 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "GET /cp-test-6d65030c17174361?list-type=2&prefix=quarantine/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:31,469 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "GET /cp-test-6d65030c17174361?list-type=2&prefix=clean/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:31,478 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "GET /cp-test-6d65030c17174361?list-type=2&prefix=quarantine/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:31,483 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "[35m[1mDELETE /cp-test-6d65030c17174361/quarantine/2aaebdae-5957-4088-9538-b2d0fd549d03 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:31,487 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "GET /cp-test-6d65030c17174361?list-type=2&prefix=clean/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:31,491 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "GET /cp-test-6d65030c17174361?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_old_orphans_are_deleted_and_referenced_objects_kept (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_old_orphans_are_deleted_and_referenced_objects_kept) ... 2026-12-05 08:54:31,916 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "PUT /cp-test-3aa486da273140de HTTP/1.1" 200 -
+2026-12-05 08:54:31,972 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:31] "PUT /cp-test-3aa486da273140de/quarantine/2944e1a0-4167-4bf5-b126-dc63bb96b0a3 HTTP/1.1" 200 -
+2026-12-05 08:54:32,113 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-3aa486da273140de/clean/8ed4d862-838b-4144-89e1-41c948c48cb3 HTTP/1.1" 200 -
+2026-12-05 08:54:32,125 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-3aa486da273140de?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:32,130 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-3aa486da273140de/quarantine/00000000-0000-4000-8000-000000000001 HTTP/1.1" 200 -
+2026-12-05 08:54:32,134 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-3aa486da273140de/clean/not-a-file-id HTTP/1.1" 200 -
+2026-12-05 08:54:32,138 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-3aa486da273140de/clean/00000000-0000-4000-8000-000000000002 HTTP/1.1" 200 -
+2026-12-05 08:54:32,147 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-3aa486da273140de?list-type=2&prefix=quarantine/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:32,153 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "[35m[1mDELETE /cp-test-3aa486da273140de/quarantine/00000000-0000-4000-8000-000000000001 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:32,157 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-3aa486da273140de?list-type=2&prefix=clean/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:32,161 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "[35m[1mDELETE /cp-test-3aa486da273140de/clean/00000000-0000-4000-8000-000000000002 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:32,165 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-3aa486da273140de?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_recent_orphans_are_kept (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_recent_orphans_are_kept) ... 2026-12-05 08:54:32,437 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b333018e75c4cc1 HTTP/1.1" 200 -
+2026-12-05 08:54:32,489 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b333018e75c4cc1/quarantine/07c163b8-357c-42b6-a94f-aa59c36fb980 HTTP/1.1" 200 -
+2026-12-05 08:54:32,620 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b333018e75c4cc1/clean/f4ae84c4-1541-41a1-9b3b-a984d0ccc183 HTTP/1.1" 200 -
+2026-12-05 08:54:32,633 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-7b333018e75c4cc1?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:32,640 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b333018e75c4cc1/quarantine/00000000-0000-4000-8000-000000000001 HTTP/1.1" 200 -
+2026-12-05 08:54:32,645 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b333018e75c4cc1/clean/not-a-file-id HTTP/1.1" 200 -
+2026-12-05 08:54:32,650 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b333018e75c4cc1/clean/00000000-0000-4000-8000-000000000002 HTTP/1.1" 200 -
+2026-12-05 08:54:32,659 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-7b333018e75c4cc1?list-type=2&prefix=quarantine/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:32,665 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-7b333018e75c4cc1?list-type=2&prefix=clean/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:32,670 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "GET /cp-test-7b333018e75c4cc1?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_the_command_reports_counts_and_supports_a_dry_run (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_the_command_reports_counts_and_supports_a_dry_run) ... 2026-12-05 08:54:32,962 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:32] "PUT /cp-test-7b5791a040184d9e HTTP/1.1" 200 -
+2026-12-05 08:54:33,185 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-7b5791a040184d9e/quarantine/672430ee-cf6b-4cba-a823-11e9f0b6ad95 HTTP/1.1" 200 -
+2026-12-05 08:54:33,329 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-7b5791a040184d9e/clean/1c74097a-9312-4fa1-ace4-63c172100e7c HTTP/1.1" 200 -
+2026-12-05 08:54:33,344 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,350 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-7b5791a040184d9e/quarantine/00000000-0000-4000-8000-000000000001 HTTP/1.1" 200 -
+2026-12-05 08:54:33,354 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-7b5791a040184d9e/clean/not-a-file-id HTTP/1.1" 200 -
+2026-12-05 08:54:33,358 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-7b5791a040184d9e/clean/00000000-0000-4000-8000-000000000002 HTTP/1.1" 200 -
+2026-12-05 08:54:33,369 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&prefix=quarantine/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,376 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&prefix=clean/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,383 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,392 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&prefix=quarantine/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,397 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "[35m[1mDELETE /cp-test-7b5791a040184d9e/quarantine/00000000-0000-4000-8000-000000000001 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:33,402 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&prefix=clean/&max-keys=1000&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,406 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "[35m[1mDELETE /cp-test-7b5791a040184d9e/clean/00000000-0000-4000-8000-000000000002 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:33,411 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-7b5791a040184d9e?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_the_sweep_is_scheduled (apps.documents.tests.test_storage_cleanup.ReconciliationTests.test_the_sweep_is_scheduled) ... 2026-12-05 08:54:33,480 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-46eca61fe7284d2d HTTP/1.1" 200 -
+2026-12-05 08:54:33,539 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-46eca61fe7284d2d/quarantine/94a3005f-57d1-485c-bbb6-add8f85e77f0 HTTP/1.1" 200 -
+2026-12-05 08:54:33,698 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-46eca61fe7284d2d/clean/117ec366-73a7-4d7a-8e33-688801acde87 HTTP/1.1" 200 -
+2026-12-05 08:54:33,715 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "GET /cp-test-46eca61fe7284d2d?list-type=2&encoding-type=url HTTP/1.1" 200 -
+2026-12-05 08:54:33,722 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-46eca61fe7284d2d/quarantine/00000000-0000-4000-8000-000000000001 HTTP/1.1" 200 -
+2026-12-05 08:54:33,727 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-46eca61fe7284d2d/clean/not-a-file-id HTTP/1.1" 200 -
+2026-12-05 08:54:33,732 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:33] "PUT /cp-test-46eca61fe7284d2d/clean/00000000-0000-4000-8000-000000000002 HTTP/1.1" 200 -
+ok
+test_edits_are_reflected_with_provenance (apps.documents.tests.test_versions.DigitalTwinTests.test_edits_are_reflected_with_provenance) ... 2026-12-05 08:54:34,018 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "PUT /cp-test-5cb072963da3401e HTTP/1.1" 200 -
+ok
+test_anonymous_is_refused (apps.documents.tests.test_versions.EmployerDenialTests.test_anonymous_is_refused) ... 2026-12-05 08:54:34,542 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "PUT /cp-test-d2b01428903d4701 HTTP/1.1" 200 -
+2026-12-05 08:54:34,712 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "PUT /cp-test-d2b01428903d4701/clean/caa7d7a0-2c0f-4822-91d0-277bb18eb6b6 HTTP/1.1" 200 -
+2026-12-05 08:54:34,746 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "PUT /cp-test-d2b01428903d4701/quarantine/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1" 200 -
+2026-12-05 08:54:34,771 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "HEAD /cp-test-d2b01428903d4701/quarantine/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1" 200 -
+2026-12-05 08:54:34,776 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "GET /cp-test-d2b01428903d4701/quarantine/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1" 200 -
+2026-12-05 08:54:34,784 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "PUT /cp-test-d2b01428903d4701/clean/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1" 200 -
+2026-12-05 08:54:34,789 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "GET /cp-test-d2b01428903d4701/clean/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1" 200 -
+2026-12-05 08:54:34,794 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "[35m[1mDELETE /cp-test-d2b01428903d4701/quarantine/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:34,820 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:34] "GET /cp-test-d2b01428903d4701/clean/9b162d72-7b1a-4b2a-8616-3ce2fc043658 HTTP/1.1" 200 -
+ok
+test_another_candidate_gets_not_found (apps.documents.tests.test_versions.EmployerDenialTests.test_another_candidate_gets_not_found) ... 2026-12-05 08:54:35,302 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "PUT /cp-test-4022f935b454462c HTTP/1.1" 200 -
+2026-12-05 08:54:35,474 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "PUT /cp-test-4022f935b454462c/clean/b32dd427-5e87-4746-bbaa-2563e1869406 HTTP/1.1" 200 -
+2026-12-05 08:54:35,504 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "PUT /cp-test-4022f935b454462c/quarantine/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1" 200 -
+2026-12-05 08:54:35,526 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "HEAD /cp-test-4022f935b454462c/quarantine/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1" 200 -
+2026-12-05 08:54:35,531 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "GET /cp-test-4022f935b454462c/quarantine/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1" 200 -
+2026-12-05 08:54:35,537 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "PUT /cp-test-4022f935b454462c/clean/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1" 200 -
+2026-12-05 08:54:35,541 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "GET /cp-test-4022f935b454462c/clean/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1" 200 -
+2026-12-05 08:54:35,545 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "[35m[1mDELETE /cp-test-4022f935b454462c/quarantine/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1[0m" 204 -
+2026-12-05 08:54:35,568 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:35] "GET /cp-test-4022f935b454462c/clean/5d4d9315-91a9-41e9-92fd-d20a5aa77c8b HTTP/1.1" 200 -
+ok
+test_employers_and_admins_have_no_access (apps.documents.tests.test_versions.EmployerDenialTests.test_employers_and_admins_have_no_access) ... 2026-12-05 08:54:36,049 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "PUT /cp-test-eb695b8be5054897 HTTP/1.1" 200 -
+2026-12-05 08:54:36,200 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "PUT /cp-test-eb695b8be5054897/clean/a6b08eb6-8cd8-4e6e-bead-e8941799887f HTTP/1.1" 200 -
+2026-12-05 08:54:36,230 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "PUT /cp-test-eb695b8be5054897/quarantine/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1" 200 -
+2026-12-05 08:54:36,257 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "HEAD /cp-test-eb695b8be5054897/quarantine/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1" 200 -
+2026-12-05 08:54:36,262 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "GET /cp-test-eb695b8be5054897/quarantine/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1" 200 -
+2026-12-05 08:54:36,270 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "PUT /cp-test-eb695b8be5054897/clean/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1" 200 -
+2026-12-05 08:54:36,274 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "GET /cp-test-eb695b8be5054897/clean/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1" 200 -
+2026-12-05 08:54:36,279 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "[35m[1mDELETE /cp-test-eb695b8be5054897/quarantine/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1[0m" 204 -
+2026-12-05 08:54:36,306 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:36] "GET /cp-test-eb695b8be5054897/clean/24dc9789-7ffa-47f4-8a04-e1b5e865b9eb HTTP/1.1" 200 -
+ok
+test_generation_needs_minimum_facts (apps.documents.tests.test_versions.GenerateTests.test_generation_needs_minimum_facts) ... 2026-12-05 08:54:37,290 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:37] "PUT /cp-test-f80154e87e8541fd HTTP/1.1" 200 -
+ok
+test_manual_candidate_generates_pdf_and_docx_from_confirmed_facts (apps.documents.tests.test_versions.GenerateTests.test_manual_candidate_generates_pdf_and_docx_from_confirmed_facts) ... 2026-12-05 08:54:37,811 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:37] "PUT /cp-test-f9561af5c19a46f7 HTTP/1.1" 200 -
+2026-12-05 08:54:37,990 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:37] "PUT /cp-test-f9561af5c19a46f7/clean/37085a1c-9776-471c-85f6-94bf82d5c69f HTTP/1.1" 200 -
+2026-12-05 08:54:38,039 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:38] "PUT /cp-test-f9561af5c19a46f7/clean/b9cf45a9-892a-4a86-9de1-e9ac13ad523a HTTP/1.1" 200 -
+2026-12-05 08:54:38,052 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:38] "GET /cp-test-f9561af5c19a46f7/clean/37085a1c-9776-471c-85f6-94bf82d5c69f HTTP/1.1" 200 -
+2026-12-05 08:54:38,063 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:38] "GET /cp-test-f9561af5c19a46f7/clean/b9cf45a9-892a-4a86-9de1-e9ac13ad523a HTTP/1.1" 200 -
+ok
+test_preview_matches_the_snapshot_generated_next (apps.documents.tests.test_versions.GenerateTests.test_preview_matches_the_snapshot_generated_next) ... 2026-12-05 08:54:38,329 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:38] "PUT /cp-test-e24d60e5976f4280 HTTP/1.1" 200 -
+2026-12-05 08:54:38,514 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:38] "PUT /cp-test-e24d60e5976f4280/clean/5fe03098-e899-4bef-b030-f367b82925da HTTP/1.1" 200 -
+ok
+test_unsupported_characters_refuse_pdf_but_allow_docx (apps.documents.tests.test_versions.GenerateTests.test_unsupported_characters_refuse_pdf_but_allow_docx) ... 2026-12-05 08:54:38,850 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:38] "PUT /cp-test-bcdaab06259a44ba HTTP/1.1" 200 -
+2026-12-05 08:54:39,100 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "PUT /cp-test-bcdaab06259a44ba/clean/6677ee86-f200-49f1-8d3a-58ba8da80085 HTTP/1.1" 200 -
+ok
+test_original_upload_is_untouched_by_review_edits_and_generation (apps.documents.tests.test_versions.OriginalCvTests.test_original_upload_is_untouched_by_review_edits_and_generation) ... 2026-12-05 08:54:39,377 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "PUT /cp-test-c64175b3e63d4a32 HTTP/1.1" 200 -
+2026-12-05 08:54:39,456 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "PUT /cp-test-c64175b3e63d4a32/quarantine/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+2026-12-05 08:54:39,504 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "HEAD /cp-test-c64175b3e63d4a32/quarantine/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+2026-12-05 08:54:39,512 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "GET /cp-test-c64175b3e63d4a32/quarantine/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+2026-12-05 08:54:39,521 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "PUT /cp-test-c64175b3e63d4a32/clean/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+2026-12-05 08:54:39,527 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "GET /cp-test-c64175b3e63d4a32/clean/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+2026-12-05 08:54:39,533 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "[35m[1mDELETE /cp-test-c64175b3e63d4a32/quarantine/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:39,563 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "GET /cp-test-c64175b3e63d4a32/clean/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+2026-12-05 08:54:39,978 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:39] "PUT /cp-test-c64175b3e63d4a32/clean/8288dab0-ef61-488e-b931-c1a3e8e93dab HTTP/1.1" 200 -
+2026-12-05 08:54:40,025 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:40] "PUT /cp-test-c64175b3e63d4a32/clean/63354712-ee5c-439a-a6e2-7fd1d09b3c03 HTTP/1.1" 200 -
+2026-12-05 08:54:40,038 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:40] "GET /cp-test-c64175b3e63d4a32/clean/5bd3a205-9212-4f91-85dc-e656af49cdc1 HTTP/1.1" 200 -
+ok
+test_a_change_on_another_device_refuses_generation (apps.documents.tests.test_versions.ReviewedPreviewTests.test_a_change_on_another_device_refuses_generation) ... 2026-12-05 08:54:40,544 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:40] "PUT /cp-test-83c0554ffec04cd3 HTTP/1.1" 200 -
+2026-12-05 08:54:40,792 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:40] "PUT /cp-test-83c0554ffec04cd3/clean/3c51f371-3706-4aaa-b308-d1f8ccf48301 HTTP/1.1" 200 -
+ok
+test_an_existing_version_is_not_returned_for_a_stale_preview (apps.documents.tests.test_versions.ReviewedPreviewTests.test_an_existing_version_is_not_returned_for_a_stale_preview) ... 2026-12-05 08:54:41,060 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:41] "PUT /cp-test-d1739a9a30da49dc HTTP/1.1" 200 -
+2026-12-05 08:54:41,206 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:41] "PUT /cp-test-d1739a9a30da49dc/clean/08d5b583-e33c-4c52-9a4e-f459292d43a8 HTTP/1.1" 200 -
+ok
+test_the_preview_revision_is_required (apps.documents.tests.test_versions.ReviewedPreviewTests.test_the_preview_revision_is_required) ... 2026-12-05 08:54:41,576 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:41] "PUT /cp-test-03ca214d9de14a12 HTTP/1.1" 200 -
+ok
+test_download_url_for_the_owner (apps.documents.tests.test_versions.VersioningTests.test_download_url_for_the_owner) ... 2026-12-05 08:54:42,108 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:42] "PUT /cp-test-302daa0431ea409f HTTP/1.1" 200 -
+2026-12-05 08:54:42,305 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:42] "PUT /cp-test-302daa0431ea409f/clean/1665b84c-2172-48fd-b160-60c4e120812c HTTP/1.1" 200 -
+ok
+test_generated_cv_counts_as_a_usable_cv (apps.documents.tests.test_versions.VersioningTests.test_generated_cv_counts_as_a_usable_cv) ... 2026-12-05 08:54:42,631 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:42] "PUT /cp-test-94d202dd3cfd44fc HTTP/1.1" 200 -
+2026-12-05 08:54:42,795 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:42] "PUT /cp-test-94d202dd3cfd44fc/clean/9cfa8cd2-0ae7-4925-a9fc-d385b8b93038 HTTP/1.1" 200 -
+ok
+test_prior_versions_stay_intact_when_the_profile_changes (apps.documents.tests.test_versions.VersioningTests.test_prior_versions_stay_intact_when_the_profile_changes) ... 2026-12-05 08:54:43,147 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "PUT /cp-test-40c457d5180f4ce8 HTTP/1.1" 200 -
+2026-12-05 08:54:43,296 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "PUT /cp-test-40c457d5180f4ce8/clean/d7d1103c-cc3b-4f10-a17e-f6a4c7bea97a HTTP/1.1" 200 -
+2026-12-05 08:54:43,309 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "GET /cp-test-40c457d5180f4ce8/clean/d7d1103c-cc3b-4f10-a17e-f6a4c7bea97a HTTP/1.1" 200 -
+2026-12-05 08:54:43,422 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "PUT /cp-test-40c457d5180f4ce8/clean/9c3db988-1f66-40d8-b2d6-739185fd7faf HTTP/1.1" 200 -
+2026-12-05 08:54:43,435 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "GET /cp-test-40c457d5180f4ce8/clean/d7d1103c-cc3b-4f10-a17e-f6a4c7bea97a HTTP/1.1" 200 -
+ok
+test_regenerating_unchanged_facts_returns_the_existing_version (apps.documents.tests.test_versions.VersioningTests.test_regenerating_unchanged_facts_returns_the_existing_version) ... 2026-12-05 08:54:43,662 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "PUT /cp-test-2efef1bf195e4e3b HTTP/1.1" 200 -
+2026-12-05 08:54:43,808 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:43] "PUT /cp-test-2efef1bf195e4e3b/clean/62c282f1-8d5d-42da-946f-72aa876ba316 HTTP/1.1" 200 -
+ok
+test_versions_are_immutable (apps.documents.tests.test_versions.VersioningTests.test_versions_are_immutable) ... 2026-12-05 08:54:44,183 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:44] "PUT /cp-test-7c6488741e524276 HTTP/1.1" 200 -
+2026-12-05 08:54:44,371 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:44] "PUT /cp-test-7c6488741e524276/clean/6633c447-390a-4b22-86f6-3712056789b6 HTTP/1.1" 200 -
+ok
+test_concurrent_requests_never_exceed_the_budget (apps.ai.tests.test_budget_concurrency.ConcurrentBudgetTests.test_concurrent_requests_never_exceed_the_budget) ... ok
+test_cv_is_required_but_never_blocking (apps.candidates.tests.test_strength.RuleTableTests.test_cv_is_required_but_never_blocking) ... ok
+test_deterministic_and_complete_shape (apps.candidates.tests.test_strength.RuleTableTests.test_deterministic_and_complete_shape) ... ok
+test_recommended_items_exclude_required_ones (apps.candidates.tests.test_strength.RuleTableTests.test_recommended_items_exclude_required_ones) ... ok
+test_required_items_per_stage (apps.candidates.tests.test_strength.RuleTableTests.test_required_items_per_stage) ... ok
+test_score_formula (apps.candidates.tests.test_strength.RuleTableTests.test_score_formula) ... ok
+test_whitespace_and_partial_location_do_not_count (apps.candidates.tests.test_strength.RuleTableTests.test_whitespace_and_partial_location_do_not_count) ... ok
+test_concurrent_generation_creates_one_version (apps.documents.tests.test_concurrency.ConcurrentGenerationTests.test_concurrent_generation_creates_one_version) ... 2026-12-05 08:54:45,180 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:45] "PUT /cp-test-8cdaa72cf7b3406e HTTP/1.1" 200 -
+2026-12-05 08:54:45,510 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:45] "PUT /cp-test-8cdaa72cf7b3406e/clean/11e8ff74-d9c8-4432-8171-a3df3b3e62f6 HTTP/1.1" 200 -
+ok
+test_concurrent_copies_of_one_cv_return_one_document_and_one_job (apps.documents.tests.test_concurrency.ConcurrentUploadTests.test_concurrent_copies_of_one_cv_return_one_document_and_one_job) ... 2026-12-05 08:54:45,897 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:45] "PUT /cp-test-188bed7cdc4144e9 HTTP/1.1" 200 -
+2026-12-05 08:54:46,154 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "PUT /cp-test-188bed7cdc4144e9/quarantine/f9c84d04-3d31-48af-8cac-e0ac747b1416 HTTP/1.1" 200 -
+2026-12-05 08:54:46,202 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "GET /cp-test-188bed7cdc4144e9?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_concurrent_distinct_cvs_stay_within_the_limit (apps.documents.tests.test_concurrency.ConcurrentUploadTests.test_concurrent_distinct_cvs_stay_within_the_limit) ... 2026-12-05 08:54:46,606 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "PUT /cp-test-68115f2fb68748e0 HTTP/1.1" 200 -
+2026-12-05 08:54:46,851 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "PUT /cp-test-68115f2fb68748e0/quarantine/57ddf037-ba7c-4f37-a7ab-63eda955ec30 HTTP/1.1" 200 -
+2026-12-05 08:54:46,874 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "PUT /cp-test-68115f2fb68748e0/quarantine/4a31d29b-f627-4343-b5a1-4da4e462195b HTTP/1.1" 200 -
+2026-12-05 08:54:46,896 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "PUT /cp-test-68115f2fb68748e0/quarantine/5f8f6441-854b-4a67-b7e9-b62709a4c417 HTTP/1.1" 200 -
+2026-12-05 08:54:46,924 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:46] "GET /cp-test-68115f2fb68748e0?list-type=2&encoding-type=url HTTP/1.1" 200 -
+ok
+test_concurrent_confirmations_apply_exactly_once (apps.documents.tests.test_concurrency.DuplicateConfirmationTests.test_concurrent_confirmations_apply_exactly_once) ... 2026-12-05 08:54:47,332 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "PUT /cp-test-ab08a6cdd62f4825 HTTP/1.1" 200 -
+2026-12-05 08:54:47,416 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "PUT /cp-test-ab08a6cdd62f4825/quarantine/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1" 200 -
+2026-12-05 08:54:47,444 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "HEAD /cp-test-ab08a6cdd62f4825/quarantine/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1" 200 -
+2026-12-05 08:54:47,450 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "GET /cp-test-ab08a6cdd62f4825/quarantine/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1" 200 -
+2026-12-05 08:54:47,467 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "PUT /cp-test-ab08a6cdd62f4825/clean/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1" 200 -
+2026-12-05 08:54:47,472 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "GET /cp-test-ab08a6cdd62f4825/clean/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1" 200 -
+2026-12-05 08:54:47,477 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "[35m[1mDELETE /cp-test-ab08a6cdd62f4825/quarantine/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:47,502 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:47] "GET /cp-test-ab08a6cdd62f4825/clean/26888b29-59c7-4e72-a5bf-e124a68b0568 HTTP/1.1" 200 -
+ok
+test_a_late_worker_cannot_overwrite_the_outcome_or_the_draft (apps.documents.tests.test_concurrency.DuplicatedJobTests.test_a_late_worker_cannot_overwrite_the_outcome_or_the_draft) ... 2026-12-05 08:54:48,184 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "PUT /cp-test-97927c99335c4db1 HTTP/1.1" 200 -
+2026-12-05 08:54:48,262 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "PUT /cp-test-97927c99335c4db1/quarantine/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1" 200 -
+2026-12-05 08:54:48,290 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "HEAD /cp-test-97927c99335c4db1/quarantine/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1" 200 -
+2026-12-05 08:54:48,296 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "GET /cp-test-97927c99335c4db1/quarantine/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1" 200 -
+2026-12-05 08:54:48,303 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "PUT /cp-test-97927c99335c4db1/clean/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1" 200 -
+2026-12-05 08:54:48,307 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "GET /cp-test-97927c99335c4db1/clean/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1" 200 -
+2026-12-05 08:54:48,313 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "[35m[1mDELETE /cp-test-97927c99335c4db1/quarantine/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1[0m" 204 -
+2026-12-05 08:54:48,345 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:48] "GET /cp-test-97927c99335c4db1/clean/e4a54eeb-918d-4ee0-a1d8-08cf159022bf HTTP/1.1" 200 -
+2026-12-05 08:54:48,529 WARNING apps.documents cv_extraction state=claim_lost job_id=65 document_id=66d8b7dc-1650-418a-9675-1907a8ea2c9f attempt=1 error_code=-
+ok
+test_a_worker_whose_lease_was_taken_over_cannot_record_first (apps.documents.tests.test_concurrency.DuplicatedJobTests.test_a_worker_whose_lease_was_taken_over_cannot_record_first) ... 2026-12-05 08:54:49,013 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "PUT /cp-test-772829e0075248fe HTTP/1.1" 200 -
+2026-12-05 08:54:49,278 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "PUT /cp-test-772829e0075248fe/quarantine/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+2026-12-05 08:54:49,303 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "HEAD /cp-test-772829e0075248fe/quarantine/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+2026-12-05 08:54:49,308 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "GET /cp-test-772829e0075248fe/quarantine/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+2026-12-05 08:54:49,315 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "PUT /cp-test-772829e0075248fe/clean/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+2026-12-05 08:54:49,320 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "GET /cp-test-772829e0075248fe/clean/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+2026-12-05 08:54:49,324 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "[35m[1mDELETE /cp-test-772829e0075248fe/quarantine/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:49,356 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "GET /cp-test-772829e0075248fe/clean/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+2026-12-05 08:54:49,516 WARNING apps.documents cv_extraction state=claim_lost job_id=66 document_id=3387fb9e-7efd-4ca0-ba43-79826af23eb3 attempt=1 error_code=-
+2026-12-05 08:54:49,528 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:49] "GET /cp-test-772829e0075248fe/clean/83e2253e-26c0-4063-b21c-196851d7cfb4 HTTP/1.1" 200 -
+ok
+test_concurrent_workers_produce_one_attempt_and_one_draft (apps.documents.tests.test_concurrency.DuplicatedJobTests.test_concurrent_workers_produce_one_attempt_and_one_draft) ... 2026-12-05 08:54:50,015 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "PUT /cp-test-31dba147fea64c34 HTTP/1.1" 200 -
+2026-12-05 08:54:50,097 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "PUT /cp-test-31dba147fea64c34/quarantine/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1" 200 -
+2026-12-05 08:54:50,124 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "HEAD /cp-test-31dba147fea64c34/quarantine/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1" 200 -
+2026-12-05 08:54:50,130 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "GET /cp-test-31dba147fea64c34/quarantine/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1" 200 -
+2026-12-05 08:54:50,139 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "PUT /cp-test-31dba147fea64c34/clean/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1" 200 -
+2026-12-05 08:54:50,143 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "GET /cp-test-31dba147fea64c34/clean/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1" 200 -
+2026-12-05 08:54:50,149 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "[35m[1mDELETE /cp-test-31dba147fea64c34/quarantine/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:50,232 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:50] "GET /cp-test-31dba147fea64c34/clean/95a15e60-80f5-42d3-bcd4-ebdccc756868 HTTP/1.1" 200 -
+ok
+test_retry_after_success_or_confirmation_changes_nothing (apps.documents.tests.test_concurrency.DuplicatedJobTests.test_retry_after_success_or_confirmation_changes_nothing) ... 2026-12-05 08:54:51,364 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "PUT /cp-test-a89ba4c60c3b45e8 HTTP/1.1" 200 -
+2026-12-05 08:54:51,441 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "PUT /cp-test-a89ba4c60c3b45e8/quarantine/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1" 200 -
+2026-12-05 08:54:51,466 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "HEAD /cp-test-a89ba4c60c3b45e8/quarantine/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1" 200 -
+2026-12-05 08:54:51,471 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "GET /cp-test-a89ba4c60c3b45e8/quarantine/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1" 200 -
+2026-12-05 08:54:51,478 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "PUT /cp-test-a89ba4c60c3b45e8/clean/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1" 200 -
+2026-12-05 08:54:51,482 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "GET /cp-test-a89ba4c60c3b45e8/clean/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1" 200 -
+2026-12-05 08:54:51,487 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "[35m[1mDELETE /cp-test-a89ba4c60c3b45e8/quarantine/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:51,513 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:51] "GET /cp-test-a89ba4c60c3b45e8/clean/9574c65a-76a3-4427-9170-2b9fd5357066 HTTP/1.1" 200 -
+ok
+test_real_clamd_and_worker_extract_a_clean_cv_and_block_an_infected_one (apps.documents.tests.test_real_services.RealPipelineTests.test_real_clamd_and_worker_extract_a_clean_cv_and_block_an_infected_one) ... 2026-12-05 08:54:52,164 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:52] "PUT /cp-test-de738489459e4cad HTTP/1.1" 200 -
+2026-12-05 08:54:52,231 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:52] "PUT /cp-test-de738489459e4cad/quarantine/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1" 200 -
+2026-12-05 08:54:52,267 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:52] "PUT /cp-test-de738489459e4cad/quarantine/177650e0-ad98-4ebf-9837-99ca4b369a24 HTTP/1.1" 200 -
+2026-12-05 08:54:57,422 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "HEAD /cp-test-de738489459e4cad/quarantine/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1" 200 -
+2026-12-05 08:54:57,429 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "GET /cp-test-de738489459e4cad/quarantine/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1" 200 -
+2026-12-05 08:54:57,453 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "PUT /cp-test-de738489459e4cad/clean/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1" 200 -
+2026-12-05 08:54:57,459 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "GET /cp-test-de738489459e4cad/clean/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1" 200 -
+2026-12-05 08:54:57,464 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "[35m[1mDELETE /cp-test-de738489459e4cad/quarantine/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:57,488 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "HEAD /cp-test-de738489459e4cad/quarantine/177650e0-ad98-4ebf-9837-99ca4b369a24 HTTP/1.1" 200 -
+2026-12-05 08:54:57,493 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "GET /cp-test-de738489459e4cad/quarantine/177650e0-ad98-4ebf-9837-99ca4b369a24 HTTP/1.1" 200 -
+2026-12-05 08:54:57,533 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "[35m[1mDELETE /cp-test-de738489459e4cad/quarantine/177650e0-ad98-4ebf-9837-99ca4b369a24 HTTP/1.1[0m" 204 -
+2026-12-05 08:54:57,540 WARNING apps.files file_scan state=infected file_id=177650e0-ad98-4ebf-9837-99ca4b369a24 attempt=1 detail=Eicar-Test-Signature
+2026-12-05 08:54:57,579 WARNING apps.documents cv_extraction state=blocked job_id=70 document_id=8bbaa66c-8d2f-4eab-b38f-c81b45d9367c attempt=0 error_code=file_blocked
+2026-12-05 08:54:57,599 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 08:54:57] "GET /cp-test-de738489459e4cad/clean/45ec32c4-f6a6-4e9d-8dc8-01e035deb327 HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 181 tests in 71.383s
+
+OK
+Destroying test database for alias 'default' ('test_cp_ci')...

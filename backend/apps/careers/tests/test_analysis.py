@@ -223,6 +223,18 @@ class AnalysisRulesTests(ApiTestCase):
         progression = next(f for f in scientist["fit"] if "next step" in f["text"])
         self.assertEqual(progression["evidence"], [f"experience:{exp.pk}"])
 
+    def test_a8_evidence_refs_are_unique(self):
+        # Two skills evidenced by the same experience: that experience is cited once.
+        self.b.exp("Data Analyst", "2022-06", current=True, description="SQL and Python reports")
+        self.b.skill("SQL", "intermediate")
+        self.b.skill("Python", "advanced")
+        result = self.b.analyse()
+        for path in result["paths"]["items"]:
+            for item in [*path["fit"], *path["requirements"]]:
+                self.assertEqual(len(item["evidence"]), len(set(item["evidence"])), item)
+        for item in [*result["strengths"]["items"], *result["action_plan"]]:
+            self.assertEqual(len(item["evidence"]), len(set(item["evidence"])), item)
+
     def test_a9_requirement_statuses_with_evidence_and_basis(self):
         self.b.set(target_role="Senior Software Developer")
         exp = self.b.exp(

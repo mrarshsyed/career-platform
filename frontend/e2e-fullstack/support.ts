@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, type TestInfo } from "@playwright/test";
 
 export const PASSWORD = "e2e-only-passphrase-7781";
 const MAIL_DIR = process.env.E2E_MAIL_DIR ?? join(process.cwd(), "..", "backend", ".e2e-mail");
@@ -130,4 +131,39 @@ export async function apiFromPage(page: Page, method: string, path: string, body
     },
     { method, path, body },
   );
+}
+
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa", "best-practice"];
+
+export async function expectAccessible(page: Page, testInfo: TestInfo, name: string) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  await testInfo.attach(`axe-${name}.json`, {
+    body: JSON.stringify(results.violations, null, 2),
+    contentType: "application/json",
+  });
+  expect(
+    results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(" ")) })),
+  ).toEqual([]);
+}
+
+/** Registers and verifies a candidate (development allows registration), signed in. */
+export async function verifiedCandidate(
+  page: Page,
+  fullName: string,
+  label = "p3",
+): Promise<string> {
+  const email = uniqueEmail(label);
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Check your email")).toBeVisible();
+  await page.goto(await linkFromMail(email, "/verify-email"));
+  await page.getByLabel(/^Choose a password/).fill(PASSWORD);
+  await page.getByLabel(/^Confirm password/).fill(PASSWORD);
+  await page.getByRole("button", { name: "Verify email and set password" }).click();
+  await expect(page.getByText("Email verified")).toBeVisible();
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/career$/);
+  return email;
 }

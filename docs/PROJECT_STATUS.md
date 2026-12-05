@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Private staging stack: repository preparation** (infrastructure PR) |
-| Status | **Prepared and verified locally; awaiting independent review.** Not merged, not deployed. |
-| Branch / base | `milestone/staging-stack` from `main` at `4a25747` (Package 3, PR #10) |
+| Current task | **Package 4: Career Intelligence** |
+| Status | **Implemented and tested; awaiting independent review.** Not merged, not deployed. |
+| Branch / base | `milestone/package-4-career-intelligence` from `main` at `d53a22b` (staging stack, PR #11; includes Package 3, PR #10) |
 | Date | 2026-12-05 |
-| Next | Owner decisions on deployment, Nginx and Cloudflare, live SES, S3 and Kimi, and Package 4. **None started; each requires explicit approval.** |
+| Next | Independent review of the Package 4 PR. Job matching, applications, employer features, deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -15,10 +15,37 @@
 | 2A Identity and tenant isolation | ✅ Approved and merged (PR #8, `053786d`) |
 | 2B Background jobs, private storage, AI gateway | ✅ Approved and merged (PR #9, `322bafe`) |
 | 3 Candidate onboarding, CV and Digital Twin | ✅ Approved and merged (PR #10, `4a25747`) |
-| Staging stack (infrastructure) | **Prepared; in review** |
-| 4–7 | Not started |
+| Staging stack (infrastructure) | ✅ Approved and merged (PR #11, `d53a22b`); not deployed |
+| 4 Career Intelligence | **Implemented; in review** |
+| 5–7 | Not started |
 
-## Staging stack summary
+## Package 4 summary
+
+| Area | Status |
+|---|---|
+| Career Home | **Implemented:** evidence-based career-level estimate, strengths and missing profile information from saved Digital Twin facts (manual and candidate-confirmed CV extraction), each with its basis; "insufficient information" when unsupported; no score or hiring probability; Profile Strength unchanged |
+| Paths, gaps, next steps | **Implemented** on `/career/grow`: up to 4 paths with fit reasons, requirements separating gaps from facts the profile does not mention, the basis of each requirement, and a prioritized plan linking to profile screens |
+| Role catalogue | **Fixture data** (`fixture-roles-v1`), labelled in the API and on every role; must not reach production (IMP-086) |
+| Career Agent | **Implemented, simulated output:** read-only, through the existing AI gateway (authorization, minimization, budgets, emergency switch, output validation); test provider only; unavailable state in the UI; no stored history |
+| Staleness | Analysis computed on every read; agent answers marked once the profile revision changes |
+| Live Kimi, S3, SES; public registration | **Off** (unchanged) |
+| Design and contracts | `docs/package-4/` (README, ANALYSIS, API_V1, AGENT, PERMISSIONS, ACCEPTANCE_TESTS) |
+| Evidence | `audit-logs/package-4/` |
+
+Register: IMP-086 (fixture catalogue and provisional rules) from the design record; IMP-087 and IMP-088 record two pre-existing full-stack test reliability issues found during local runs.
+
+### Next owner actions
+
+1. Independent review of the Package 4 PR, then merge approval.
+2. Separately: approved role master data to replace the fixture catalogue (IMP-086); live Kimi for the agent (budgets are 0 when deployed until set); deployment, Nginx and Cloudflare; Package 5.
+
+---
+
+The following is the earlier status (staging stack), kept as history, not current authorization:
+
+## Staging stack summary (history)
+
+_Superseded: the staging stack was later approved and merged (PR #11, `d53a22b`)._
 
 | Area | Status |
 |---|---|

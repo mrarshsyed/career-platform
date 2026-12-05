@@ -55,3 +55,5 @@ Career Home overview states (loading, insufficient, estimated, error); Grow grou
 ## Browser (full-stack Playwright)
 
 One flow: a synthetic candidate with a confirmed profile opens Career Home (level, strengths, missing information), opens Grow (paths, fixture label, statuses), adds a skill on the profile screen and sees the analysis change, asks the agent a question (simulated answer with cited facts), and sees the unavailable state when the gateway is switched off. Plus an axe check on the three screens.
+
+As implemented (`frontend/e2e-fullstack/career.spec.ts`): the empty profile shows insufficient information; facts are added through the profile API from the signed-in page; Career Home, Grow, the agent answer and the agent unavailable state each pass an axe check; the profile edit moves Python from "mentioned, not listed" to "met"; a later profile edit marks the earlier answer as stale; the unavailable state uses a candidate budget of 0 (not the global switch, which other tests share). The emergency switch is covered by backend G2 and the Vitest agent tests.

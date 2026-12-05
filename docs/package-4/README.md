@@ -48,6 +48,20 @@ The candidate navigation already reserves these Package 4 items, so no screen is
 - **New dependencies:** none.
 - **Migrations:** none expected.
 
-## Implemented, simulated, missing (to be filled in at the end)
+## Implemented, simulated, missing
 
-See the final PR. Simulated: every agent answer in development, CI and staging comes from the deterministic test provider and is labelled as simulated. The role catalogue is fixture data.
+| Area | Status |
+|---|---|
+| Career level, strengths, missing information | **Implemented:** `GET /api/v1/me/career/analysis` (`apps/careers/analysis.py`, rules `career-analysis-v1`); every estimate lists its basis and the saved facts behind it (manual or candidate-confirmed CV extraction); `insufficient_information` when the profile cannot support an estimate. No score and no hiring probability. Profile Strength (completeness) is unchanged |
+| Career paths, requirements, action plan | **Implemented:** up to 4 paths from targets, progression and skill overlap; requirement statuses separate a gap (`below_level`, `insufficient_experience`, `expired`) from a skill mentioned but not listed (`mentioned_not_listed`) and from one the profile does not mention (`not_mentioned`); each requirement carries its basis; up to 5 prioritized actions linking to existing profile screens |
+| Role catalogue | **Fixture data:** `fixture-roles-v1` (10 synthetic roles), labelled "Test fixture data" in the API and on every role in the UI. Not market data. It must be replaced before production (IMP-086) |
+| Career Agent | **Implemented, simulated output:** `GET /api/v1/me/career/agent`, `POST /api/v1/me/career/agent/questions` through the existing gateway (authorization, minimized input, platform and candidate budgets, emergency switch, schema and post-validation, ledger). Read-only: no tools, no writes, no stored history. Every answer in development, CI and staging comes from the deterministic test provider and is labelled as simulated |
+| Screens | **Implemented:** Career Home (`/career`), Grow (`/career/grow`), Career Agent (`/career/agent`); navigation marks the three as available |
+| Staleness | **Implemented:** analysis is computed on every read, so it is never stale; agent answers carry `profile_revision` and the UI marks an answer once the profile changes (checked on window focus) |
+| Live AI (Kimi), market data, job matching, applications, employer features, deployment | **Missing (not in scope)** |
+
+Routine choices made during implementation:
+
+- Evidence references are cited once each, in first-cited order (a duplicate was found by the browser test and fixed in `Snapshot.cite`; regression test `test_a8_evidence_refs_are_unique`).
+- The browser test shows the unavailable state with a candidate budget of 0 rather than the global emergency switch, so it cannot affect other tests on the shared backend. The switch itself is covered by backend test G2 (configuration and emergency switch) and by the Vitest agent tests.
+- The browser test edits the profile through the profile API from the signed-in page, then reloads; the profile screens themselves are covered by Package 3 tests.
