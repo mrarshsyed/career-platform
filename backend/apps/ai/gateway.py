@@ -84,13 +84,28 @@ def current_period() -> date:
     return timezone.now().date().replace(day=1)
 
 
+def configuration_enabled() -> bool:
+    """The environment's switch: ``AI_GATEWAY_ENABLED`` and a provider other than
+    ``disabled``. Nothing in the database can turn this on (DEC-6C-3)."""
+    return bool(settings.AI_GATEWAY_ENABLED) and settings.AI_PROVIDER != "disabled"
+
+
 def is_enabled() -> bool:
     """Both switches: configuration (environment) and the emergency switch (database,
     read on every call so a change applies at once in every process)."""
-    if not settings.AI_GATEWAY_ENABLED or settings.AI_PROVIDER == "disabled":
+    if not configuration_enabled():
         return False
     control = GatewayControl.objects.filter(pk=1).only("enabled").first()
     return bool(control and control.enabled)
+
+
+def candidate_monthly_tokens() -> int:
+    """The limit for a candidate budget created now (DEC-6C-4, DEC-6C-5): the value an
+    authorized admin set, otherwise ``AI_CANDIDATE_MONTHLY_TOKENS``."""
+    control = GatewayControl.objects.filter(pk=1).only("candidate_monthly_tokens").first()
+    if control is not None and control.candidate_monthly_tokens is not None:
+        return control.candidate_monthly_tokens
+    return settings.AI_CANDIDATE_MONTHLY_TOKENS
 
 
 def estimate_tokens(messages: list[dict], max_output_tokens: int) -> int:

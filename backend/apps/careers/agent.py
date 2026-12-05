@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import re
 
-from django.conf import settings
 from rest_framework import serializers
 
 from apps.ai import gateway, registry
@@ -95,6 +94,7 @@ TASK_SPEC = registry.Task(
     max_output_tokens=600,
     timeout_seconds=30,
     max_output_chars=6000,
+    label="Career Agent answers",
 )
 
 
@@ -270,7 +270,7 @@ def availability(user) -> dict:
         period = gateway.current_period()
         platform = Budget.objects.filter(scope=Budget.Scope.PLATFORM, period_start=period).first()
         own = Budget.objects.filter(scope=Budget.Scope.USER, user=user, period_start=period).first()
-        own_remaining = own.remaining if own else settings.AI_CANDIDATE_MONTHLY_TOKENS
+        own_remaining = own.remaining if own else gateway.candidate_monthly_tokens()
         if platform is None or platform.remaining <= 0 or own_remaining <= 0:
             reason = "ai_budget_exceeded"
     provider = get_provider()

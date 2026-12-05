@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
+from apps.ai import controls
 from apps.ai.gateway import current_period, release_stale
 from apps.ai.models import Budget
-from apps.audit.services import record
 from apps.identity.models import User, normalize_email
 from apps.tenancy.models import Organization
 
@@ -44,22 +45,23 @@ class Command(BaseCommand):
             return
         if options["limit"] < 0:
             raise CommandError("--limit must not be negative.")
+        if options["limit"] > controls.MAX_LIMIT:
+            raise CommandError(f"--limit must not exceed {controls.MAX_LIMIT}.")
         owner = self._owner(options)
-        budget, _ = Budget.objects.update_or_create(
-            scope=options["scope"],
-            period_start=period,
-            **owner,
-            defaults={"limit_tokens": options["limit"]},
-        )
-        record(
-            "ai.budget_set",
-            "success",
-            organization=owner.get("organization"),
-            target_user=owner.get("user"),
-            metadata={"scope": budget.scope, "limit": budget.limit_tokens},
-        )
+        # The same service as the admin screen (Package 6C): the row is locked, the old
+        # limit read under the lock and audited with the new one.
+        with transaction.atomic():
+            changed = controls.set_budget_limit(
+                None,
+                scope=options["scope"],
+                period=period,
+                limit=options["limit"],
+                owner=owner,
+                source="ai_budget",
+            )
+        suffix = "" if changed else " (unchanged)"
         self.stdout.write(
-            f"{budget.scope} budget for {period:%Y-%m}: {budget.limit_tokens} tokens."
+            f"{options['scope']} budget for {period:%Y-%m}: {options['limit']} tokens{suffix}."
         )
 
     def _month(self, value) -> date:

@@ -23,6 +23,8 @@ class Task:
     timeout_seconds: float = 30
     max_output_chars: int = 20_000
     enabled: bool = True
+    # Package 6C: the feature name shown on the admin usage dashboard.
+    label: str = ""
 
     def __post_init__(self):
         if not 0 < self.timeout_seconds <= settings.AI_MAX_TASK_TIMEOUT_SECONDS:
@@ -43,3 +45,7 @@ def unregister(name: str) -> None:
 
 def get(name: str) -> Task | None:
     return _tasks.get(name)
+
+
+def all_tasks() -> list[Task]:
+    return sorted(_tasks.values(), key=lambda task: task.name)

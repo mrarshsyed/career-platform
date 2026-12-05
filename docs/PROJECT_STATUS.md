@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 6B: Occupation and Skills Master Data** |
-| Status | **Implemented; review finding 1 (link picker) fixed (docs/package-6b/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `claude/package-6b-master-data-j7m7p9` from `main` at `c92e984` (Package 6A merge, PR #16) |
+| Current task | **Package 6C: AI Controls and Usage** |
+| Status | **Implemented; awaiting independent review.** Not merged, not deployed. |
+| Branch / base | `claude/package-6c-ai-controls-5r7x1f` from `main` at `7253845` (Package 6B merge, PR #17) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 6B PR. After merge, an operator must grant `manage_catalogue` before anyone can use the catalogue (`docs/package-6b/PROVISIONING.md`). Connecting the catalogue to Career Intelligence or the employer job form, and production catalogue content: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 6C PR. After merge, an operator must grant `manage_ai` before anyone can use `/admin/ai` (`docs/package-6c/PROVISIONING.md`). Live Kimi setup, model choice, pricing and deployment: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -21,10 +21,42 @@
 | 5B Candidate job discovery and applications | ✅ Approved and merged (PR #14, `3ff48ed`) |
 | 5C Employer applicant pipeline | ✅ Merged (PR #15, `ae39d70`) |
 | 6A Admin permissions and employer verification | ✅ Merged (PR #16, `c92e984`) |
-| 6B Occupation and skills master data | **Implemented; in review** |
+| 6B Occupation and skills master data | ✅ Merged (PR #17, `7253845`) |
+| 6C AI controls and usage | **Implemented; in review** |
 | 6 (rest), 7 | Not started |
 
-## Package 6B summary
+## Package 6C summary
+
+| Area | Status |
+|---|---|
+| Gateway state | **Implemented:** `/admin/ai` shows the effective state with the environment configuration and the emergency switch separately, and what blocks it |
+| Emergency switch | **Implemented:** reuses `ai.GatewayControl`; reason and confirmation required; turning it on never overrides a disabled configuration (tested) |
+| Limits | **Implemented:** platform monthly token budget (global, shared by all features) for this and next month; candidate monthly budget (per candidate, shared by all features) as an admin override of `AI_CANDIDATE_MONTHLY_TOKENS`, applying to budgets created after the change; no per-feature budgets (IMP-103) |
+| Enforcement | **Unchanged and tested:** a disabled gateway or an exhausted budget refuses before any provider call; requests already in progress finish and are charged |
+| Usage | **Implemented:** per feature from the gateway ledger (requests, succeeded, refused by reason, failed by kind, in progress, tokens); shared budgets labelled shared; candidate budgets in aggregate only; no cost |
+| Permission | **Implemented:** explicit `manage_ai` grant + MFA on every route (6A pattern, operator commands); grant rechecked under the admin's row lock in every write; existing admins get nothing |
+| Audit | **Implemented:** actor, time, old and new values for every setting change (screen and operator commands); no prompts, CV text, answers or credentials (tested) |
+| Migrations | `identity.0006` (permission choice), `ai.0003` (two nullable columns on the switch row); grant nothing, change no behaviour |
+| Simulated | AI test provider only (labelled on the screen); no live Kimi call |
+| Design and contracts | `docs/package-6c/` (README with decisions, limit table, migration notes, limitations; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
+| Evidence | `audit-logs/package-6c/` |
+
+Register: IMP-103 (per-feature budgets proposal), IMP-104 (6C open points). Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 6C PR, then merge approval.
+2. Decide DEC-6C-1 to DEC-6C-12, in particular the candidate limit applying only to new budgets (DEC-6C-5), not interrupting in-flight requests (DEC-6C-7) and per-feature budgets (IMP-103).
+3. After merge on any provisioned environment: grant `manage_ai` to designated AI admins and set next month's platform budget.
+4. Separately: live Kimi setup, model benchmark, pricing and deployment.
+
+---
+
+The following is the earlier status (Package 6B), kept as history, not current authorization:
+
+## Package 6B summary (history)
+
+_Superseded: Package 6B was later merged (PR #17, `7253845`)._
 
 | Area | Status |
 |---|---|

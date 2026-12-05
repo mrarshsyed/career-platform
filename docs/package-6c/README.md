@@ -4,9 +4,9 @@ Written and committed **before implementation**. Base: `main` at `7253845` (Pack
 
 | Document | Contents |
 |---|---|
-| [API_V1.md](API_V1.md) | Admin AI routes, responses and errors (added with the implementation) |
-| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package (added with the implementation) |
-| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `manage_ai` (added with the implementation) |
+| [API_V1.md](API_V1.md) | Admin AI routes, responses, errors and audit events |
+| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
+| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `manage_ai`; what operators do after deploying |
 
 ## Scope (as approved)
 
@@ -56,6 +56,49 @@ Written and committed **before implementation**. Base: `main` at `7253845` (Pack
 
 `/admin/ai` (the existing *AI management* navigation item becomes available): effective state with the configuration and switch shown separately, switch control with a required reason and confirmation; limits (platform budget for this and next month, candidate default with *use environment value*); usage by feature for a selectable month; recent changes from the audit trail. Admins without the grant see a notice and no data.
 
+## Which limit applies where
+
+| Limit | Applies | Shared across features | Changed by | Reset | Effect of a change |
+|---|---|---|---|---|---|
+| Configuration switch (`AI_GATEWAY_ENABLED`, `AI_PROVIDER`) | Global | Yes | Deployment configuration only | — | On restart; overrides the emergency switch when off |
+| Emergency switch | Global | Yes | `/admin/ai` or `ai_gateway` | — | Next request (read on every call) |
+| Platform monthly token budget | Global, one per month | **Yes, shared** | `/admin/ai` (this and next month) or `ai_budget` | Calendar month (UTC), no carry-over; a month without one refuses all requests | Next reservation (row lock) |
+| Candidate monthly token budget | Each candidate | **Yes, shared** by CV extraction and the Career Agent | `/admin/ai` (default for new budgets) or `ai_budget --scope user` (one account) | Calendar month (UTC); created on first use | Budgets created after the change |
+| Organization budget | Each organization | Yes | `ai_budget` only | Calendar month | No feature uses it yet |
+| Per feature | — | — | Not changeable: `max_output_tokens`, timeout, CV text cap and the agent's 20 questions per hour are fixed in code | — | — |
+
+A request reserves budget once, before the provider, on the platform budget and on the candidate's (or organization's) budget; both must have room.
+
 ## Implementation status
 
-To be completed with the implementation.
+| Area | Status |
+|---|---|
+| Permission | **Implemented:** `manage_ai` (`identity.0006`) via the 6A operator commands; every `/admin/ai*` route needs platform admin + MFA + grant, re-read per request; writes recheck the grant under the admin's user-row lock (race tested in both orders with real transactions); refused writes audited |
+| Effective state | **Implemented:** configuration and emergency switch shown separately with the effective result and what blocks it; `gateway.configuration_enabled()` extracted; `is_enabled()` unchanged in behaviour |
+| Emergency switch | **Implemented:** reused `ai.GatewayControl`; admin and `ai_gateway` command share one service (`apps/ai/controls.py`); turning it on never overrides a disabled configuration (tested) |
+| Limits | **Implemented:** platform budget for this and next month; candidate default (`GatewayControl.candidate_monthly_tokens`, `ai.0003`) used by `ensure_candidate_budget()` and the agent's availability check; existing budget enforcement unchanged and tested (disabled gateway and exhausted budget make no provider call) |
+| In-progress requests | **Implemented as documented (DEC-6C-7):** not interrupted; tested with a real in-flight request and with a limit change waiting for a reservation |
+| Usage dashboard | **Implemented:** per-feature figures from `ai.GatewayRequest` for a selectable month; shared platform budget; candidate budgets in aggregate; no per-feature remaining, no cost |
+| Audit | **Implemented:** actor, time, old and new values for switch, platform budget and candidate limit (admin and commands); recent changes on the screen; no content or credentials (tested) |
+| Screen | **Implemented:** `/admin/ai` (*AI management* navigation item now available) |
+| Live Kimi, model, pricing, deployment | **Not in scope; unchanged.** Kimi is still configured nowhere |
+| Simulated | The browser test and local runs use the AI test provider (labelled *Test provider* on the screen). No real AI call anywhere |
+
+## Migration notes
+
+- `identity.0006_platformpermissiongrant_manage_ai`: extends the permission choices and check constraint. Grants nobody. Reversing fails while any `manage_ai` grant exists: remove those first (`revoke_platform_permission`).
+- `ai.0003_admin_controls`: adds two nullable columns to the one-row `ai_gatewaycontrol` table. No data change: the switch keeps its state and reason; the candidate override is `null`, so `AI_CANDIDATE_MONTHLY_TOKENS` still applies. Reversing drops both columns (an admin-set candidate value is lost; the environment value applies again). Additive and safe with the application running.
+- **After deploying, nobody can use `/admin/ai`** until an operator grants `manage_ai` (PROVISIONING.md).
+- Behaviour change for operators: `ai_budget set` and `ai_gateway enable|disable` record nothing when nothing changes (they print `(unchanged)`), and their audit events gain `changes`, `source` and (budgets) `period`.
+
+## Limitations
+
+- **No per-feature budgets.** Both budgets are shared, so one feature can use up the budget for all. Recorded as a proposal (IMP-103); it would change gateway enforcement and needs approval.
+- The candidate limit applies to budgets created after the change; a candidate who already used AI this month keeps the earlier limit until next month (or until an operator runs `ai_budget set --scope user`). The screen has no per-candidate view or control by design.
+- Platform budgets can be set only for this and next month from the screen; months further ahead need the command. Nothing creates a month's platform budget automatically: if nobody sets it, AI is off that month (fail closed, unchanged from 2B).
+- Requests already in progress finish and are charged after the switch is turned off or a limit lowered; usage can then exceed a lowered limit (shown as *Over limit*).
+- Two admins changing the same setting: last write wins (DEC-6C-12); the audit trail shows both.
+- Figures are tokens only; no cost (pricing not decided). Charged tokens for timeouts and provider errors are the full reservation (2B fail-safe rule), so they can exceed what the provider actually billed.
+- Usage is computed from the ledger on each request (a month's rows, grouped by task); no retention policy for ledger rows exists yet, and a month with very many rows makes the page slower.
+- The switch reason is free text stored in the audit trail; admins must not type personal data there.
+- Organization budgets exist in the gateway but are not shown or changeable on the screen (no feature uses them).

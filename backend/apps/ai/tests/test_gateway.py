@@ -78,8 +78,27 @@ class SwitchTests(GatewayTestCase):
         self.assertEqual(
             events,
             [
-                ("ai.gateway_disabled", {"enabled": False, "reason": "provider incident"}),
-                ("ai.gateway_enabled", {"enabled": True, "reason": "resolved"}),
+                (
+                    "ai.gateway_disabled",
+                    {
+                        "enabled": False,
+                        "reason": "provider incident",
+                        "changes": {"enabled": [True, False], "reason": ["", "provider incident"]},
+                        "source": "ai_gateway",
+                    },
+                ),
+                (
+                    "ai.gateway_enabled",
+                    {
+                        "enabled": True,
+                        "reason": "resolved",
+                        "changes": {
+                            "enabled": [False, True],
+                            "reason": ["provider incident", "resolved"],
+                        },
+                        "source": "ai_gateway",
+                    },
+                ),
             ],
         )
 
@@ -196,9 +215,29 @@ class BudgetTests(GatewayTestCase):
         budget = Budget.objects.get(scope="organization", organization=self.org)
         self.assertEqual(budget.limit_tokens, 2500)
         event = AuditEvent.objects.get(event_type="ai.budget_set")
-        self.assertEqual(event.metadata, {"scope": "organization", "limit": 2500})
+        period = gateway.current_period().strftime("%Y-%m")
+        self.assertEqual(
+            event.metadata,
+            {
+                "scope": "organization",
+                "period": period,
+                "limit": 2500,
+                "changes": {"limit_tokens": [None, 2500]},
+                "source": "ai_budget",
+            },
+        )
+        # Package 6C: a change records the old limit; repeating it records nothing.
+        args = ["ai_budget", "set", "--scope", "organization", "--organization", "acme"]
+        call_command(*args, "--limit", "3000", stdout=out)
+        call_command(*args, "--limit", "3000", stdout=out)
+        changes = AuditEvent.objects.filter(event_type="ai.budget_set").order_by("created_at")
+        self.assertEqual(
+            [e.metadata["changes"] for e in changes],
+            [{"limit_tokens": [None, 2500]}, {"limit_tokens": [2500, 3000]}],
+        )
+        self.assertIn("(unchanged)", out.getvalue())
         call_command("ai_budget", "show", stdout=out)
-        self.assertIn("limit=2500", out.getvalue())
+        self.assertIn("limit=3000", out.getvalue())
 
 
 class OutputValidationTests(GatewayTestCase):

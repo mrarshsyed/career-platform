@@ -45,6 +45,16 @@ def grant_manage_catalogue(user) -> User:
     return user
 
 
+def grant_manage_ai(user) -> User:
+    """The explicit Package 6C grant an admin needs for the AI controls and usage."""
+    from apps.identity.models import PlatformPermissionGrant
+
+    PlatformPermissionGrant.objects.get_or_create(
+        user=user, permission=PlatformPermissionGrant.Permission.MANAGE_AI
+    )
+    return user
+
+
 def make_org(slug: str, **extra) -> Organization:
     return Organization.objects.create(name=slug.title(), slug=slug, **extra)
 

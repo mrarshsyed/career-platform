@@ -1,0 +1,9 @@
+$ ruff check . && ruff format --check .
+All checks passed!
+227 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test --parallel 1 (local PostgreSQL 16; Redis and ClamAV tests skip without REQUIRE_TEST_SERVICES)
+Found 578 test(s).
+Ran 578 tests in 200.908s
+OK (skipped=4)

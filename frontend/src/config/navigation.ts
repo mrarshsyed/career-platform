@@ -278,7 +278,14 @@ export const adminNavigation: AreaNavigation = {
           "Occupations and skills, their aliases and links.",
           "available", // Package 6B: occupations, skills and links only
         ),
-        item("ai", "AI management", "sparkles", 6, "AI gateway configuration, budgets and usage."),
+        item(
+          "ai",
+          "AI management",
+          "sparkles",
+          6,
+          "AI gateway state, emergency switch, token budgets and usage.",
+          "available", // Package 6C: emergency switch, budgets and usage only
+        ),
         item("assessments", "Assessments", "award", 6, "Assessment configuration."),
         item("analytics", "Analytics and reports", "bar-chart", 6, "Scoped platform analytics."),
         item("communications", "Communications", "mail", 6, "Email templates and delivery queues."),

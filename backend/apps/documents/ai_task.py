@@ -125,6 +125,7 @@ TASK_SPEC = registry.Task(
     max_output_tokens=4000,
     timeout_seconds=60,
     max_output_chars=60_000,
+    label="CV extraction",
 )
 
 
