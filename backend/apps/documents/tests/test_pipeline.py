@@ -467,6 +467,9 @@ class NoContentLeakTests(PipelineTestCase):  # U18
             }
             confirm = self.client_.post(f"/me/documents/{document_id}/draft/confirm", body)
             self.assertEqual(confirm.status_code, 200, confirm.content)
+            for fmt in ("pdf", "docx"):
+                generated = self.client_.post("/me/cv-versions", {"format": fmt})
+                self.assertEqual(generated.status_code, 201, generated.content)
         haystacks = [
             "\n".join(logs.output),
             json.dumps(list(AuditEvent.objects.values("event_type", "metadata"))),
@@ -477,5 +480,6 @@ class NoContentLeakTests(PipelineTestCase):  # U18
             for needle in (secret_name, secret_line, "Zarqa", "Example Retail"):
                 self.assertNotIn(needle, haystack)
         events = set(AuditEvent.objects.values_list("event_type", flat=True))
-        self.assertTrue({"cv.uploaded", "cv.extraction_succeeded", "cv.draft_confirmed"} <= events)
+        expected = {"cv.uploaded", "cv.extraction_succeeded", "cv.draft_confirmed"}
+        self.assertTrue(expected | {"cv.version_generated", "file.generated"} <= events)
         self.assertEqual(CandidateProfile.objects.get().full_name, secret_name)

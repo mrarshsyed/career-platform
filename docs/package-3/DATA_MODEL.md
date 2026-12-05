@@ -131,7 +131,7 @@ Every section row carries provenance (D-036):
 | `stored_file` | one-to-one → `files.StoredFile` (`PROTECT`), purpose `candidate_generated_cv` |
 | `sha256`, `size`, `created_at` | |
 
-- **Immutable:** the model refuses updates after creation, and no endpoint changes a version.
+- **Immutable:** `CvVersion.save()` raises `VersionImmutable` for an existing row, and no endpoint changes a version. A check constraint keeps `number >= 1`.
 - **Unique** `(profile, profile_revision, format, template_version)`: generating again from unchanged facts returns the existing version (idempotent). A changed profile produces a new version, and earlier versions are untouched.
 
 ## Changes to Package 2B models

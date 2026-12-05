@@ -74,9 +74,13 @@ describe("navigation configuration", () => {
   });
 
   it("marks every module unavailable until it is implemented (no operational claims)", () => {
-    for (const nav of Object.values(areaNavigations)) {
-      expect(allItems(nav).every((item) => item.status === "unavailable")).toBe(true);
-    }
+    const available = Object.values(areaNavigations).flatMap((nav) =>
+      allItems(nav)
+        .filter((item) => item.status === "available")
+        .map((item) => `${nav.area}:${item.id}`),
+    );
+    // Package 3 implements the Career Profile (Digital Twin) only.
+    expect(available).toEqual(["candidate:profile"]);
   });
 
   it("follows D-001: candidate under /career, employer and admin prepared for subdomains", () => {

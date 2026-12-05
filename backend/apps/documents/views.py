@@ -7,7 +7,7 @@ scan and extraction sweeps pick the work up."""
 from __future__ import annotations
 
 from django.conf import settings
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
@@ -18,9 +18,9 @@ from apps.core.throttles import UserThrottle, scoped
 from apps.files import services as files
 from apps.files.models import StoredFile
 from apps.files.storage import StorageUnavailable
-from apps.identity.serializers import validated
+from apps.identity.serializers import StrictSerializer, validated
 
-from . import extraction, services
+from . import cvgen, extraction, services, versions
 from .models import ExtractionDraft
 
 UPLOAD_MESSAGES = {
@@ -193,3 +193,80 @@ class DraftRejectView(CandidateView):
         if draft is None:
             raise not_found()
         return Response(services.draft_data(draft))
+
+
+# Generated CV versions ---------------------------------------------------------------
+
+
+class GenerateSerializer(StrictSerializer):
+    format = serializers.ChoiceField(choices=["pdf", "docx"])
+
+
+def _version(user, version_id):
+    version = versions.versions_for(user).filter(pk=version_id).first()
+    if version is None:
+        raise not_found()
+    return version
+
+
+class VersionPreviewView(CandidateView):
+    def get(self, request):
+        return Response(versions.preview(request.user))
+
+
+class VersionListView(CandidateView):
+    def get_throttles(self):
+        if self.request.method == "POST":
+            return [scoped(UserThrottle, "cv_version")()]
+        return []
+
+    def get(self, request):
+        return Response(
+            {"versions": [versions.version_data(v) for v in versions.versions_for(request.user)]}
+        )
+
+    def post(self, request):
+        fmt = validated(GenerateSerializer, request)["format"]
+        try:
+            version, created = versions.generate(request.user, fmt)
+        except versions.ProfileInsufficient as exc:
+            raise ApiError(
+                "profile_insufficient",
+                "Add your full name and at least one experience, education or skill entry first.",
+                status.HTTP_409_CONFLICT,
+                {"missing": exc.missing},
+            ) from None
+        except cvgen.UnsupportedCharacters as exc:
+            raise ApiError(
+                "unsupported_characters",
+                "Some characters cannot be shown in the PDF. Generate a Word document instead.",
+                status.HTTP_409_CONFLICT,
+                {"field": [exc.field]},
+            ) from None
+        except versions.LimitReached:
+            raise ApiError(
+                "limit_reached",
+                f"You can keep up to {settings.CV_MAX_VERSIONS} generated CVs.",
+                status.HTTP_409_CONFLICT,
+            ) from None
+        except StorageUnavailable:
+            raise _storage_unavailable() from None
+        return Response(
+            versions.version_data(version, snapshot=True),
+            status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class VersionView(CandidateView):
+    def get(self, request, version_id):
+        return Response(versions.version_data(_version(request.user, version_id), snapshot=True))
+
+
+class VersionDownloadView(CandidateView):
+    def post(self, request, version_id):
+        stored = _version(request.user, version_id).stored_file
+        try:
+            url = files.issue_download_url(request, stored)
+        except StorageUnavailable:
+            raise _storage_unavailable() from None
+        return Response({"url": url, "expires_in": settings.S3_DOWNLOAD_URL_SECONDS})

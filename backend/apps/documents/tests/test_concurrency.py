@@ -14,9 +14,10 @@ from apps.ai.providers.testing import test_provider
 from apps.candidates.models import CandidateProfile, Skill
 from apps.core.testing import TruncatingTestCase
 from apps.documents import extraction
-from apps.documents.models import ExtractionDraft, ExtractionJob
+from apps.documents.models import CvVersion, ExtractionDraft, ExtractionJob
 from apps.documents.testing import PipelineMixin, run_pipeline, synthetic_pdf, upload
 from apps.files import scanning
+from apps.files.models import StoredFile
 from apps.tenancy.testing import make_user, signed_in
 
 THREADS = 6
@@ -140,3 +141,23 @@ class DuplicatedJobTests(ConcurrencyTestCase):
         self.assertEqual(ExtractionDraft.objects.get().state, "confirmed")
         profile.refresh_from_db()
         self.assertEqual((profile.revision, Skill.objects.count()), (2, 1))
+
+
+class ConcurrentGenerationTests(PipelineMixin, TruncatingTestCase):
+    def test_concurrent_generation_creates_one_version(self):  # T5
+        cache.clear()
+        user = make_user("ada@example.test", candidate=True)
+        client = signed_in(user)
+        client.post("/me/profile/skills", {"name": "Excel"})
+        clients = [signed_in(user) for _ in range(THREADS)]
+
+        def generate(index):
+            response = clients[index].post("/me/cv-versions", {"format": "pdf"})
+            return response.status_code, response.json().get("id")
+
+        results = race(generate)
+        statuses = sorted(status for status, _ in results)
+        self.assertEqual(statuses, [200] * (THREADS - 1) + [201], results)
+        self.assertEqual(len({version_id for _, version_id in results}), 1)
+        self.assertEqual(CvVersion.objects.count(), 1)
+        self.assertEqual(StoredFile.objects.filter(purpose="candidate_generated_cv").count(), 1)

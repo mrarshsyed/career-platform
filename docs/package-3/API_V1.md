@@ -98,13 +98,13 @@
 
 | Method and path | Purpose | Success |
 |---|---|---|
-| `GET /me/cv-versions/preview` | The confirmed facts that would be rendered: `{profile_revision, snapshot, ready, missing}` | `200` |
-| `POST /me/cv-versions` | Body `{"format": "pdf"\|"docx"}`. Generates from the current confirmed profile | `201` with the new version; `200` with the existing one if the same revision, format and template were already generated; `409 profile_insufficient` (needs a full name and at least one experience, education or skill entry); `409 unsupported_characters` (PDF only, with the field); `429 throttled` (30 per day) |
-| `GET /me/cv-versions` | All versions, newest first: number, format, profile revision, created time, size | `200` |
+| `GET /me/cv-versions/preview` | The confirmed facts that would be rendered: `{profile_revision, template_version, snapshot, ready, missing}`. `missing` lists `full_name` and/or `experience_education_or_skills` | `200` |
+| `POST /me/cv-versions` | Body `{"format": "pdf"\|"docx"}`. Generates from the current confirmed profile | `201` with the new version; `200` with the existing one if the same revision, format and template were already generated; `409 profile_insufficient` (needs a full name and at least one experience, education or skill entry; `fields.missing` as in the preview); `409 limit_reached` (100 versions per candidate, `CV_MAX_VERSIONS`); `409 unsupported_characters` (PDF only; `fields.field` names the snapshot path, for example `headline` or `experience.0`); `429 throttled` (30 per day) |
+| `GET /me/cv-versions` | `{versions: [...]}`, newest first: `id, number, format, template_version, profile_revision, size, sha256, created_at` | `200` |
 | `GET /me/cv-versions/{id}` | One version including its immutable `snapshot` (used for preview) | `200` |
 | `POST /me/cv-versions/{id}/download-url` | Short-lived URL for the generated file | `200 {url, expires_in}` |
 
-No endpoint updates or deletes a version in this package ([RETENTION_AND_DELETION.md](RETENTION_AND_DELETION.md)).
+Only `POST /me/cv-versions` counts towards the `cv_version` throttle; reads are not throttled. `PUT`, `PATCH` and `DELETE` on a version return `405`. No endpoint updates or deletes a version in this package ([RETENTION_AND_DELETION.md](RETENTION_AND_DELETION.md)).
 
 ## Error codes added
 

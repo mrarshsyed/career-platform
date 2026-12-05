@@ -213,3 +213,70 @@ export const ERROR_MESSAGES: Record<string, string> = {
   internal_error: "Something went wrong while reading your CV.",
   lease_expired: "Reading your CV was interrupted.",
 };
+
+// Generated CV versions ------------------------------------------------------------------
+
+export type CvFormat = "pdf" | "docx";
+
+export interface CvSnapshot {
+  readonly full_name: string;
+  readonly headline: string;
+  readonly city: string;
+  readonly country: string;
+  readonly country_name: string;
+  readonly summary: string;
+  readonly experience: readonly {
+    title: string;
+    company: string;
+    location: string;
+    start_month: string | null;
+    end_month: string | null;
+    is_current: boolean;
+    description: string;
+  }[];
+  readonly education: readonly {
+    institution: string;
+    qualification: string;
+    field_of_study: string;
+    start_month: string | null;
+    end_month: string | null;
+    description: string;
+  }[];
+  readonly skills: readonly { name: string; proficiency: string }[];
+  readonly languages: readonly { name: string; proficiency: string }[];
+  readonly certifications: readonly {
+    name: string;
+    issuer: string;
+    issued_month: string | null;
+    expires_month: string | null;
+  }[];
+}
+
+export interface CvVersion {
+  readonly id: string;
+  readonly number: number;
+  readonly format: CvFormat;
+  readonly template_version: string;
+  readonly profile_revision: number;
+  readonly size: number;
+  readonly sha256: string;
+  readonly created_at: string;
+  readonly snapshot?: CvSnapshot;
+}
+
+export interface CvPreview {
+  readonly profile_revision: number;
+  readonly template_version: string;
+  readonly snapshot: CvSnapshot;
+  readonly ready: boolean;
+  readonly missing: readonly string[];
+}
+
+export const versionsApi = {
+  preview: () => api.get<CvPreview>("/me/cv-versions/preview"),
+  list: () => api.get<{ versions: CvVersion[] }>("/me/cv-versions"),
+  get: (id: string) => api.get<CvVersion>(`/me/cv-versions/${id}`),
+  generate: (format: CvFormat) => api.post<CvVersion>("/me/cv-versions", { format }),
+  downloadUrl: (id: string) =>
+    api.post<{ url: string; expires_in: number }>(`/me/cv-versions/${id}/download-url`),
+};

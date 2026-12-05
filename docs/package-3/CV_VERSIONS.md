@@ -38,7 +38,9 @@ Phone and email are omitted from the basic template by default. Contact details 
 **Storage:**
 - The bytes are stored privately in S3 through `files.services.store_generated()`, which writes straight to `clean/<id>` because the bytes are platform-produced ([DATA_MODEL.md](DATA_MODEL.md)).
 - The SHA-256 and size are recorded on the version.
-- Download uses the Package 2B presigned GET (60 s, attachment).
+- Download uses the Package 2B presigned GET (60 s, attachment). The stored file name is `cv-version-<n>.<format>`, with no personal data.
+- Generation runs inside the profile row lock: the object is written to S3 first, then the rows are inserted. If the transaction rolls back after the write (a database error), the object is left without a row; no row ever points to a missing object. Such orphans hold only the candidate's own confirmed facts and are listed for the retention sweep in RETENTION_AND_DELETION.md.
+- Both renderers are deterministic for a given snapshot (reportlab `invariant` mode, fixed ZIP timestamps), so the same facts give the same bytes.
 
 ## Versioning rules
 

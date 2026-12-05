@@ -6,7 +6,7 @@ const server = vi.hoisted(() => ({
   documents: [] as CvDocument[],
   retries: 0,
   confirms: [] as unknown[],
-  draft: null,
+  draft: null as Draft | null,
 }));
 
 vi.mock("./documents-api", async (importOriginal) => {

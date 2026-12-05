@@ -114,3 +114,56 @@ class ExtractionDraft(models.Model):
 
     def __str__(self) -> str:
         return f"draft {self.pk} ({self.state})"
+
+
+class VersionImmutable(Exception):
+    pass
+
+
+class CvVersion(models.Model):
+    """A generated CV (docs/package-3/CV_VERSIONS.md). Immutable once created: it keeps
+    its own snapshot of the confirmed facts and its own stored file, so later profile
+    edits and regenerations never change it."""
+
+    class Format(models.TextChoices):
+        PDF = "pdf"
+        DOCX = "docx"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    profile = models.ForeignKey(
+        "candidates.CandidateProfile", on_delete=models.CASCADE, related_name="cv_versions"
+    )
+    number = models.PositiveIntegerField()
+    format = models.CharField(max_length=8, choices=Format.choices)
+    template_version = models.CharField(max_length=20)
+    profile_revision = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    stored_file = models.OneToOneField(
+        "files.StoredFile", on_delete=models.PROTECT, related_name="cv_version"
+    )
+    sha256 = models.CharField(max_length=64)
+    size = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["profile", "number"], name="documents_cv_version_number"
+            ),
+            models.UniqueConstraint(
+                fields=["profile", "profile_revision", "format", "template_version"],
+                name="documents_cv_version_revision_format",
+            ),
+            models.CheckConstraint(
+                condition=Q(number__gte=1), name="documents_cv_version_number_positive"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"cv version {self.pk} (#{self.number})"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise VersionImmutable("A CV version cannot be changed.")
+        super().save(*args, **kwargs)

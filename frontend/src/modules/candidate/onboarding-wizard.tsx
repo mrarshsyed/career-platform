@@ -39,6 +39,7 @@ import { SectionEditor } from "./section-editor";
 import { strengthLabel } from "./strength";
 import { StrengthSummary } from "./strength-summary";
 import { CvSteps, type CvStepProps } from "./cv-steps";
+import { CvVersionsPanel } from "./cv-versions";
 
 const GROUP_STEPS: Record<string, ProfileGroup> = {
   personal: "personal",
@@ -386,6 +387,12 @@ export function OnboardingWizard() {
             </ul>
           </Alert>
         )}
+        <section aria-labelledby="review-cv" className="flex flex-col gap-3">
+          <h3 id="review-cv" className="text-h4 text-foreground">
+            Your CV
+          </h3>
+          <CvVersionsPanel profileRevision={profile.revision} onGenerated={reloadProfile} />
+        </section>
         {completed ? (
           <Alert tone="success" title="Onboarding complete" live="status">
             Your profile is saved. You can keep editing it at any time.
