@@ -57,6 +57,7 @@ const server = vi.hoisted(() => ({
   patches: [] as unknown[],
   search: "",
   push: vi.fn(),
+  documents: [] as unknown[],
 }));
 
 vi.mock("next/navigation", () => ({
@@ -64,8 +65,20 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(server.search),
 }));
 
+vi.mock("./documents-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./documents-api")>();
+  return {
+    ...actual,
+    documentsApi: {
+      ...actual.documentsApi,
+      list: () => Promise.resolve({ documents: server.documents }),
+    },
+  };
+});
+
 vi.mock("./api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api")>();
+  const { ApiError } = await import("@/lib/api/client");
   const steps = (path: string | null) =>
     path === "manual"
       ? [
@@ -97,8 +110,21 @@ vi.mock("./api", async (importOriginal) => {
         current_step: string;
         completed_step?: string;
       }) => {
-        server.saves.push(body);
         const path = body.path ?? server.onboarding.path;
+        // As the backend: both steps must exist on the (new) path.
+        const allowed = steps(path);
+        if (
+          !allowed.includes(body.current_step) ||
+          (body.completed_step && !allowed.includes(body.completed_step))
+        ) {
+          return Promise.reject(
+            new ApiError(400, {
+              code: "invalid_step",
+              message: "That step is not available. Reload the page.",
+            }),
+          );
+        }
+        server.saves.push(body);
         server.onboarding = {
           ...server.onboarding,
           path,
@@ -143,9 +169,44 @@ beforeEach(() => {
   server.patches = [];
   server.search = "";
   server.push.mockReset();
+  server.documents = [];
 });
 
 describe("OnboardingWizard", () => {
+  it("switches from a blocked CV upload to manual entry without losing progress", async () => {
+    server.onboarding = {
+      ...server.onboarding,
+      state: "in_progress",
+      path: "cv",
+      current_step: "upload",
+      completed_steps: ["choose_path"],
+      steps: ["choose_path", "upload", "review_extraction", "personal"],
+    };
+    server.documents = [
+      {
+        id: "d1",
+        original_name: "cv.pdf",
+        content_type: "application/pdf",
+        size: 10,
+        created_at: "2026-01-01T00:00:00Z",
+        scan_state: "infected",
+        extraction: null,
+        draft: null,
+      },
+    ];
+    render(<OnboardingWizard />);
+    expect(
+      await screen.findByText("This file did not pass the security check"),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Enter details manually" }));
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("heading", { name: "Personal details" })).toBeInTheDocument();
+    expect(server.saves).toEqual([{ current_step: "personal", path: "manual" }]);
+    expect(screen.queryByText(/not available/)).not.toBeInTheDocument();
+  });
+
   it("saves the chosen path and each step on the server", async () => {
     render(<OnboardingWizard />);
     fireEvent.click(await screen.findByRole("radio", { name: "Enter details yourself" }));
@@ -225,18 +286,15 @@ describe("OnboardingWizard", () => {
 
 describe("GettingStartedPanel", () => {
   it.each([
-    ["not_started", "Start setting up"],
-    ["in_progress", "Continue"],
-    ["completed", "Review your profile"],
+    ["not_started", "Start setting up", "/career/onboarding"],
+    ["in_progress", "Continue", "/career/onboarding"],
+    ["completed", "Review your profile", "/career/profile"],
   ] as const)(
     "is shown in the %s state with strength and missing fields",
-    async (state, action) => {
+    async (state, action, href) => {
       server.onboarding = { ...server.onboarding, state };
       render(<GettingStartedPanel />);
-      expect(await screen.findByRole("link", { name: action })).toHaveAttribute(
-        "href",
-        "/career/onboarding",
-      );
+      expect(await screen.findByRole("link", { name: action })).toHaveAttribute("href", href);
       expect(screen.getByRole("progressbar", { name: "Profile strength" })).toHaveAttribute(
         "aria-valuetext",
         "14 out of 100",

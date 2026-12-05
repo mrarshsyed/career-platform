@@ -81,7 +81,10 @@ export function GettingStartedPanel() {
               {copy.title}
             </h2>
             <p className="text-body-md text-muted-foreground">{copy.body}</p>
-            <ButtonLink href={ONBOARDING_PATH} variant="primary">
+            <ButtonLink
+              href={onboarding.state === "completed" ? "/career/profile" : ONBOARDING_PATH}
+              variant="primary"
+            >
               {copy.action}
             </ButtonLink>
           </div>

@@ -1,0 +1,51 @@
+== M1 claim ignores the clean check
+-                .filter(due, document__stored_file__state=FileState.CLEAN)
++                .filter(due)
+   FAIL: test_a_quarantined_file_is_never_claimed (apps.documents.tests.test_pipeline.ExtractionTests.test_a_quarantined_file_is_never_claimed)
+   Ran 49 tests in 32.307s
+   FAILED (failures=1)
+== M2 confirm ignores an earlier decision
+-        if draft.state != ExtractionDraft.State.PENDING_REVIEW:
++        if False:
+   FAIL: test_a_second_confirmation_applies_nothing (apps.documents.tests.test_review.DecisionOnceTests.test_a_second_confirmation_applies_nothing)
+   FAIL: test_reject_applies_nothing_and_a_second_decision_is_refused (apps.documents.tests.test_review.DecisionOnceTests.test_reject_applies_nothing_and_a_second_decision_is_refused)
+   FAIL: test_concurrent_confirmations_apply_exactly_once (apps.documents.tests.test_concurrency.DuplicateConfirmationTests.test_concurrent_confirmations_apply_exactly_once)
+   Ran 49 tests in 31.624s
+   FAILED (failures=3)
+== M3 confirm ignores conflicts
+-        if conflicts:
++        if False:
+   FAIL: test_conflicts_need_explicit_replace (apps.documents.tests.test_review.NeverOverwriteTests.test_conflicts_need_explicit_replace)
+   Ran 49 tests in 31.570s
+   FAILED (failures=1)
+== M4 extraction skips the digest check
+-    if hashlib.sha256(data).hexdigest() != fresh.sha256:
++    if False:
+   FAIL: test_a_changed_clean_object_fails_the_digest_check (apps.documents.tests.test_pipeline.ExtractionTests.test_a_changed_clean_object_fails_the_digest_check)
+   Ran 49 tests in 31.468s
+   FAILED (failures=1)
+== M5 success ignores the claim token
+-            pk=job.pk, claim_token=job.claim_token, state=State.RUNNING
++            pk=job.pk, state=State.RUNNING
+   FAIL: test_a_worker_whose_lease_was_taken_over_cannot_record_first (apps.documents.tests.test_concurrency.DuplicatedJobTests.test_a_worker_whose_lease_was_taken_over_cannot_record_first)
+   Ran 49 tests in 30.797s
+   FAILED (failures=1)
+== M6 generation without the profile lock
+-        profile = lock_profile(user)
++        profile = get_profile(user)
+   FAIL: test_concurrent_generation_creates_one_version (apps.documents.tests.test_concurrency.ConcurrentGenerationTests.test_concurrent_generation_creates_one_version)
+   Ran 49 tests in 32.216s
+   FAILED (failures=1)
+== M7 versions become mutable
+-        if not self._state.adding:
++        if False:
+   FAIL: test_versions_are_immutable (apps.documents.tests.test_versions.VersioningTests.test_versions_are_immutable)
+   Ran 49 tests in 30.755s
+   FAILED (failures=1)
+== M8 regeneration ignores the existing version
+-        if existing is not None:
++        if False:
+   FAIL: test_regenerating_unchanged_facts_returns_the_existing_version (apps.documents.tests.test_versions.VersioningTests.test_regenerating_unchanged_facts_returns_the_existing_version)
+   FAIL: test_concurrent_generation_creates_one_version (apps.documents.tests.test_concurrency.ConcurrentGenerationTests.test_concurrent_generation_creates_one_version)
+   Ran 49 tests in 30.815s
+   FAILED (failures=2)

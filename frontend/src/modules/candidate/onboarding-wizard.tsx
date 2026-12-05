@@ -278,7 +278,8 @@ export function OnboardingWizard() {
       const target = nextStep(path, step);
       if (target) void run(() => goTo(target, { completed: step }));
     },
-    onSwitchToManual: () => void run(() => goTo("personal", { path: "manual", completed: step })),
+    // Switching path marks nothing done: the CV steps do not exist on the manual path.
+    onSwitchToManual: () => void run(() => goTo("personal", { path: "manual" })),
     navigation: navButtons({ first: step === "upload" }),
     onNavigate: navigateOnly,
   };

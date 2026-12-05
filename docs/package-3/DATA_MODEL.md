@@ -48,7 +48,7 @@ Files themselves stay in `apps.files` (Package 2B).
 - date of birth, nationality and photo, which the design reference shows;
 - the account email, which is already on the account and never copied.
 
-The first three are not job-relevant at this stage, risk protected-trait proxies (AI_STRATEGY, BUSINESS_RULES), and need legal review before collection. Recorded in the IMP register.
+The first three are not job-relevant at this stage, risk protected-trait proxies (AI_STRATEGY, BUSINESS_RULES), and need legal review before collection. Recorded as IMP-074.
 
 ### Sections (candidate-confirmed facts)
 

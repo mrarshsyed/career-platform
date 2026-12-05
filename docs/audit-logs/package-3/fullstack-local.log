@@ -1,0 +1,49 @@
+Local full-stack run (second full run; see README for the first). Backend: Django development settings, PostgreSQL 16, Redis, Celery worker with beat, real ClamAV 1.4 (container), moto S3 server, AI_PROVIDER=test. Frontend: staging build.
+$ E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm exec playwright test -c playwright.fullstack.config.ts --trace off
+[WebServer] ✓ Running next.config.ts took 32ms
+[WebServer]   Running TypeScript ...
+[WebServer] ✓ Running next.config.ts took 27ms
+Running 17 tests using 1 worker
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (8.4s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (370ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:61:1 › F4: Career Home shows strength and missing fields before onboarding (4.3s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:73:1 › F1: manual onboarding resumes on another device, completes and generates a PDF CV (8.6s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:139:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions (20.1s)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:207:1 › F3: a non-CV file is refused at upload and manual entry stays available (6.5s)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (6.9s)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (2.3s)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (208ms)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (246ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (243ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (210ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (210ms)
+  ✓  14 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (225ms)
+  ✓  15 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (209ms)
+  ✓  16 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (205ms)
+  ✓  17 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (7ms)
+  17 passed (1.1m)
+
+--- First full run (one failure in the existing Package 2A employer test, IMP-078) ---
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (10.5s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (345ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:61:1 › F4: Career Home shows strength and missing fields before onboarding (4.4s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:73:1 › F1: manual onboarding resumes on another device, completes and generates a PDF CV (8.8s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:139:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions (20.3s)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:207:1 › F3: a non-CV file is refused at upload and manual entry stays available (5.4s)
+  ✘   7 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (9.5s)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (5.7s)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (235ms)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (212ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (206ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (197ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (209ms)
+  ✓  14 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (197ms)
+  ✓  15 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (195ms)
+  ✓  16 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (192ms)
+  ✓  17 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (10ms)
+    Error: expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/mfa\?next=%2Femployer%2Fpipeline/
+    Received string:  "http://127.0.0.1:3200/sign-in?next=%2Femployer%2Fpipeline"
+    test-results-fullstack/privileged-an-employer-own-73a84-yer-area-until-MFA-succeeds-fullstack-chromium/test-failed-1.png
+  1 failed
+  16 passed (1.2m)

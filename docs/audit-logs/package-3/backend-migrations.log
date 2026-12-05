@@ -1,0 +1,12 @@
+$ python manage.py makemigrations --check --dry-run
+No changes detected
+$ python manage.py showmigrations candidates documents files
+candidates
+ [X] 0001_initial
+ [X] 0002_certification_source_document_and_more
+documents
+ [X] 0001_initial
+ [X] 0002_cv_versions
+files
+ [X] 0001_initial
+ [X] 0002_package3_cv_purposes

@@ -1,0 +1,23 @@
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+
+$ pnpm lint
+> career-platform-frontend@0.1.0 lint /home/user/career-platform/frontend
+> eslint --max-warnings=0 .
+
+
+$ pnpm typecheck
+
+Generating route types...
+✓ Types generated successfully
+
+$ pnpm test
+Not implemented: navigation to another Document
+ Test Files  26 passed (26)
+      Tests  309 passed (309)
+   Start at  02:44:55
+   Duration  6.69s (environment 57%, tests 19%, setup 18%, import 4%, transform 2%)
+Environment  jsdom was created 26 times · 9.85s total, 57% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

@@ -181,3 +181,23 @@ Review findings on PR #9 (IMP-071–IMP-073):
 | Backend integration | `apps/ai/tests/test_kimi.py` | One attempt per call for timeouts, `429` and `5xx`; with a budget for exactly one call, the unfunded retry never reaches the provider |
 
 The test client models the separate dispatcher: `ApiClient` runs one dispatcher pass after each request has returned its response (`apps.core.testing.run_email_dispatcher`). Request-path tests turn it off with `ApiClient(dispatch=False)` or `dispatcher_stopped()`.
+
+### Package 3 additions
+
+Acceptance IDs refer to `package-3/ACCEPTANCE_TESTS.md`. Synthetic accounts and CVs only.
+
+| Layer | Location | What it covers |
+|---|---|---|
+| Backend unit | `apps/candidates/tests/test_strength.py` | Deterministic profile-strength rules, versions and blocking items |
+| Backend integration | `apps/candidates/tests/test_profile_api.py` | O1–O9, X1: profile and section CRUD with validation and limits, optimistic revisions (`409 stale_revision`), resumable onboarding state, completion rules, ownership (404 for other candidates), employer and admin `403 not_candidate`, anonymous `401` |
+| Backend integration | `apps/documents/tests/test_pipeline.py` | U1–U11, U18: upload validation, duplicates, limits; only clean files reach extraction (infected and scan-failed files are `blocked`, the parser and provider are never called); parser limits, encrypted and empty files; AI refusals and invalid output; bounded candidate retries; failed extraction leaves manual entry usable; ownership; no profile value or CV text in logs, audit or ledger |
+| Backend integration | `apps/documents/tests/test_review.py` | U12, U13, U16: confirmation validated like manual entry, edits applied with CV provenance, conflicts need explicit `replace`, existing entries never modified, one decision per draft |
+| Backend concurrency (PostgreSQL) | `apps/documents/tests/test_concurrency.py` | U14, U15, T5: concurrent confirmations apply once; concurrent, late and taken-over workers create one attempt and one draft; a retry after confirmation is refused; concurrent generation creates one version |
+| Backend real services | `apps/documents/tests/test_real_services.py` | U17: real ClamAV, Celery worker and beat: a clean CV reaches a draft; an infected DOCX (EICAR archive member) is blocked |
+| Backend integration | `apps/documents/tests/test_versions.py` | T1–T4, T6–T9: Digital Twin edits, PDF and DOCX generated from confirmed facts only (no phone or email), preview equals the stored snapshot, prior versions and the original upload byte-identical in S3, unsupported characters, immutability, employer, admin and other-candidate denial |
+| Frontend unit | `src/modules/candidate/*.test.ts(x)` | Step model and strength copy, wizard save and resume, switching from a blocked upload to manual entry, upload states and retry, draft review body (only accepted items, explicit replace), versions panel and preview |
+| Full stack | `e2e-fullstack/onboarding.spec.ts` | F1–F4 with axe checks: manual onboarding resumed on a second browser context, completed, PDF generated and downloaded; CV-assisted onboarding through scan, extraction, review (one edit, one rejection), Digital Twin edit and two versions; rejected non-CV files with manual fallback; Career Home strength before onboarding |
+
+CI changes: the full-stack job adds a pinned ClamAV service, a local S3 (moto, pinned in `requirements-dev.txt`, run in the pinned Python image with CI-only fake credentials) and sets `AI_PROVIDER=test` and `AI_GATEWAY_ENABLED=true` for the backend and worker. Before the tests it creates the private bucket, switches the AI gateway on and sets a platform budget. No live S3 or AI service is called.
+
+Local full stack: start PostgreSQL, Redis, ClamAV and `moto_server -p 9000`, create the bucket, export the same variables as the CI `backend.env`, then run the backend, `celery -A config worker --beat`, and `E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack`.
