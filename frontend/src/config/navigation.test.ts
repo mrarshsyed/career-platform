@@ -83,8 +83,10 @@ describe("navigation configuration", () => {
     // (paths, gaps and plan) and the read-only Career Agent. Package 5A: employer Jobs,
     // admin Organizations (verification) and candidate Opportunities (listing only).
     // Package 5B: candidate Applications (and comparisons on Opportunities).
+    // Package 6B: admin Master data (occupations, skills and links).
     expect(available.sort()).toEqual(
       [
+        "admin:master-data",
         "admin:organizations",
         "candidate:agent",
         "candidate:applications",
