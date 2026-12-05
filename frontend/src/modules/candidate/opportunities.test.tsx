@@ -1,9 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/client";
-import type { PublicJob } from "./jobs-api";
+import { APPLICATION_ID, job } from "./applications-fixtures.test-data";
+import type { CandidateJob } from "./jobs-api";
 
-const server = vi.hoisted(() => ({ jobs: [] as PublicJob[], detail: null as PublicJob | null }));
+const server = vi.hoisted(() => ({
+  jobs: [] as CandidateJob[],
+  detail: null as CandidateJob | null,
+}));
 
 vi.mock("./jobs-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./jobs-api")>();
@@ -21,34 +25,26 @@ vi.mock("./jobs-api", async (importOriginal) => {
 
 const { OpportunityList, OpportunityDetail } = await import("./opportunities");
 
-const job: PublicJob = {
-  id: "22222222-2222-2222-2222-222222222222",
-  title: "Synthetic Data Analyst",
-  description: "Synthetic description.",
-  employment_type: "full_time",
-  workplace_type: "remote",
-  location: { city: "Dubai", country: "AE" },
-  salary: { min: "10000.00", max: "15000.00", currency: "AED", period: "monthly" },
-  organization: { name: "Acme" },
-  published_at: "2026-12-01T10:00:00Z",
-  expires_at: "2026-12-31T23:59:59Z",
-};
-
 beforeEach(() => {
   server.jobs = [job];
   server.detail = job;
 });
 
 describe("Opportunities", () => {
-  it("lists visible jobs and says matching is not available", async () => {
-    render(<OpportunityList />);
+  it("lists visible jobs with a per-condition comparison and no score", async () => {
+    const { container } = render(<OpportunityList />);
     expect(await screen.findByRole("link", { name: "Synthetic Data Analyst" })).toHaveAttribute(
       "href",
       `/career/opportunities/${job.id}`,
     );
-    expect(screen.getByText(/Matching them to your profile/)).toBeInTheDocument();
+    expect(screen.getByText(/not scored or ranked/)).toBeInTheDocument();
     expect(screen.getByText("10,000 AED – 15,000 AED per month")).toBeInTheDocument();
     expect(screen.getByText("Closes 31 Dec 2026")).toBeInTheDocument();
+    const summary = screen.getByRole("list", { name: "Compared with your profile" });
+    expect(within(summary).getByText("Fits your preference")).toBeInTheDocument();
+    expect(within(summary).getByText("Below your expectation")).toBeInTheDocument();
+    // No aggregate: no percentages, scores or likelihoods anywhere.
+    expect(container.textContent).not.toMatch(/%|score:|likelihood|probability/i);
   });
 
   it("shows an empty state without sample data", async () => {
@@ -57,12 +53,40 @@ describe("Opportunities", () => {
     expect(await screen.findByText("No open jobs right now")).toBeInTheDocument();
   });
 
-  it("shows the job detail", async () => {
+  it("shows the job detail with supporting facts, missing information and the apply step", async () => {
     render(<OpportunityDetail jobId={job.id} />);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Synthetic Data Analyst" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Synthetic description.")).toBeInTheDocument();
+    const aspects = screen.getByRole("list", { name: "Comparison with your profile" });
+    expect(within(aspects).getByText("Preferred work arrangements")).toBeInTheDocument();
+    expect(within(aspects).getByText("Remote, Hybrid")).toBeInTheDocument();
+    expect(within(aspects).getByText("Not stated by the employer")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Add desired roles or a target role to compare job titles/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Update your profile" })).toHaveAttribute(
+      "href",
+      "/career/profile",
+    );
+    expect(screen.getByRole("link", { name: "Review and apply" })).toHaveAttribute(
+      "href",
+      `/career/opportunities/${job.id}/apply`,
+    );
+  });
+
+  it("links to the existing application instead of applying again", async () => {
+    server.detail = { ...job, application: { id: APPLICATION_ID, status: "withdrawn" } };
+    render(<OpportunityDetail jobId={job.id} />);
+    expect(
+      await screen.findByText("You withdrew your application to this job"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View your application" })).toHaveAttribute(
+      "href",
+      `/career/applications/${APPLICATION_ID}`,
+    );
+    expect(screen.queryByRole("link", { name: "Review and apply" })).not.toBeInTheDocument();
   });
 
   it("shows a not-available state for a job that is no longer visible", async () => {

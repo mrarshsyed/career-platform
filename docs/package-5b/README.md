@@ -91,3 +91,28 @@ Applications already submitted are not changed by a later close, expiry or revoc
 | `/career/applications/<id>` | The submitted snapshot |
 
 No background task, AI call or new dependency.
+
+## Implementation status
+
+| Area | Status |
+|---|---|
+| Comparison | **Implemented:** `apps/jobs/comparison.py` (`comparison-v1`), on `/jobs` list and detail for the caller only; shown per aspect with facts and missing information on `/career/opportunities` and the job detail. No score, rank, probability, inferred requirement or AI call |
+| Applications | **Implemented:** `apps/applications` (review preview, submit with confirmation and reviewed revision, own list and detail, withdraw); `/career/opportunities/<id>/apply`, `/career/applications`, `/career/applications/<id>` |
+| Snapshot immutability | **Implemented** twice: the model refuses saves to anything but status and withdrawal time, and a PostgreSQL trigger (`applications.0002`) rejects updates to the snapshot, job, candidate, revision and submission time and any status change other than submitted to withdrawn |
+| Duplicates | **Implemented:** unique constraint on (job, candidate); a concurrent loser's `IntegrityError` becomes `409 already_applied` |
+| Ordering with close and revocation | **Implemented** as DEC-5B-3 and tested with real concurrent transactions |
+| Audit | **Implemented:** `application.submitted`, `application.withdrawn`; identifiers, revision and status only |
+| Migrations | `applications.0001_initial`, `applications.0002_immutable_snapshot_trigger`. No change to 5A tables |
+| Simulated | Nothing. Synthetic data in tests only |
+| Structured requirements, employer applicant pipeline (5C), notifications, CV attachments | **Missing (not in scope)**; requirements contract proposed in `REQUIREMENTS_PROPOSAL.md`, awaiting the owner |
+
+## Limitations
+
+- Requirements are always *not stated* until the owner approves a requirements contract (IMP-091).
+- Title comparison is exact, case-insensitive matching against desired roles and the target role; related titles are not recognized (deliberately: no inference).
+- Salary is compared only when currency and period match; there is no conversion.
+- One application per job, ever; no re-apply after withdrawal (DEC-5B-2, IMP-092).
+- No notifications on submit or withdraw; the employer side is Package 5C.
+- The candidate's application list returns the newest 200 without pagination.
+- Snapshots have no retention or erasure path yet (IMP-093).
+- Public registration remains closed (D-062); the browser test registers through the development environment only, as in earlier packages.

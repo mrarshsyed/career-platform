@@ -82,10 +82,12 @@ describe("navigation configuration", () => {
     // Package 3: the Career Profile (Digital Twin). Package 4: Career Home, Grow
     // (paths, gaps and plan) and the read-only Career Agent. Package 5A: employer Jobs,
     // admin Organizations (verification) and candidate Opportunities (listing only).
+    // Package 5B: candidate Applications (and comparisons on Opportunities).
     expect(available.sort()).toEqual(
       [
         "admin:organizations",
         "candidate:agent",
+        "candidate:applications",
         "candidate:grow",
         "candidate:home",
         "candidate:opportunities",

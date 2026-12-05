@@ -1,0 +1,116 @@
+$ python manage.py test apps.applications apps.jobs apps.candidates apps.audit apps.administration --parallel 1 -v 2
+Found 105 test(s).
+    Running deferred SQL...
+System check identified no issues (0 silenced).
+test_i1_candidates_see_only_their_own (apps.applications.tests.test_applications.IsolationTests.test_i1_candidates_see_only_their_own) ... ok
+test_i2_non_candidates_refused (apps.applications.tests.test_applications.IsolationTests.test_i2_non_candidates_refused) ... ok
+test_a1_preview_is_exactly_what_is_stored (apps.applications.tests.test_applications.SubmitTests.test_a1_preview_is_exactly_what_is_stored) ... ok
+test_a2_submit_and_audit_without_profile_values (apps.applications.tests.test_applications.SubmitTests.test_a2_submit_and_audit_without_profile_values) ... ok
+test_a3_expiry_boundary_at_submission (apps.applications.tests.test_applications.SubmitTests.test_a3_expiry_boundary_at_submission) ... ok
+test_a3_jobs_that_are_not_visible_refuse (apps.applications.tests.test_applications.SubmitTests.test_a3_jobs_that_are_not_visible_refuse) ... ok
+test_a4_second_submit_refused (apps.applications.tests.test_applications.SubmitTests.test_a4_second_submit_refused) ... ok
+test_a5_database_rejects_reverting_withdrawal (apps.applications.tests.test_applications.SubmitTests.test_a5_database_rejects_reverting_withdrawal) ... ok
+test_a5_database_rejects_snapshot_changes (apps.applications.tests.test_applications.SubmitTests.test_a5_database_rejects_snapshot_changes) ... ok
+test_a5_snapshot_unchanged_after_profile_edit (apps.applications.tests.test_applications.SubmitTests.test_a5_snapshot_unchanged_after_profile_edit) ... ok
+test_a6_stale_revision_and_confirmation (apps.applications.tests.test_applications.SubmitTests.test_a6_stale_revision_and_confirmation) ... ok
+test_full_name_required (apps.applications.tests.test_applications.SubmitTests.test_full_name_required) ... ok
+test_w1_withdraw_once_and_no_reapply (apps.applications.tests.test_applications.WithdrawTests.test_w1_withdraw_once_and_no_reapply) ... ok
+test_w2_withdraw_after_job_closed (apps.applications.tests.test_applications.WithdrawTests.test_w2_withdraw_after_job_closed) ... ok
+test_c1_differences (apps.applications.tests.test_comparison.ComparisonTests.test_c1_differences) ... ok
+test_c1_location_and_salary_variants (apps.applications.tests.test_comparison.ComparisonTests.test_c1_location_and_salary_variants) ... ok
+test_c1_matching_preferences_with_facts (apps.applications.tests.test_comparison.ComparisonTests.test_c1_matching_preferences_with_facts) ... ok
+test_c2_missing_information_and_no_scores (apps.applications.tests.test_comparison.ComparisonTests.test_c2_missing_information_and_no_scores) ... ok
+test_c3_own_profile_only_and_no_ai (apps.applications.tests.test_comparison.ComparisonTests.test_c3_own_profile_only_and_no_ai) ... ok
+test_list_still_ordered_by_publication (apps.applications.tests.test_comparison.ComparisonTests.test_list_still_ordered_by_publication) ... ok
+test_options_for_members_only (apps.jobs.tests.test_jobs.OptionsTests.test_options_for_members_only) ... ok
+test_expiry_beyond_90_days_rejected (apps.jobs.tests.test_jobs.PublishRequirementTests.test_expiry_beyond_90_days_rejected) ... ok
+test_expiry_in_past_rejected_at_publish (apps.jobs.tests.test_jobs.PublishRequirementTests.test_expiry_in_past_rejected_at_publish) ... ok
+test_j3_missing_fields_listed (apps.jobs.tests.test_jobs.PublishRequirementTests.test_j3_missing_fields_listed) ... ok
+test_published_job_must_stay_complete (apps.jobs.tests.test_jobs.PublishRequirementTests.test_published_job_must_stay_complete) ... ok
+test_salary_rules (apps.jobs.tests.test_jobs.PublishRequirementTests.test_salary_rules) ... ok
+test_title_required_on_create (apps.jobs.tests.test_jobs.PublishRequirementTests.test_title_required_on_create) ... ok
+test_unknown_fields_rejected (apps.jobs.tests.test_jobs.PublishRequirementTests.test_unknown_fields_rejected) ... ok
+test_failed_audit_write_leaves_no_draft (apps.jobs.tests.test_jobs.ReviewFixTests.test_failed_audit_write_leaves_no_draft) ... 2026-12-05 13:32:02,422 ERROR django.request Internal Server Error: /api/v1/organization/jobs
+ok
+test_page_parameter_is_parsed_safely (apps.jobs.tests.test_jobs.ReviewFixTests.test_page_parameter_is_parsed_safely) ... ok
+test_anonymous_and_non_members (apps.jobs.tests.test_jobs.RoleTests.test_anonymous_and_non_members) ... ok
+test_csrf_required (apps.jobs.tests.test_jobs.RoleTests.test_csrf_required) ... ok
+test_j4_hiring_manager_reads_only (apps.jobs.tests.test_jobs.RoleTests.test_j4_hiring_manager_reads_only) ... ok
+test_j4_recruiter_drafts_only (apps.jobs.tests.test_jobs.RoleTests.test_j4_recruiter_drafts_only) ... ok
+test_j5_mfa_required_on_every_employer_route (apps.jobs.tests.test_jobs.RoleTests.test_j5_mfa_required_on_every_employer_route) ... ok
+test_j6_cross_tenant_reads_and_writes_are_not_found (apps.jobs.tests.test_jobs.TenantIsolationTests.test_j6_cross_tenant_reads_and_writes_are_not_found) ... ok
+test_membership_removed_loses_access (apps.jobs.tests.test_jobs.TenantIsolationTests.test_membership_removed_loses_access) ... ok
+test_draft_can_be_discarded (apps.jobs.tests.test_jobs.TransitionTests.test_draft_can_be_discarded) ... ok
+test_j7_invalid_transitions (apps.jobs.tests.test_jobs.TransitionTests.test_j7_invalid_transitions) ... ok
+test_j7_stale_revision (apps.jobs.tests.test_jobs.TransitionTests.test_j7_stale_revision) ... ok
+test_j8_close_hides_job_everywhere (apps.jobs.tests.test_jobs.TransitionTests.test_j8_close_hides_job_everywhere) ... ok
+test_updates_are_audited_with_field_names_only (apps.jobs.tests.test_jobs.TransitionTests.test_updates_are_audited_with_field_names_only) ... ok
+test_admin_member_can_publish (apps.jobs.tests.test_jobs.VerificationRuleTests.test_admin_member_can_publish) ... ok
+test_j1_unverified_can_draft_but_not_publish (apps.jobs.tests.test_jobs.VerificationRuleTests.test_j1_unverified_can_draft_but_not_publish) ... ok
+test_j2_verified_owner_publishes_and_job_is_visible (apps.jobs.tests.test_jobs.VerificationRuleTests.test_j2_verified_owner_publishes_and_job_is_visible) ... ok
+test_suspended_organization_cannot_publish (apps.jobs.tests.test_jobs.VerificationRuleTests.test_suspended_organization_cannot_publish) ... ok
+test_pagination (apps.jobs.tests.test_jobs.VisibilityTests.test_pagination) ... ok
+test_r1_expiry_boundary (apps.jobs.tests.test_jobs.VisibilityTests.test_r1_expiry_boundary) ... ok
+test_r2_only_visible_jobs_listed (apps.jobs.tests.test_jobs.VisibilityTests.test_r2_only_visible_jobs_listed) ... ok
+test_r3_no_private_fields (apps.jobs.tests.test_jobs.VisibilityTests.test_r3_no_private_fields) ... ok
+test_r4_read_permissions (apps.jobs.tests.test_jobs.VisibilityTests.test_r4_read_permissions) ... ok
+test_r4_writes_not_allowed_on_read_endpoints (apps.jobs.tests.test_jobs.VisibilityTests.test_r4_writes_not_allowed_on_read_endpoints) ... ok
+test_r5_extending_expiry_makes_expired_job_visible_again (apps.jobs.tests.test_jobs.VisibilityTests.test_r5_extending_expiry_makes_expired_job_visible_again) ... ok
+test_missing_fields_per_stage_then_completion (apps.candidates.tests.test_profile_api.CompletionTests.test_missing_fields_per_stage_then_completion) ... ok
+test_strength_endpoint_matches_profile (apps.candidates.tests.test_profile_api.CompletionTests.test_strength_endpoint_matches_profile) ... ok
+test_section_changes_advance_the_revision (apps.candidates.tests.test_profile_api.ConcurrencyTests.test_section_changes_advance_the_revision) ... ok
+test_stale_revision_is_refused_with_the_current_profile (apps.candidates.tests.test_profile_api.ConcurrencyTests.test_stale_revision_is_refused_with_the_current_profile) ... ok
+test_unchanged_values_do_not_advance_the_revision (apps.candidates.tests.test_profile_api.ConcurrencyTests.test_unchanged_values_do_not_advance_the_revision) ... ok
+test_first_call_creates_profile_and_progress (apps.candidates.tests.test_profile_api.FirstUseTests.test_first_call_creates_profile_and_progress) ... ok
+test_career_area_is_open_in_every_onboarding_state (apps.candidates.tests.test_profile_api.GettingStartedTests.test_career_area_is_open_in_every_onboarding_state) ... ok
+test_entries_can_be_edited_and_deleted (apps.candidates.tests.test_profile_api.ManualPathTests.test_entries_can_be_edited_and_deleted) ... ok
+test_resume_on_another_device (apps.candidates.tests.test_profile_api.ManualPathTests.test_resume_on_another_device) ... ok
+test_sections_and_steps_are_saved_and_returned (apps.candidates.tests.test_profile_api.ManualPathTests.test_sections_and_steps_are_saved_and_returned) ... ok
+test_anonymous_is_refused (apps.candidates.tests.test_profile_api.OwnershipTests.test_anonymous_is_refused) ... ok
+test_dual_account_reaches_only_its_own_candidate_data (apps.candidates.tests.test_profile_api.OwnershipTests.test_dual_account_reaches_only_its_own_candidate_data) ... ok
+test_each_session_sees_only_its_own_profile (apps.candidates.tests.test_profile_api.OwnershipTests.test_each_session_sees_only_its_own_profile) ... ok
+test_foreign_entries_are_not_found (apps.candidates.tests.test_profile_api.OwnershipTests.test_foreign_entries_are_not_found) ... ok
+test_non_candidates_are_refused (apps.candidates.tests.test_profile_api.OwnershipTests.test_non_candidates_are_refused) ... ok
+test_completed_state_survives_step_changes (apps.candidates.tests.test_profile_api.StepTests.test_completed_state_survives_step_changes) ... ok
+test_invalid_steps_are_refused (apps.candidates.tests.test_profile_api.StepTests.test_invalid_steps_are_refused) ... ok
+test_switching_path_keeps_data (apps.candidates.tests.test_profile_api.StepTests.test_switching_path_keeps_data) ... ok
+test_duplicate_names_are_rejected_case_insensitively (apps.candidates.tests.test_profile_api.ValidationTests.test_duplicate_names_are_rejected_case_insensitively) ... ok
+test_entry_limits (apps.candidates.tests.test_profile_api.ValidationTests.test_entry_limits) ... ok
+test_options_match_the_validation (apps.candidates.tests.test_profile_api.ValidationTests.test_options_match_the_validation) ... ok
+test_partial_edit_is_checked_against_the_stored_entry (apps.candidates.tests.test_profile_api.ValidationTests.test_partial_edit_is_checked_against_the_stored_entry) ... ok
+test_salary_needs_currency_and_period (apps.candidates.tests.test_profile_api.ValidationTests.test_salary_needs_currency_and_period) ... ok
+test_scalar_validation (apps.candidates.tests.test_profile_api.ValidationTests.test_scalar_validation) ... ok
+test_section_validation (apps.candidates.tests.test_profile_api.ValidationTests.test_section_validation) ... ok
+test_unknown_section_is_not_found (apps.candidates.tests.test_profile_api.ValidationTests.test_unknown_section_is_not_found) ... ok
+test_database_trigger_refuses_update_delete_truncate (apps.audit.tests.test_audit.AuditTests.test_database_trigger_refuses_update_delete_truncate) ... ok
+test_log_redaction (apps.audit.tests.test_audit.AuditTests.test_log_redaction) ... ok
+test_metadata_is_allow_listed (apps.audit.tests.test_audit.AuditTests.test_metadata_is_allow_listed) ... ok
+test_model_refuses_update_and_delete (apps.audit.tests.test_audit.AuditTests.test_model_refuses_update_and_delete) ... ok
+test_no_secrets_in_any_audit_event_after_full_flow (apps.audit.tests.test_audit.AuditTests.test_no_secrets_in_any_audit_event_after_full_flow) ... ok
+test_anonymous (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_anonymous) ... ok
+test_candidate_denied (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_candidate_denied) ... ok
+test_employer_owner_with_mfa_denied (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_employer_owner_with_mfa_denied) ... ok
+test_platform_admin_needs_mfa (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_platform_admin_needs_mfa) ... ok
+test_platform_admin_with_mfa_allowed (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_platform_admin_with_mfa_allowed) ... ok
+test_revoked_platform_role_denied_next_request (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_revoked_platform_role_denied_next_request) ... ok
+test_database_requires_verifier_and_time (apps.administration.tests.test_verification.VerificationTests.test_database_requires_verifier_and_time) ... ok
+test_v1_verify_records_who_and_when (apps.administration.tests.test_verification.VerificationTests.test_v1_verify_records_who_and_when) ... ok
+test_v2_revoke_hides_published_jobs (apps.administration.tests.test_verification.VerificationTests.test_v2_revoke_hides_published_jobs) ... ok
+test_v3_invalid_transitions (apps.administration.tests.test_verification.VerificationTests.test_v3_invalid_transitions) ... ok
+test_v4_only_platform_admins_with_mfa (apps.administration.tests.test_verification.VerificationTests.test_v4_only_platform_admins_with_mfa) ... ok
+test_a4_simultaneous_submissions_create_one_row (apps.applications.tests.test_applications.ConcurrencyTests.test_a4_simultaneous_submissions_create_one_row) ... ok
+test_a7_close_waits_for_an_in_flight_submission (apps.applications.tests.test_applications.ConcurrencyTests.test_a7_close_waits_for_an_in_flight_submission) ... ok
+test_a7_revocation_waits_for_an_in_flight_submission (apps.applications.tests.test_applications.ConcurrencyTests.test_a7_revocation_waits_for_an_in_flight_submission) ... ok
+test_a7_submission_after_committed_close_is_refused (apps.applications.tests.test_applications.ConcurrencyTests.test_a7_submission_after_committed_close_is_refused) ... ok
+test_cv_is_required_but_never_blocking (apps.candidates.tests.test_strength.RuleTableTests.test_cv_is_required_but_never_blocking) ... ok
+test_deterministic_and_complete_shape (apps.candidates.tests.test_strength.RuleTableTests.test_deterministic_and_complete_shape) ... ok
+test_recommended_items_exclude_required_ones (apps.candidates.tests.test_strength.RuleTableTests.test_recommended_items_exclude_required_ones) ... ok
+test_required_items_per_stage (apps.candidates.tests.test_strength.RuleTableTests.test_required_items_per_stage) ... ok
+test_score_formula (apps.candidates.tests.test_strength.RuleTableTests.test_score_formula) ... ok
+test_whitespace_and_partial_location_do_not_count (apps.candidates.tests.test_strength.RuleTableTests.test_whitespace_and_partial_location_do_not_count) ... ok
+
+----------------------------------------------------------------------
+Ran 105 tests in 12.655s
+
+OK
+Destroying test database for alias 'default' ('test_cp_dev')...

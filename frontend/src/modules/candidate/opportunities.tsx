@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Opportunities (Package 5A): published jobs from verified employers that have not
- * reached their closing date. No matching yet: jobs are listed newest first and the
- * screen says so. Nothing here is sample data.
+ * Opportunities (Package 5A, extended in 5B): published jobs from verified employers
+ * that have not reached their closing date, newest first. Package 5B adds a
+ * per-condition comparison with the candidate's saved profile (no score or ranking)
+ * and applying through a review step. Nothing here is sample data.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -22,15 +23,23 @@ import {
   WORKPLACE_TYPE_LABEL,
 } from "@/lib/jobs/labels";
 import { messageFor } from "./errors";
-import { publicJobsApi, type JobPage, type PublicJob } from "./jobs-api";
+import { JobComparison, ComparisonSummary } from "./job-comparison";
+import {
+  publicJobsApi,
+  type ApplicationRef,
+  type CandidateJob,
+  type JobPage,
+  type PublicJob,
+} from "./jobs-api";
 
 export const OPPORTUNITIES_PATH = "/career/opportunities";
+export const APPLICATIONS_PATH = "/career/applications";
 
 function place(job: PublicJob): string {
   return [job.location.city, job.location.country].filter(Boolean).join(", ");
 }
 
-function Facts({ job }: { readonly job: PublicJob }) {
+export function Facts({ job }: { readonly job: PublicJob }) {
   const salary = formatSalary(job.salary);
   return (
     <div className="flex flex-wrap gap-2">
@@ -47,9 +56,18 @@ function Facts({ job }: { readonly job: PublicJob }) {
 export function MatchingNotice() {
   return (
     <Alert tone="info">
-      These are all open jobs from verified employers, newest first. Matching them to your profile
-      is not available yet.
+      These are all open jobs from verified employers, newest first. Each job shows how its stated
+      conditions compare with your saved profile. Jobs are not scored or ranked for you.
     </Alert>
+  );
+}
+
+function ApplicationStatus({ application }: { readonly application: ApplicationRef | null }) {
+  if (!application) return null;
+  return (
+    <Badge tone={application.status === "submitted" ? "info" : "neutral"}>
+      {application.status === "submitted" ? "Applied" : "Application withdrawn"}
+    </Badge>
   );
 }
 
@@ -108,6 +126,8 @@ export function OpportunityList() {
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
                   <Facts job={job} />
+                  <ApplicationStatus application={job.application} />
+                  <ComparisonSummary comparison={job.comparison} />
                   <p className="text-body-sm text-muted-foreground">
                     Closes {formatDate(job.expires_at)}
                   </p>
@@ -150,7 +170,7 @@ export function OpportunityDetail({ jobId }: { readonly jobId: string }) {
     | { kind: "loading" }
     | { kind: "gone" }
     | { kind: "error"; message: string }
-    | { kind: "ready"; job: PublicJob }
+    | { kind: "ready"; job: CandidateJob }
   >({ kind: "loading" });
 
   useEffect(() => {
@@ -206,7 +226,48 @@ export function OpportunityDetail({ jobId }: { readonly jobId: string }) {
       <p className="text-body-sm text-muted-foreground">
         Published {formatDate(job.published_at)} · Closes {formatDate(job.expires_at)}
       </p>
-      <Alert tone="info">Applying through the platform is not available yet.</Alert>
+      <Card>
+        <CardHeader>
+          <CardTitle as="h2">Compared with your profile</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <JobComparison comparison={job.comparison} />
+        </CardContent>
+      </Card>
+      <ApplyAction job={job} />
+    </div>
+  );
+}
+
+function ApplyAction({ job }: { readonly job: CandidateJob }) {
+  if (job.application) {
+    return (
+      <Alert
+        tone="info"
+        title={
+          job.application.status === "submitted"
+            ? "You have applied to this job"
+            : "You withdrew your application to this job"
+        }
+      >
+        <Link
+          href={`${APPLICATIONS_PATH}/${job.application.id}`}
+          className="underline underline-offset-4"
+        >
+          View your application
+        </Link>
+        {job.application.status === "withdrawn" && " A job can be applied to once."}
+      </Alert>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <ButtonLink href={`${OPPORTUNITIES_PATH}/${job.id}/apply`} className="self-start">
+        Review and apply
+      </ButtonLink>
+      <p className="text-body-sm text-muted-foreground">
+        You will see exactly what will be shared with {job.organization.name} before you submit.
+      </p>
     </div>
   );
 }
