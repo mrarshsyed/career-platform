@@ -35,19 +35,10 @@ class ConcurrentScanTests(S3TestMixin, TruncatingTestCase):
                 ).pk
                 for i in range(FILES)
             ]
-            # Autocommit: each store published an eager scan already. Re-queue them all
-            # so the workers below race for the same due files.
-            StoredFile.objects.update(
-                state=StoredFile.State.QUARANTINED, scan_attempts=0, scanned_at=None
-            )
-            for pk in ids:
-                key = f"clean/{pk}"
-                self.s3.copy_object(
-                    Bucket=self.bucket,
-                    Key=f"quarantine/{pk}",
-                    CopySource={"Bucket": self.bucket, "Key": key},
-                )
-                self.s3.delete_object(Bucket=self.bucket, Key=key)
+            # Nothing is scanned at store time (Package 3: no publish from the
+            # caller), so every file is due and the workers below race for them.
+            self.assertEqual(clamd.received, [])
+            self.assertEqual(self.keys(), {f"quarantine/{pk}" for pk in ids})
             clamd.received.clear()
 
             barrier = threading.Barrier(WORKERS)

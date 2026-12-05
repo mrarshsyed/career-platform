@@ -15,7 +15,17 @@ class TestProvider:
 
     def __init__(self):
         self._lock = threading.Lock()
+        # Deterministic answers for registered tasks (for example cv.extract over the
+        # synthetic CV fixtures), so a separate worker process gets useful output in
+        # development and full-stack tests. Survive reset(); scripted items win.
+        self._responders: dict = {}
         self.reset()
+
+    def add_responder(self, key: str, responder) -> None:
+        """``responder(request)`` returns response text, or None when the request is
+        not one it answers."""
+        with self._lock:
+            self._responders[key] = responder
 
     def reset(self):
         with self._lock:
@@ -33,7 +43,11 @@ class TestProvider:
     def complete(self, request: ProviderRequest) -> ProviderResponse:
         with self._lock:
             self.calls.append(request)
-            item = self._script.pop(0) if self._script else self.default
+            responders = list(self._responders.values())
+            item = self._script.pop(0) if self._script else None
+        if item is None:
+            answers = (responder(request) for responder in responders)
+            item = next((answer for answer in answers if answer is not None), self.default)
         if self.delay:
             time.sleep(self.delay)
         if isinstance(item, Exception):

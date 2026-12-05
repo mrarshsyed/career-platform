@@ -123,3 +123,6 @@ No endpoint updates or deletes a version in this package ([RETENTION_AND_DELETIO
 | `profile_insufficient` | 409 | Too few confirmed facts to generate a CV |
 | `unsupported_characters` | 409 | The PDF font cannot draw a value; DOCX is offered |
 | `file_unavailable`, `storage_unavailable` | 409, 503 | From Package 2B |
+| `throttled` | 429 | Rate limit: `cv_upload` 10/day, `cv_version` 30/day, `candidate_write` 600/hour |
+
+Extraction error codes on a document's `extraction.error_code` are listed in CV_PIPELINE.md; they are job states, not HTTP errors.

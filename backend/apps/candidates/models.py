@@ -112,8 +112,14 @@ class SectionEntry(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.MANUAL)
-    # ``source_document`` (the uploaded CV a ``cv`` entry came from) is added with
-    # apps.documents in Checkpoint 2.
+    # For ``cv`` entries: the uploaded CV they were confirmed from.
+    source_document = models.ForeignKey(
+        "documents.CandidateDocument",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -55,6 +55,7 @@ class EnvSettings:
     ai_kimi_base_url: str
     ai_kimi_model: str
     ai_kimi_api_key: str
+    ai_candidate_monthly_tokens: int
 
     @property
     def is_deployed(self) -> bool:
@@ -216,6 +217,20 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         if scheme not in ("http", "https") or (deployed and scheme != "https"):
             problems.append("AI_KIMI_BASE_URL must be an https:// URL in staging and production.")
 
+    # Package 3 (DEC-3-3): each candidate's monthly AI budget, created on first use.
+    # Off (0) when deployed until the owner sets it; a working default locally.
+    default_candidate_tokens = "0" if deployed else "200000"
+    try:
+        ai_candidate_monthly_tokens = int(
+            env.get("AI_CANDIDATE_MONTHLY_TOKENS", default_candidate_tokens).strip()
+            or default_candidate_tokens
+        )
+        if ai_candidate_monthly_tokens < 0:
+            raise ValueError
+    except ValueError:
+        problems.append("AI_CANDIDATE_MONTHLY_TOKENS must be a whole number of tokens (0 or more).")
+        ai_candidate_monthly_tokens = 0
+
     if problems:
         raise ImproperlyConfigured("Invalid environment configuration:\n- " + "\n- ".join(problems))
 
@@ -253,4 +268,5 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         ai_kimi_base_url=ai_kimi_base_url,
         ai_kimi_model=ai_kimi_model,
         ai_kimi_api_key=ai_kimi_api_key,
+        ai_candidate_monthly_tokens=ai_candidate_monthly_tokens,
     )

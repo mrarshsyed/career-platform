@@ -1,6 +1,7 @@
 """Store files into quarantine and decide who may read them
-(docs/package-2b/PRIVATE_STORAGE.md). There is no upload endpoint in Package 2B:
-later approved features call ``store``."""
+(docs/package-2b/PRIVATE_STORAGE.md). Features call ``store`` for uploads; Package 3
+adds ``store_generated`` for CVs the platform renders from confirmed facts
+(docs/package-3/DATA_MODEL.md)."""
 
 from __future__ import annotations
 
@@ -96,14 +97,25 @@ def store(
     owner_user=None,
     organization=None,
     request=None,
+    purpose: str | None = None,
 ) -> StoredFile:
-    """Validate, write to quarantine and record the file; a scan is queued after commit.
+    """Validate, write to quarantine and record the file. The scan sweep (a separate
+    worker process) picks it up; nothing is published from the caller's request.
 
     ``request`` is the writer's request; omit it only in trusted server-side code (the
     system as writer). Raises ``FileRejected``, ``NotAllowed`` or ``StorageUnavailable``.
     Nothing is written to S3 unless every check passes."""
     if (owner_user is None) == (organization is None):
         raise ValueError("Exactly one of owner_user and organization is required.")
+    user_purposes = (StoredFile.Purpose.CANDIDATE_DOCUMENT, StoredFile.Purpose.CANDIDATE_CV)
+    if purpose is None:
+        purpose = (
+            StoredFile.Purpose.CANDIDATE_DOCUMENT
+            if owner_user is not None
+            else StoredFile.Purpose.ORGANIZATION_DOCUMENT
+        )
+    elif owner_user is None or purpose not in user_purposes:
+        raise ValueError("Uploads may not use this purpose.")
     if request is not None and not can_write(
         request, owner_user=owner_user, organization=organization
     ):
@@ -121,11 +133,7 @@ def store(
     stored = StoredFile(
         owner_user=owner_user,
         organization=organization,
-        purpose=(
-            StoredFile.Purpose.CANDIDATE_DOCUMENT
-            if owner_user is not None
-            else StoredFile.Purpose.ORGANIZATION_DOCUMENT
-        ),
+        purpose=purpose,
         original_name=sanitize_name(name),
         content_type=content_type,
         size=len(data),
@@ -144,12 +152,49 @@ def store(
             organization=organization,
             metadata={"file_id": str(stored.pk), "purpose": stored.purpose},
         )
-        pk = stored.pk
-        transaction.on_commit(lambda: publish_scan(pk))
+    # No publish, no on-commit callback (IMP-069): the scan sweep runs every few
+    # seconds in the worker, so the request path never touches the broker.
+    return stored
+
+
+def store_generated(*, data: bytes, name: str, content_type: str, owner_user) -> StoredFile:
+    """Store a CV the platform generated from the candidate's confirmed facts.
+
+    The one way a file is created ``clean`` without a scan: the bytes come from the
+    platform's own template, never from an upload. The purpose is fixed and a
+    database constraint enforces that only this purpose may be clean unscanned.
+    Must be called inside the caller's transaction; the object is written first, so
+    a failed write leaves no row."""
+    if not data:
+        raise FileRejected("empty")
+    if content_type not in SIGNATURES or not _matches_signature(content_type, data):
+        raise FileRejected("content_mismatch")
+    stored = StoredFile(
+        owner_user=owner_user,
+        purpose=StoredFile.Purpose.CANDIDATE_GENERATED_CV,
+        original_name=sanitize_name(name),
+        content_type=content_type,
+        size=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+        state=StoredFile.State.CLEAN,
+        scan_attempts=0,
+        max_scan_attempts=0,
+        created_by=owner_user,
+    )
+    get_storage().put(stored.clean_key, data)
+    stored.save(force_insert=True)
+    record(
+        "file.generated",
+        "success",
+        actor=owner_user,
+        target_user=owner_user,
+        metadata={"file_id": str(stored.pk), "purpose": stored.purpose},
+    )
     return stored
 
 
 def publish_scan(pk) -> None:
+    """Operator rescans only (``files_rescan``); never called from a web request."""
     import logging
 
     from .tasks import scan_file

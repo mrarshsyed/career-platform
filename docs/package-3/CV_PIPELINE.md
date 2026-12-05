@@ -49,8 +49,12 @@
 | `ai_timeout` | Provider timeout | Yes |
 | `ai_provider_unavailable` | Provider error | Yes |
 | `ai_invalid_output` | Output failed validation | Yes |
-| `ai_disabled`, `ai_budget_exceeded` | Gateway refused | Yes, later |
+| `ai_disabled`, `ai_budget_exceeded`, `ai_task_disabled` | Gateway refused before any provider call (state `unavailable`) | Yes, later |
+| `storage_unavailable` | The clean object could not be read from storage | Yes |
 | `file_changed` | The clean object's digest differs from the upload | No |
+| `file_blocked` | The file is `infected` or `scan_failed` (state `blocked`) | No |
+| `lease_expired` | The last attempt's worker died and no attempts remain | No |
+| `internal_error` | An unexpected error in the worker; logged without CV text | No |
 
 ## Only clean files reach extraction
 
@@ -60,6 +64,10 @@ Three independent checks:
 3. The bytes read must hash to the SHA-256 recorded at upload. Otherwise the job fails with `file_changed`.
 
 `infected` and `scan_failed` files move the job to `blocked`, and the parser never sees them.
+
+**Test note (real ClamAV).** The real-services test (U17) uses a DOCX with an `eicar.com` archive member as the infected sample. ClamAV parses PDFs, so the EICAR string drawn as page text inside a generated PDF is not reported as infected; a ZIP member is matched reliably. The fake clamd used by the other tests answers by configured mode and does not depend on file content.
+
+**Scan dispatch.** `files.services.store()` no longer publishes a scan task after commit. The `dispatch-due-scans` beat sweep runs every 5 s (`FILES_SCAN_INTERVAL_SECONDS`), and `dispatch-due-extractions` runs every 5 s (`CV_EXTRACTION_INTERVAL_SECONDS`). No request path talks to the broker (IMP-069). `store()` accepts a `purpose`: uploads may use only `candidate_document` (Package 2B) or `candidate_cv`.
 
 ## Text extraction (untrusted input)
 

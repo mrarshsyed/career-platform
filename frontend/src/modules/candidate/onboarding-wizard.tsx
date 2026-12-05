@@ -273,6 +273,10 @@ export function OnboardingWizard() {
     step,
     profile,
     onProfileChanged: reloadProfile,
+    onAdvance: () => {
+      const target = nextStep(path, step);
+      if (target) void run(() => goTo(target, { completed: step }));
+    },
     onSwitchToManual: () => void run(() => goTo("personal", { path: "manual", completed: step })),
     navigation: navButtons({ first: step === "upload" }),
     onNavigate: navigateOnly,

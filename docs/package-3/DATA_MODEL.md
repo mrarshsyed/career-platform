@@ -145,7 +145,7 @@ The existing purposes stay.
 **Generated CVs** are written straight to `clean/<id>` by a new `files.services.store_generated()`:
 - Only that function can create a stored file in the `clean` state without a scan.
 - It accepts only the `candidate_generated_cv` purpose.
-- A database check constraint enforces that purpose.
+- A database check constraint, `file_unscanned_clean_only_when_generated`, enforces that purpose: a `candidate_generated_cv` row is always `clean` with zero scan attempts, and any other row can be `clean` only once `scanned_at` is set (it passed a scan).
 
 **Why this is safe:**
 - The bytes are produced by the platform's own template from validated text. No uploaded byte is ever stored without a scan.
