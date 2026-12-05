@@ -51,6 +51,8 @@ ALLOWED_METADATA = frozenset(
         "entry_id",
         "occupation_id",
         "skill_id",
+        # Package 6C: AI controls (a budget month as YYYY-MM; never prompts or content).
+        "period",
     }
 )
 

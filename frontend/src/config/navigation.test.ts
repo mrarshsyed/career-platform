@@ -84,8 +84,10 @@ describe("navigation configuration", () => {
     // admin Organizations (verification) and candidate Opportunities (listing only).
     // Package 5B: candidate Applications (and comparisons on Opportunities).
     // Package 6B: admin Master data (occupations, skills and links).
+    // Package 6C: admin AI management (emergency switch, budgets and usage).
     expect(available.sort()).toEqual(
       [
+        "admin:ai",
         "admin:master-data",
         "admin:organizations",
         "candidate:agent",

@@ -231,7 +231,8 @@ def _read_clean(stored: StoredFile) -> bytes:
 
 def ensure_candidate_budget(user) -> None:
     """DEC-3-3: the candidate's monthly budget is created on first use from
-    ``AI_CANDIDATE_MONTHLY_TOKENS`` (0 when deployed until the owner sets it)."""
+    ``AI_CANDIDATE_MONTHLY_TOKENS`` (0 when deployed until the owner sets it), or from
+    the value an authorized admin set on the AI controls screen (DEC-6C-4)."""
     try:
         with transaction.atomic():
             Budget.objects.get_or_create(
@@ -239,7 +240,7 @@ def ensure_candidate_budget(user) -> None:
                 user=user,
                 organization=None,
                 period_start=gateway.current_period(),
-                defaults={"limit_tokens": settings.AI_CANDIDATE_MONTHLY_TOKENS},
+                defaults={"limit_tokens": gateway.candidate_monthly_tokens()},
             )
     except IntegrityError:  # created concurrently
         pass

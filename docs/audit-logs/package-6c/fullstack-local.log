@@ -1,0 +1,15 @@
+# Local full-stack run (2026-12-05): real Django backend (DJANGO_ENV=development, AI_PROVIDER=test, AI_GATEWAY_ENABLED=true), local PostgreSQL 16 and Redis, Celery worker for email; staging build of the frontend; pre-installed Chromium. S3 and ClamAV not running, so only specs that need neither were run.
+$ pnpm exec playwright test -c playwright.fullstack.config.ts e2e-fullstack/ai-controls.spec.ts e2e-fullstack/catalogue.spec.ts e2e-fullstack/career.spec.ts --trace off
+
+Running 3 tests using 1 worker
+
+  ✓  1 [fullstack-chromium] › e2e-fullstack/ai-controls.spec.ts:66:1 › AI controls: effective state, emergency switch, budgets and usage by feature (17.8s)
+  ✓  2 [fullstack-chromium] › e2e-fullstack/career.spec.ts:21:1 › Career Home, Grow and the Career Agent follow the saved profile (9.6s)
+  ✓  3 [fullstack-chromium] › e2e-fullstack/catalogue.spec.ts:31:1 › create an occupation and a skill, link them with a basis, approve all three (9.7s)
+
+  3 passed (44.2s)
+
+$ python manage.py ai_gateway status   # after the run: the spec restores the switch
+configured: provider=test enabled=True
+emergency switch: enabled (CI full-stack tests)
+effective: enabled

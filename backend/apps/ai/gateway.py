@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -84,13 +84,28 @@ def current_period() -> date:
     return timezone.now().date().replace(day=1)
 
 
+def configuration_enabled() -> bool:
+    """The environment's switch: ``AI_GATEWAY_ENABLED`` and a provider other than
+    ``disabled``. Nothing in the database can turn this on (DEC-6C-3)."""
+    return bool(settings.AI_GATEWAY_ENABLED) and settings.AI_PROVIDER != "disabled"
+
+
 def is_enabled() -> bool:
     """Both switches: configuration (environment) and the emergency switch (database,
     read on every call so a change applies at once in every process)."""
-    if not settings.AI_GATEWAY_ENABLED or settings.AI_PROVIDER == "disabled":
+    if not configuration_enabled():
         return False
     control = GatewayControl.objects.filter(pk=1).only("enabled").first()
     return bool(control and control.enabled)
+
+
+def candidate_monthly_tokens() -> int:
+    """The limit for a candidate budget created now (DEC-6C-4, DEC-6C-5): the value an
+    authorized admin set, otherwise ``AI_CANDIDATE_MONTHLY_TOKENS``."""
+    control = GatewayControl.objects.filter(pk=1).only("candidate_monthly_tokens").first()
+    if control is not None and control.candidate_monthly_tokens is not None:
+        return control.candidate_monthly_tokens
+    return settings.AI_CANDIDATE_MONTHLY_TOKENS
 
 
 def estimate_tokens(messages: list[dict], max_output_tokens: int) -> int:
@@ -186,40 +201,70 @@ def _scope_lookup(actor, organization) -> dict | None:
     return None
 
 
+def _switch_on_locked() -> bool:
+    """The final switch check, inside the reservation transaction: ``FOR SHARE`` on the
+    emergency-switch row. Disabling takes ``FOR UPDATE`` on that row (``controls.
+    set_switch``), so a disable and a reservation serialize: a disable that commits
+    first is seen here and the request is refused; a reservation that locks first
+    commits before the disable can, and its request may finish. Share locks do not
+    block one another, so reservations do not serialize among themselves."""
+    if not configuration_enabled():
+        return False
+    with connection.cursor() as cursor:
+        # Django has no FOR SHARE API (select_for_update would also block reservations
+        # against each other); a fixed statement with no parameters.
+        cursor.execute("SELECT enabled FROM ai_gatewaycontrol WHERE id = 1 FOR SHARE")
+        row = cursor.fetchone()
+    return bool(row and row[0])
+
+
 def _reserve(base: dict, estimate: int, *, actor, organization) -> GatewayRequest:
-    """Reserve ``estimate`` tokens on the platform budget and the most specific scope.
-    Locks the platform row first, then the scope row, so calls cannot deadlock."""
+    """Recheck the switch, then reserve ``estimate`` tokens on the platform budget and
+    the most specific scope, in one transaction. Lock order, always: switch row
+    (shared), platform budget, scope budget, so calls cannot deadlock (admin writes
+    lock the switch row or a budget row, never both). The transaction commits, and
+    every lock is released, before the provider is called."""
     period = current_period()
     scope = _scope_lookup(actor, organization)
+    ledger = None
     with transaction.atomic():
-        platform = (
-            Budget.objects.select_for_update()
-            .filter(scope=Budget.Scope.PLATFORM, period_start=period)
-            .first()
-        )
-        scoped = (
-            Budget.objects.select_for_update().filter(**scope, period_start=period).first()
-            if scope
-            else None
-        )
-        rows = [platform] + ([scoped] if scope else [])
-        if any(row is None or row.remaining < estimate for row in rows):
-            fits = False
-        else:
-            fits = True
-            Budget.objects.filter(pk__in=[row.pk for row in rows]).update(
-                reserved_tokens=F("reserved_tokens") + estimate
-            )
-            ledger = GatewayRequest.objects.create(
-                **base,
-                state=State.RESERVED,
-                reserved_tokens=estimate,
-                platform_budget=platform,
-                scope_budget=scoped,
-            )
-    if not fits:
+        enabled = _switch_on_locked()
+        if enabled:
+            ledger = _reserve_locked(base, estimate, period, scope)
+    # Committed: no lock is held from here on, in particular not during the provider call.
+    if not enabled:
+        _reject(base, GatewayDisabled)
+    if ledger is None:
         _reject(base, BudgetExceeded)
     return ledger
+
+
+def _reserve_locked(base: dict, estimate: int, period, scope) -> GatewayRequest | None:
+    """Inside ``_reserve``'s transaction: lock the platform row, then the scope row,
+    and reserve on both, or return None when either is missing or too small."""
+    platform = (
+        Budget.objects.select_for_update()
+        .filter(scope=Budget.Scope.PLATFORM, period_start=period)
+        .first()
+    )
+    scoped = (
+        Budget.objects.select_for_update().filter(**scope, period_start=period).first()
+        if scope
+        else None
+    )
+    rows = [platform] + ([scoped] if scope else [])
+    if any(row is None or row.remaining < estimate for row in rows):
+        return None
+    Budget.objects.filter(pk__in=[row.pk for row in rows]).update(
+        reserved_tokens=F("reserved_tokens") + estimate
+    )
+    return GatewayRequest.objects.create(
+        **base,
+        state=State.RESERVED,
+        reserved_tokens=estimate,
+        platform_budget=platform,
+        scope_budget=scoped,
+    )
 
 
 def _settle(ledger: GatewayRequest, state: str, error_code: str, started, usage=(None, None)):

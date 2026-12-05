@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
+from django.db import transaction
 
+from apps.ai import controls
 from apps.ai.gateway import is_enabled
 from apps.ai.models import GatewayControl
-from apps.audit.services import record
 
 
 class Command(BaseCommand):
@@ -38,12 +38,10 @@ class Command(BaseCommand):
         if not reason:
             raise CommandError("--reason must not be empty.")
         enabled = action == "enable"
-        GatewayControl.objects.update_or_create(
-            pk=1, defaults={"enabled": enabled, "reason": reason, "updated_at": timezone.now()}
-        )
-        record(
-            "ai.gateway_enabled" if enabled else "ai.gateway_disabled",
-            "success",
-            metadata={"enabled": enabled, "reason": reason},
-        )
-        self.stdout.write(f"AI gateway emergency switch: {'enabled' if enabled else 'disabled'}.")
+        # The same service as the admin screen (Package 6C): audited with old and new
+        # values; the system is the actor. Never changes the configuration switch.
+        with transaction.atomic():
+            changed = controls.set_switch(None, enabled=enabled, reason=reason, source="ai_gateway")
+        state = "enabled" if enabled else "disabled"
+        suffix = "" if changed else " (unchanged)"
+        self.stdout.write(f"AI gateway emergency switch: {state}{suffix}.")

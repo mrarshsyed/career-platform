@@ -19,6 +19,13 @@ class GatewayControl(models.Model):
     enabled = models.BooleanField(default=True)
     reason = models.CharField(max_length=200, blank=True)
     updated_at = models.DateTimeField(default=timezone.now)
+    # Package 6C: who last changed the switch through the admin screen (null for an
+    # operator command), and the admin-set candidate monthly budget (null: use the
+    # AI_CANDIDATE_MONTHLY_TOKENS environment value, DEC-6C-4).
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    candidate_monthly_tokens = models.PositiveBigIntegerField(null=True, blank=True)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(id=1), name="gateway_control_singleton")]
