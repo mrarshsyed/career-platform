@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import uuid
 from datetime import timedelta
 from io import StringIO
 from unittest import mock
@@ -49,7 +50,7 @@ def routes(job_id):
         ("get", "/admin/jobs", None),
         ("get", f"/admin/jobs/{job_id}", None),
         ("post", f"/admin/jobs/{job_id}/hold", {"reason": REASON}),
-        ("post", f"/admin/jobs/{job_id}/lift", {}),
+        ("post", f"/admin/jobs/{job_id}/lift", {"hold_id": str(uuid.uuid4())}),
     ]
 
 
@@ -72,8 +73,13 @@ class ModerationTestCase(ApiTestCase):
             f"/admin/jobs/{(job or self.job).id}/hold", {"reason": reason}
         )
 
-    def lift(self, job=None, client=None):
-        return (client or self.admin).post(f"/admin/jobs/{(job or self.job).id}/lift", {})
+    def lift(self, job=None, client=None, hold_id=None):
+        """Lift the hold the moderator reviewed: by default the current active hold."""
+        job = job or self.job
+        if hold_id is None:
+            active = JobModerationHold.active.filter(job_id=job.id).first()
+            hold_id = active.id if active else uuid.uuid4()
+        return (client or self.admin).post(f"/admin/jobs/{job.id}/lift", {"hold_id": str(hold_id)})
 
     def ok(self, response) -> dict:
         self.assertEqual(response.status_code, 200, response.content)
@@ -215,9 +221,10 @@ class HoldTests(ModerationTestCase):
             f"/admin/jobs/{self.job.id}/hold", {"reason": REASON, "notify": True}
         )
         self.assertError(response, 400, "invalid_request")
-        self.assertError(
-            self.admin.post(f"/admin/jobs/{self.job.id}/lift", {"x": 1}), 400, "invalid_request"
-        )
+        lift_path = f"/admin/jobs/{self.job.id}/lift"
+        for body in ({}, {"x": 1}, {"hold_id": "not-a-uuid"}, {"hold_id": None}):
+            with self.subTest(body=body):
+                self.assertError(self.admin.post(lift_path, body), 400, "invalid_request")
         self.assertError(self.lift(), 409, "invalid_transition")
         self.ok(self.hold(reason="x" * 1000))
         self.assertError(self.hold(), 409, "invalid_transition")
@@ -234,6 +241,35 @@ class HoldTests(ModerationTestCase):
         # An expired published job can be held.
         expired = publish_job(self.org, title="Expired", expires_at=timezone.now())
         self.ok(self.hold(expired))
+
+    def test_h5_stale_lift_of_a_replaced_hold_is_refused(self):
+        """Review fix 1: the moderator reviews hold A; meanwhile A is lifted and hold B
+        placed; the stale confirmation for A must not lift B."""
+        reviewed = self.ok(self.hold(reason="Synthetic reason A"))["hold"]
+        other = mfa_client(
+            grant_moderate_jobs(make_user("mod-b@example.test", platform_admin=True))
+        )
+        self.ok(self.lift(client=other, hold_id=reviewed["id"]))
+        hold_b = self.ok(self.hold(reason="Synthetic reason B", client=other))["hold"]
+        self.assertNotEqual(hold_b["id"], reviewed["id"])
+        lifted_before = self.events("job.moderation_hold_lifted").count()
+
+        response = self.lift(hold_id=reviewed["id"])
+
+        self.assertError(response, 409, "hold_changed")
+        active = JobModerationHold.active.get(job=self.job)
+        self.assertEqual(str(active.id), hold_b["id"])
+        self.assertIsNone(active.lifted_at)
+        self.assertEqual(self.events("job.moderation_hold_lifted").count(), lifted_before)
+        self.assertFalse(Job.objects.visible().filter(id=self.job.id).exists())
+        self.assertNotIn(str(self.job.id), self.listed())
+        self.assertError(self.candidate.get(f"/jobs/{self.job.id}"), 404, "not_found")
+        # The refreshed detail shows hold B, which can then be lifted deliberately.
+        detail = self.ok(self.admin.get(f"/admin/jobs/{self.job.id}"))
+        self.assertEqual(detail["hold"]["id"], hold_b["id"])
+        self.assertEqual(detail["hold"]["reason"], "Synthetic reason B")
+        self.ok(self.lift(hold_id=hold_b["id"]))
+        self.assertTrue(Job.objects.visible().filter(id=self.job.id).exists())
 
     def test_h4_database_allows_one_active_hold_per_job(self):
         self.ok(self.hold())

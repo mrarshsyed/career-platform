@@ -79,13 +79,25 @@ def place_hold(actor, job_id, reason: str) -> JobModerationHold:
     return hold
 
 
-def lift_hold(actor, job_id) -> JobModerationHold:
-    """Lift the active hold, in any job state. The job becomes visible again only if it
-    meets every other visibility rule at this moment (DEC-6D-5)."""
+def lift_hold(actor, job_id, hold_id) -> JobModerationHold:
+    """Lift the active hold the moderator reviewed (``hold_id``), in any job state.
+
+    Under the job row lock: if the active hold is no longer the reviewed one (it was
+    lifted and another placed meanwhile), nothing changes and nothing is audited as a
+    success; the moderator reviews the current hold and confirms again (review fix 1).
+    The job becomes visible again only if it meets every other visibility rule at this
+    moment (DEC-6D-5)."""
     job = _locked_job(job_id)
     hold = JobModerationHold.active.select_for_update().filter(job=job).first()
     if hold is None:
         raise _transition("This job is not on hold.")
+    if hold.id != hold_id:
+        raise ApiError(
+            "hold_changed",
+            "The hold on this job has changed since you reviewed it. Review the current "
+            "hold and confirm again.",
+            status.HTTP_409_CONFLICT,
+        )
     hold.lifted_at = timezone.now()
     hold.lifted_by = actor
     hold.save(update_fields=["lifted_at", "lifted_by"])

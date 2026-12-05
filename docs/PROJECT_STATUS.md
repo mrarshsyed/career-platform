@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 6D: Job Moderation** |
-| Status | **Implemented; in review.** Not merged, not deployed. |
+| Status | **Implemented; review fix 1 (stale lift) applied (docs/package-6d/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
 | Branch / base | `milestone/6d-job-moderation` from `main` at `8a5f347` (Package 6C merge, PR #19) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 6D PR. After merge, an operator must grant `moderate_jobs` before anyone can use `/admin/jobs` (`docs/package-6d/PROVISIONING.md`). Notifications, appeals, entitlements and deployment: **not started; each requires explicit approval.** |
@@ -43,7 +43,7 @@
 | Design and contracts | `docs/package-6d/` (README with decisions and migration notes; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
 | Evidence | `audit-logs/package-6d/` |
 
-Register: IMP-106 (6D open points). Public registration stays closed (D-062).
+Register: IMP-106 (6D open points), IMP-107 (review fix 1). Public registration stays closed (D-062).
 
 ### Next owner actions
 

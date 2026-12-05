@@ -1,6 +1,6 @@
-$ pnpm exec playwright test -c playwright.fullstack.config.ts e2e-fullstack/job-moderation.spec.ts e2e-fullstack/jobs.spec.ts e2e-fullstack/applications.spec.ts --trace off
+$ pnpm exec playwright test -c playwright.fullstack.config.ts e2e-fullstack/job-moderation.spec.ts e2e-fullstack/jobs.spec.ts e2e-fullstack/applications.spec.ts --trace off  (review fix 1 head)
 Running 3 tests using 1 worker
-  ✓  1 [fullstack-chromium] › e2e-fullstack/applications.spec.ts:48:1 › compare, review, apply, snapshot unchanged after a profile edit, withdraw (21.1s)
+  ✓  1 [fullstack-chromium] › e2e-fullstack/applications.spec.ts:48:1 › compare, review, apply, snapshot unchanged after a profile edit, withdraw (19.4s)
   ✓  2 [fullstack-chromium] › e2e-fullstack/job-moderation.spec.ts:46:1 › job moderation: hold hides the job, lift makes it visible again (17.2s)
-  ✓  3 [fullstack-chromium] › e2e-fullstack/jobs.spec.ts:41:1 › draft, verify, publish, visible to candidates, close, no longer visible (19.9s)
-  3 passed (1.3m)
+  ✓  3 [fullstack-chromium] › e2e-fullstack/jobs.spec.ts:41:1 › draft, verify, publish, visible to candidates, close, no longer visible (23.4s)
+  3 passed (1.1m)

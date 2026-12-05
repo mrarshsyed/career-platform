@@ -7,6 +7,7 @@ Written and committed **before implementation**. Base: `main` at `8a5f347` (Pack
 | [API_V1.md](API_V1.md) | Admin moderation routes and changed responses |
 | [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
 | [PROVISIONING.md](PROVISIONING.md) | Granting and removing `moderate_jobs` |
+| [REVIEW_FIXES.md](REVIEW_FIXES.md) | Fixes after independent review |
 
 ## Scope (as approved)
 

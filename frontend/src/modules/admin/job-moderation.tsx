@@ -89,7 +89,10 @@ export const moderationApi = {
   detail: (id: string) => api.get<ModerationJobDetail>(`${BASE}/${id}`),
   hold: (id: string, reason: string) =>
     api.post<ModerationJobDetail>(`${BASE}/${id}/hold`, { reason }),
-  lift: (id: string) => api.post<ModerationJobDetail>(`${BASE}/${id}/lift`, {}),
+  /** `holdId`: the hold the moderator reviewed; the backend refuses `409 hold_changed`
+   * if the active hold is no longer that one (review fix 1). */
+  lift: (id: string, holdId: string) =>
+    api.post<ModerationJobDetail>(`${BASE}/${id}/lift`, { hold_id: holdId }),
 };
 
 export const BLOCKER_LABEL: Record<Blocker, string> = {
@@ -262,33 +265,41 @@ function LiftAction({
 }: {
   readonly job: ModerationJobDetail;
   readonly busy: boolean;
-  readonly onLift: () => Promise<boolean>;
+  readonly onLift: (holdId: string) => Promise<boolean>;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  // The hold shown when the moderator opened the dialog: the only one a confirmation
+  // may lift, even if the detail changes underneath (review fix 1).
+  const [reviewed, setReviewed] = useState<Hold | null>(null);
   const others = job.other_visibility_blockers.map((b) => BLOCKER_LABEL[b]);
+  const visibility =
+    others.length === 0
+      ? "The job becomes visible to candidates again and can receive applications."
+      : `The job stays hidden from candidates because ${others.join(" and ")}.`;
   return (
     <div>
       <Button
         variant="outline"
         disabled={busy}
         onClick={() => {
-          setConfirming(true);
+          setReviewed(job.hold);
         }}
       >
         Lift hold
       </Button>
       <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
+        open={reviewed !== null}
+        onOpenChange={(open) => {
+          if (!open) setReviewed(null);
+        }}
         title="Lift the moderation hold?"
         description={
-          others.length === 0
-            ? "The job becomes visible to candidates again and can receive applications."
-            : `The job stays hidden from candidates because ${others.join(" and ")}.`
+          reviewed
+            ? `Hold placed ${formatDate(reviewed.placed_at)} for: “${reviewed.reason}”. ${visibility}`
+            : visibility
         }
         confirmLabel="Lift hold"
         onConfirm={() => {
-          void onLift();
+          if (reviewed) void onLift(reviewed.id);
         }}
       />
     </div>
@@ -327,7 +338,7 @@ function DetailCard({
   readonly job: ModerationJobDetail;
   readonly busy: boolean;
   readonly onHold: (reason: string) => Promise<boolean>;
-  readonly onLift: () => Promise<boolean>;
+  readonly onLift: (holdId: string) => Promise<boolean>;
   readonly onClose: () => void;
 }) {
   return (
@@ -370,7 +381,7 @@ function DetailCard({
               Placed {formatDate(job.hold.placed_at)} by{" "}
               {job.hold.placed_by?.full_name ?? "an unknown user"}. Reason: {job.hold.reason}
             </p>
-            <LiftAction job={job} busy={busy} onLift={onLift} />
+            <LiftAction key={job.hold.id} job={job} busy={busy} onLift={onLift} />
           </section>
         ) : job.status === "published" ? (
           <HoldForm key={job.id} busy={busy} onHold={onHold} />
@@ -421,6 +432,7 @@ export function JobModeration() {
   };
 
   const run = async (
+    jobId: string,
     work: () => Promise<ModerationJobDetail>,
     success: (job: ModerationJobDetail) => string,
   ): Promise<boolean> => {
@@ -433,6 +445,10 @@ export function JobModeration() {
       return true;
     } catch (error) {
       if (isPermissionDenied(error)) setDenied(true);
+      else
+        // Show the job as it is now (for example a hold changed by another moderator),
+        // so the moderator reviews the current hold before confirming again.
+        moderationApi.detail(jobId).then(setSelected, () => undefined);
       setFeedback({ tone: "error", text: errorText(error) });
       return false;
     } finally {
@@ -469,13 +485,15 @@ export function JobModeration() {
           busy={busy}
           onHold={(reason) =>
             run(
+              selected.id,
               () => moderationApi.hold(selected.id, reason),
               () => "Hold placed. The job is hidden from candidates.",
             )
           }
-          onLift={() =>
+          onLift={(holdId) =>
             run(
-              () => moderationApi.lift(selected.id),
+              selected.id,
+              () => moderationApi.lift(selected.id, holdId),
               (job) =>
                 job.candidate_visible
                   ? "Hold lifted. The job is visible to candidates again."

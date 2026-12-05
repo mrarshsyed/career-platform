@@ -12,6 +12,7 @@ All routes under `/api/v1`. Every `/admin/jobs*` route needs an authenticated, a
 | Invalid body or query | 400 | `invalid_request`, `error.fields` names the field |
 | Job does not exist | 404 | `not_found` |
 | Hold on a draft, closed or already-held job; lift with no active hold | 409 | `invalid_transition` |
+| Lift naming a hold that is no longer the job's active hold (review fix 1) | 409 | `hold_changed` |
 
 Unknown body fields are refused (`400`).
 
@@ -57,7 +58,12 @@ Body `{"reason": "…"}`: required, 1–1000 characters after trimming. Only a `
 
 ## `POST /admin/jobs/<id>/lift`
 
-Body empty or `{}`. Needs an active hold; any job state. Returns the detail: `candidate_visible` says whether the job is visible again, and `other_visibility_blockers` why not. Audited `job.moderation_hold_lifted`.
+Body `{"hold_id": "…"}`: required, the `hold.id` the moderator reviewed in the confirmation dialog (review fix 1). Needs an active hold; any job state. Under the job row lock (`FOR UPDATE`) the server lifts that hold only:
+
+- no active hold: `409 invalid_transition`;
+- the active hold is a different one (the reviewed hold was lifted and another placed since): `409 hold_changed`; nothing is lifted and no `job.moderation_hold_lifted` event is written. The client reloads the detail so the moderator reviews the current hold and confirms again.
+
+On success returns the detail: `candidate_visible` says whether the job is visible again, and `other_visibility_blockers` why not. Audited `job.moderation_hold_lifted`.
 
 ## Changed responses
 

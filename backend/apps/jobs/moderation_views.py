@@ -116,6 +116,11 @@ class HoldInput(StrictSerializer):
     reason = serializers.CharField(max_length=JobModerationHold.REASON_MAX)
 
 
+class LiftInput(StrictSerializer):
+    # The hold the moderator reviewed in the confirmation dialog (review fix 1).
+    hold_id = serializers.UUIDField()
+
+
 class ModerationView(APIView):
     permission_classes = [IsAuthenticated, HasPlatformPermission]
     platform_permission = MODERATE
@@ -208,6 +213,6 @@ class ModerationHoldView(ModerationView):
 
 class ModerationLiftView(ModerationView):
     def post(self, request, job_id):
-        validated(StrictSerializer, request)  # no fields: an empty body or {}
-        self.write(request, lambda actor: moderation.lift_hold(actor, job_id))
+        hold_id = validated(LiftInput, request)["hold_id"]
+        self.write(request, lambda actor: moderation.lift_hold(actor, job_id, hold_id))
         return Response(detail_body(job_id))
