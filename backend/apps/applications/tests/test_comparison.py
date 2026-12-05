@@ -89,8 +89,25 @@ class ComparisonTests(ApiTestCase):
                 )
             )
         )
-        self.assertEqual(a["location"]["status"], "remote")
+        self.assertEqual(a["location"]["status"], "remote_eligibility_unspecified")
         self.assertEqual(a["salary"]["status"], "not_stated")
+
+    def test_remote_shows_listed_location_and_unspecified_eligibility(self):
+        """Review fix 3: a remote job's listed location is shown, and nothing is
+        claimed about whether the candidate may work from where they are."""
+        # A candidate in another country who will not relocate.
+        fill_profile(self.user, country="GB", city="London", willing_to_relocate=False)
+        location = aspects(self.detail(publish_job(self.org, workplace_type="remote")))["location"]
+        self.assertEqual(location["status"], "remote_eligibility_unspecified")
+        self.assertEqual(location["job_value"], {"city": "Dubai", "country": "AE"})
+        self.assertEqual(
+            location["text"],
+            "This job is remote. The employer lists its location as Dubai, United Arab "
+            "Emirates and has not stated where candidates may work from, so whether your "
+            "location is eligible is unspecified.",
+        )
+        self.assertNotIn("no move", location["text"].lower())
+        self.assertNotIn("relocat", location["text"].lower())
 
     def test_c2_missing_information_and_no_scores(self):
         profiles.get_profile(self.user)  # empty profile

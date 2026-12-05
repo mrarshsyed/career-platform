@@ -3,9 +3,11 @@
 /**
  * Apply to a visible job (Package 5B). The review step shows the complete data that
  * will be shared, built by the same backend function that stores the snapshot. The
- * candidate must confirm before submitting; the submission carries the profile
- * revision that was reviewed, so a profile changed in another tab is refused
- * (`stale_revision`) and the review reloads instead of sharing unseen data.
+ * candidate must confirm before submitting; the submission carries the profile and
+ * job revisions that were reviewed, so a profile changed in another tab
+ * (`stale_revision`) or a job edited by the employer (`job_changed`) is refused. The
+ * review then reloads, keeps the cover note and clears the confirmation, so the
+ * candidate reviews and confirms again instead of applying to something unseen.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -33,6 +35,8 @@ export const COVER_NOTE_MAX = 2000;
 const APPLY_MESSAGES: Record<string, string> = {
   stale_revision:
     "Your profile changed after this review was loaded. We reloaded what will be shared: check it and submit again.",
+  job_changed:
+    "The employer changed this job after this review was loaded. We reloaded the job and what will be shared: review them and confirm again. Your cover note is kept.",
   profile_incomplete: "Add your full name to your profile before applying.",
   throttled: "Too many applications in a short time. Wait a while and try again.",
 };
@@ -118,7 +122,11 @@ export function ApplyReview({ jobId }: { readonly jobId: string }) {
     if (!confirmed || submitting || noteTooLong) return;
     setSubmitting(true);
     setProblem(null);
-    applicationsApi.submit(jobId, preview.profile_revision, coverNote.trim()).then(
+    const reviewed = {
+      profileRevision: preview.profile_revision,
+      jobRevision: preview.job_revision,
+    };
+    applicationsApi.submit(jobId, reviewed, coverNote.trim()).then(
       (application) => {
         router.push(`${APPLICATIONS_PATH}/${application.id}?submitted=1`);
       },
@@ -133,7 +141,10 @@ export function ApplyReview({ jobId }: { readonly jobId: string }) {
           setState({ kind: "gone" });
           return;
         }
-        if (error instanceof ApiError && error.code === "stale_revision") {
+        if (
+          error instanceof ApiError &&
+          (error.code === "stale_revision" || error.code === "job_changed")
+        ) {
           setConfirmed(false);
           load();
         }

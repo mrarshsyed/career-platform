@@ -11,6 +11,15 @@ Synthetic accounts and organizations only (`example.test`). Local PostgreSQL 16,
 
 The whole backend suite also passed locally before the frontend work: 460 tests, 6 skipped (existing skips; no new skip was added).
 
+## Review fixes (PR #14)
+
+| File | What | Result |
+|---|---|---|
+| `review-fixes-backend-tests.log` | The same five apps after the three review fixes, plus Ruff and `makemigrations --check` | **110 of 110 passed**; clean |
+| `review-fixes-frontend-checks.log` | Types, ESLint, Prettier, the whole Vitest suite | Clean; **366 of 366 passed** |
+
+See `docs/package-5b/REVIEW_FIXES.md` for the findings, the fixes and the local full-stack note.
+
 ## Lock-order check
 
 With the `FOR SHARE` lock removed from `services.submit` (a temporary local edit, not committed), both A7 waiting tests failed: the close and the revocation no longer waited for the in-flight submission. With the lock restored, all four concurrency tests pass.

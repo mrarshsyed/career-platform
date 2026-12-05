@@ -28,7 +28,7 @@ Each visible job gets a list of aspects. Every aspect has a `status`, the job's 
 |---|---|---|---|
 | `employment_type` | employment type | `employment_types` | `matches_preference`, `differs_from_preference`, `no_preference_saved` |
 | `workplace_type` | workplace type | `work_arrangements` | `matches_preference`, `differs_from_preference`, `no_preference_saved` |
-| `location` | city, country, workplace type | `country`, `city`, `preferred_locations`, `willing_to_relocate` | `remote` (no location needed), `in_preferred_locations` (city or country name matches a saved preferred location, case-insensitive whole value), `same_country`, `different_country` (sentence states the relocation answer, or that none is saved), `no_location_saved` |
+| `location` | city, country, workplace type | `country`, `city`, `preferred_locations`, `willing_to_relocate` | `remote_eligibility_unspecified` (the job is remote: the sentence gives the employer's listed location and says that where candidates may work from is not stated, so eligibility is unspecified; no claim that no move is needed, review fix 3), `in_preferred_locations` (city or country name matches a saved preferred location, case-insensitive whole value), `same_country`, `different_country` (sentence states the relocation answer, or that none is saved), `no_location_saved` |
 | `salary` | salary range, currency, period | `salary_min`, `salary_currency`, `salary_period` | `meets_expectation` (job maximum, or minimum when no maximum, ≥ saved minimum), `below_expectation`, `not_comparable` (different currency or period; no conversion), `not_stated` (job gives no salary), `no_expectation_saved` |
 | `title` | job title | `desired_roles`, `target_role` | `among_your_targets` (a saved role equals the title, case-insensitive), `not_among_your_targets`, `no_targets_saved` |
 | `requirements` | — | — | always `not_stated`: "This job does not list structured skill or experience requirements, so your skills and experience were not compared." |
@@ -56,13 +56,13 @@ Each visible job gets a list of aspects. Every aspect has a `status`, the job's 
 
 **Shared data (`application-snapshot-v1`):** contact (full name, account email, phone, city, country), headline, summary, experience, education, skills, languages, certifications (each without internal IDs, sources or timestamps), and the optional cover note (≤ 2,000 characters). **Not shared:** salary expectation, job-search status, notice period, relocation answer, desired and target roles, career direction, analysis, CV files.
 
-**Review step:** `GET /jobs/<id>/application-preview` returns the snapshot built by the same function that builds the stored one, with the profile revision. Submission sends that revision and `confirm: true`; if the profile changed since the preview, it is refused with `409 stale_revision` so the candidate reviews again. Within the submit transaction the profile row is locked, so the stored snapshot matches the reviewed revision.
+**Review step:** `GET /jobs/<id>/application-preview` returns the snapshot built by the same function that builds the stored one, with the profile revision and the job revision shown. Submission sends both revisions and `confirm: true`. If the employer edited the job since the preview, it is refused with `409 job_changed`; if the profile changed, with `409 stale_revision`. Either way nothing is stored, and the review page reloads the job and the shared data, keeps the cover note and clears the confirmation, so the candidate reviews and confirms again (review fix 1). Within the submit transaction the profile row is locked, so the stored snapshot matches the reviewed revision.
 
-**Ordering against close and revocation (DEC-5B-3):** the submit transaction takes `FOR SHARE` locks on the job row and its organization row, then re-runs the 5A `visible()` query with the current time. Closing a job and verifying or revoking an organization take `FOR UPDATE` on those rows (5A), so they conflict with the share locks:
+**Ordering against close and revocation (DEC-5B-3):** the submit transaction takes `FOR SHARE` locks on the job row and its organization row, then `FOR UPDATE` on the candidate's profile row. Only when all three locks are held does it read the clock and re-run the 5A `visible()` query with that time, then compare the job and profile revisions (review fix 2). Closing a job and verifying or revoking an organization take `FOR UPDATE` on those rows (5A), so they conflict with the share locks:
 
 - if the close or revocation commits first, the submission sees the job as not visible and gets `404 not_found` (the same answer as for any job that is not visible);
 - if the submission holds its locks first, the close or revocation waits for it to commit, and the application stands (it was made while the job was visible);
-- expiry is evaluated at the same moment: `expires_at > now` inside the transaction, and `submitted_at` is that `now`.
+- expiry is evaluated at that moment, after every lock is held: `expires_at > now`, and `submitted_at` is that same `now`. Time spent waiting for a lock (for example a profile save in another tab) counts against the closing date, so a submission that waits past it is refused with `404` and nothing is stored.
 
 Applications already submitted are not changed by a later close, expiry or revocation.
 
@@ -100,7 +100,8 @@ No background task, AI call or new dependency.
 | Applications | **Implemented:** `apps/applications` (review preview, submit with confirmation and reviewed revision, own list and detail, withdraw); `/career/opportunities/<id>/apply`, `/career/applications`, `/career/applications/<id>` |
 | Snapshot immutability | **Implemented** twice: the model refuses saves to anything but status and withdrawal time, and a PostgreSQL trigger (`applications.0002`) rejects updates to the snapshot, job, candidate, revision and submission time and any status change other than submitted to withdrawn |
 | Duplicates | **Implemented:** unique constraint on (job, candidate); a concurrent loser's `IntegrityError` becomes `409 already_applied` |
-| Ordering with close and revocation | **Implemented** as DEC-5B-3 and tested with real concurrent transactions |
+| Ordering with close and revocation | **Implemented** as DEC-5B-3 and tested with real concurrent transactions; expiry read after all locks (review fix 2) |
+| Review binding | **Implemented:** the confirmation is bound to the reviewed profile and job revisions (`stale_revision`, `job_changed`; review fix 1) |
 | Audit | **Implemented:** `application.submitted`, `application.withdrawn`; identifiers, revision and status only |
 | Migrations | `applications.0001_initial`, `applications.0002_immutable_snapshot_trigger`. No change to 5A tables |
 | Simulated | Nothing. Synthetic data in tests only |

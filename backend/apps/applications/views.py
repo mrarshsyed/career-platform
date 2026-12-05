@@ -23,6 +23,7 @@ MAX_ROWS = 200
 
 class SubmitInput(StrictSerializer):
     profile_revision = serializers.IntegerField(min_value=1)
+    job_revision = serializers.IntegerField(min_value=1)
     confirm = serializers.BooleanField()
     cover_note = serializers.CharField(
         max_length=snapshot.COVER_NOTE_MAX, allow_blank=True, required=False, trim_whitespace=True
@@ -72,6 +73,7 @@ class ApplicationPreviewView(CandidateApplicationsView):
         return Response(
             {
                 "job": public_body(job),
+                "job_revision": job.revision,
                 "profile_revision": profile.revision,
                 "shared": snapshot.build(profile, request.user),
                 "missing": snapshot.missing(profile),
@@ -84,7 +86,11 @@ class ApplicationSubmitView(CandidateApplicationsView):
     def post(self, request, job_id):
         data = validated(SubmitInput, request)
         application = services.submit(
-            request.user, job_id, data["profile_revision"], data.get("cover_note", "")
+            request.user,
+            job_id,
+            data["profile_revision"],
+            data["job_revision"],
+            data.get("cover_note", ""),
         )
         return Response(detail_body(application), status=status.HTTP_201_CREATED)
 

@@ -26,8 +26,12 @@ Employers cannot read applications in 5B (pipeline is 5C).
 | W2 | Withdrawal works after the job closed |
 | I1 | Candidate isolation: another candidate's application read and withdraw → `404`; lists never mix |
 | I2 | Employer, admin, anonymous refused on every route |
+| R1 | Review fix 1: the employer edits the job after the candidate opens the review → `409 job_changed`, nothing stored or audited; the refreshed preview has the new job revision and submitting it succeeds; `job_revision` is required |
+| R2 | Review fix 2: a submission waiting for the profile lock while the closing date passes → `404`, nothing stored or audited; `submitted_at` is the instant checked after the locks |
+| R3 | Review fix 3: a remote job's location text gives the employer's listed location and says eligibility is unspecified; no claim that no move is needed |
 
 ## Frontend and browser
 
 - Vitest: comparison rendering (facts, missing information, no score), review step lists every shared section and requires confirmation, applications list and withdrawal confirmation.
+- Vitest (review fix 1): `job_changed` reloads the review, keeps the cover note, clears the confirmation, and the next submission sends the new job revision. Review fix 3: the remote label and text.
 - Full-stack Playwright (`applications.spec.ts`): verified employer publishes a job; candidate sees the comparison, reviews and applies, sees the application; edits the profile and the application still shows the submitted data; withdraws.

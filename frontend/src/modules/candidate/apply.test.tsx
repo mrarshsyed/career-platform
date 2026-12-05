@@ -76,7 +76,11 @@ describe("Apply review", () => {
         `/career/applications/${APPLICATION_ID}?submitted=1`,
       );
     });
-    expect(server.submit).toHaveBeenCalledWith(JOB_ID, 7, "Synthetic note.");
+    expect(server.submit).toHaveBeenCalledWith(
+      JOB_ID,
+      { profileRevision: 7, jobRevision: 3 },
+      "Synthetic note.",
+    );
   });
 
   it("reloads the review when the profile changed since it was loaded", async () => {
@@ -97,6 +101,48 @@ describe("Apply review", () => {
     ).toBeInTheDocument();
     expect(confirmBox()).not.toBeChecked();
     expect(server.push).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the review when the employer changed the job, keeping the cover note", async () => {
+    server.previews = [
+      preview,
+      {
+        ...preview,
+        job_revision: 4,
+        job: { ...preview.job, title: "Synthetic Data Analyst II" },
+      },
+    ];
+    server.submit
+      .mockRejectedValueOnce(new ApiError(409, { code: "job_changed", message: "Changed." }))
+      .mockResolvedValueOnce(application);
+    render(<ApplyReview jobId={JOB_ID} />);
+    await screen.findByRole("heading", { name: "What will be shared" });
+    fireEvent.change(screen.getByLabelText(/Cover note/), {
+      target: { value: "Synthetic note." },
+    });
+    fireEvent.click(confirmBox());
+    fireEvent.click(submitButton());
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Apply: Synthetic Data Analyst II" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/The employer changed this job after this review/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Cover note/)).toHaveValue("Synthetic note.");
+    expect(confirmBox()).not.toBeChecked();
+    expect(submitButton()).toBeDisabled();
+    expect(server.push).not.toHaveBeenCalled();
+    // Confirming again sends the refreshed job revision.
+    fireEvent.click(confirmBox());
+    fireEvent.click(submitButton());
+    await waitFor(() => {
+      expect(server.push).toHaveBeenCalledWith(
+        `/career/applications/${APPLICATION_ID}?submitted=1`,
+      );
+    });
+    expect(server.submit).toHaveBeenLastCalledWith(
+      JOB_ID,
+      { profileRevision: 7, jobRevision: 4 },
+      "Synthetic note.",
+    );
   });
 
   it("goes to the existing application on a duplicate", async () => {

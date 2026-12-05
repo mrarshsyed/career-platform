@@ -65,16 +65,29 @@ def already_applied(existing: Application) -> ApiError:
     )
 
 
-def submit(user, job_id, profile_revision: int, cover_note: str) -> Application:
+def submit(user, job_id, profile_revision: int, job_revision: int, cover_note: str) -> Application:
+    """Store an application if the job is visible and unchanged since the review.
+
+    Lock order: the job and its organization (FOR SHARE, so a close or a verification
+    change waits or has already committed), then the candidate's profile (FOR UPDATE).
+    The clock is read only once every lock is held, so time spent waiting for a lock
+    counts against the closing date, and that same instant is ``submitted_at``."""
     existing = Application.objects.filter(job_id=job_id, candidate=user).first()
     if existing:
         raise already_applied(existing)
     try:
         with transaction.atomic():
             _share_lock(job_id)
-            now = _now()
-            job = visible_job(job_id, now)  # re-checked under the locks, at this moment
             profile = profiles.lock_profile(user)
+            now = _now()  # after every lock: waiting cannot carry a submission past expiry
+            job = visible_job(job_id, now)  # re-checked under the locks, at this moment
+            if job.revision != job_revision:
+                raise ApiError(
+                    "job_changed",
+                    "The employer changed this job since you reviewed it. Review the job "
+                    "and your details again.",
+                    status.HTTP_409_CONFLICT,
+                )
             if profile.revision != profile_revision:
                 raise ApiError(
                     "stale_revision",

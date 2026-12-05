@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 5B: Candidate Job Discovery and Applications** |
-| Status | **Implemented; awaiting independent review.** Not merged, not deployed. |
+| Status | **Three independent review findings fixed (docs/package-5b/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
 | Branch / base | `milestone/package-5b-candidate-applications` from `main` at `c7be8f1` (Package 5A merge, PR #13) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 5B PR. The owner's answer on the structured requirements contract (IMP-091). The employer applicant pipeline (5C), deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |

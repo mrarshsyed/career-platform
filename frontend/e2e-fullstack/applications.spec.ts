@@ -17,7 +17,9 @@ import {
  * employer's job compares with their saved profile, reviews exactly what will be
  * shared, applies, edits their profile (the stored application does not change),
  * cannot apply twice, and withdraws. Employer setup uses the 5A API; the candidate
- * flow runs through the UI. Synthetic organization and accounts only.
+ * flow runs through the UI. The employer also edits the job while the review is open,
+ * which must refuse the submission until the candidate confirms again. Synthetic
+ * organization and accounts only.
  */
 
 async function privilegedPage(browser: Browser, email: string, landing: RegExp): Promise<Page> {
@@ -138,7 +140,26 @@ test("compare, review, apply, snapshot unchanged after a profile edit, withdraw"
   await expect(submit).toBeDisabled();
   await expectAccessible(page, testInfo, "career-apply-review");
   await page.getByLabel(/Cover note/).fill("A synthetic cover note.");
-  await page.getByRole("checkbox", { name: /I have reviewed the information above/ }).check();
+  const confirm = page.getByRole("checkbox", { name: /I have reviewed the information above/ });
+  await confirm.check();
+
+  // The employer edits the job while the review is open: the submission is refused,
+  // the review reloads, the cover note is kept and the confirmation is cleared.
+  const jobNow = (await call(ownerPage, "GET", `/organization/jobs/${jobId}`)) as {
+    revision: number;
+  };
+  await call(ownerPage, "PATCH", `/organization/jobs/${jobId}`, {
+    revision: jobNow.revision,
+    description: "Edited after the candidate opened the review. Synthetic, not a real job.",
+  });
+  await submit.click();
+  await expect(page.getByText(/The employer changed this job after this review/)).toBeVisible();
+  await expect(page.getByLabel(/Cover note/)).toHaveValue("A synthetic cover note.");
+  await expect(confirm).not.toBeChecked();
+  await expect(submit).toBeDisabled();
+  const none = await apiFromPage(page, "GET", "/me/applications");
+  expect(none.body).toEqual({ applications: [] });
+  await confirm.check();
   await submit.click();
   await expect(page).toHaveURL(/\/career\/applications\/[0-9a-f-]{36}\?submitted=1$/);
   const applicationId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
@@ -163,6 +184,7 @@ test("compare, review, apply, snapshot unchanged after a profile edit, withdraw"
   const preview = await call(page, "GET", `/jobs/${jobId}/application-preview`);
   const duplicate = await apiFromPage(page, "POST", `/jobs/${jobId}/applications`, {
     profile_revision: preview.profile_revision,
+    job_revision: preview.job_revision,
     confirm: true,
   });
   expect(duplicate.status).toBe(409);

@@ -91,6 +91,7 @@ export const shared: SharedProfile = {
 
 export const preview: ApplicationPreview = {
   job,
+  job_revision: 3,
   profile_revision: 7,
   shared,
   missing: ["phone", "education", "languages", "certifications"],

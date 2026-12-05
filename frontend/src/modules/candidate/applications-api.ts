@@ -31,6 +31,8 @@ export interface SharedProfile {
 
 export interface ApplicationPreview {
   readonly job: PublicJob;
+  /** The job revision shown; the submission is refused if the employer changes the job. */
+  readonly job_revision: number;
   readonly profile_revision: number;
   readonly shared: SharedProfile;
   readonly missing: readonly string[];
@@ -60,11 +62,18 @@ export interface Application extends ApplicationSummary {
   readonly shared: SharedProfile;
 }
 
+/** The profile and job revisions the candidate reviewed and confirmed. */
+export interface ReviewedRevisions {
+  readonly profileRevision: number;
+  readonly jobRevision: number;
+}
+
 export const applicationsApi = {
   preview: (jobId: string) => api.get<ApplicationPreview>(`/jobs/${jobId}/application-preview`),
-  submit: (jobId: string, profileRevision: number, coverNote: string) =>
+  submit: (jobId: string, reviewed: ReviewedRevisions, coverNote: string) =>
     api.post<Application>(`/jobs/${jobId}/applications`, {
-      profile_revision: profileRevision,
+      profile_revision: reviewed.profileRevision,
+      job_revision: reviewed.jobRevision,
       confirm: true,
       cover_note: coverNote,
     }),

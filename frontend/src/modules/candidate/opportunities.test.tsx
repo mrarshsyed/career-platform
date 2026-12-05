@@ -76,6 +76,29 @@ describe("Opportunities", () => {
     );
   });
 
+  it("shows a remote job's listed location without claiming eligibility", async () => {
+    server.detail = {
+      ...job,
+      comparison: {
+        ...job.comparison,
+        aspects: [
+          {
+            aspect: "location",
+            status: "remote_eligibility_unspecified",
+            job_value: { city: "Dubai", country: "AE" },
+            facts: [],
+            text: "This job is remote. The employer lists its location as Dubai, United Arab Emirates and has not stated where candidates may work from, so whether your location is eligible is unspecified.",
+          },
+        ],
+      },
+    };
+    render(<OpportunityDetail jobId={job.id} />);
+    const aspects = await screen.findByRole("list", { name: "Comparison with your profile" });
+    expect(within(aspects).getByText("Remote: eligible locations not stated")).toBeInTheDocument();
+    expect(within(aspects).getByText(/lists its location as Dubai/)).toBeInTheDocument();
+    expect(aspects.textContent).not.toMatch(/no move/i);
+  });
+
   it("links to the existing application instead of applying again", async () => {
     server.detail = { ...job, application: { id: APPLICATION_ID, status: "withdrawn" } };
     render(<OpportunityDetail jobId={job.id} />);

@@ -101,13 +101,18 @@ def _location(job: Job, p: CandidateProfile, country_names: dict) -> tuple[dict,
     country_name = country_names.get(job.location_country, job.location_country)
     place = ", ".join(v for v in (job.location_city, country_name) if v)
     if job.workplace_type == Job.WorkplaceType.REMOTE:
+        # The employer states a location but not where remote candidates may work
+        # from, so nothing is claimed about the candidate's eligibility (review fix 3).
+        listed = f"lists its location as {place}" if place else "lists no location"
         return (
             _aspect(
                 "location",
-                "remote",
+                "remote_eligibility_unspecified",
                 job_value,
                 [],
-                f"This job is remote (listed in {place}), so no move is needed.",
+                f"This job is remote. The employer {listed} and has not stated where "
+                "candidates may work from, so whether your location is eligible is "
+                "unspecified.",
             ),
             None,
         )

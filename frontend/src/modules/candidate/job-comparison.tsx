@@ -23,7 +23,7 @@ const OUTCOME: Record<string, { label: string; tone: BadgeTone }> = {
   among_your_targets: { label: "Fits your target roles", tone: "success" },
   in_preferred_locations: { label: "In your preferred locations", tone: "success" },
   same_country: { label: "In your country", tone: "success" },
-  remote: { label: "Remote", tone: "success" },
+  remote_eligibility_unspecified: { label: "Remote: eligible locations not stated", tone: "info" },
   meets_expectation: { label: "Meets your expectation", tone: "success" },
   differs_from_preference: { label: "Differs from your preference", tone: "warning" },
   not_among_your_targets: { label: "Not one of your target roles", tone: "warning" },

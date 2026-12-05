@@ -25,8 +25,8 @@ and `application`: `{id, status}` of the caller's application to that job, or `n
 
 | Method and path | Body | Result |
 |---|---|---|
-| `GET /jobs/<id>/application-preview` | — | `{job: JobPublic, profile_revision, shared: Snapshot, missing: [field], existing_application: {id, status} \| null}`; `404` if the job is not visible |
-| `POST /jobs/<id>/applications` | `{profile_revision, confirm: true, cover_note?}` | `201 Application`. Errors: `404 not_found` (job not visible now), `409 already_applied` (with `application_id`), `409 stale_revision` (profile changed since the preview), `400 invalid_request` (`confirm` not true, cover note too long), `400 profile_incomplete` (no full name) |
+| `GET /jobs/<id>/application-preview` | — | `{job: JobPublic, job_revision, profile_revision, shared: Snapshot, missing: [field], existing_application: {id, status} \| null}`; `404` if the job is not visible |
+| `POST /jobs/<id>/applications` | `{profile_revision, job_revision, confirm: true, cover_note?}` (both revisions as returned by the preview) | `201 Application`. Errors: `404 not_found` (job not visible at the moment checked, after all locks are held), `409 already_applied` (with `application_id`), `409 job_changed` (the employer edited the job since the preview; nothing stored), `409 stale_revision` (profile changed since the preview), `400 invalid_request` (`confirm` not true, cover note too long), `400 profile_incomplete` (no full name) |
 | `GET /me/applications` | — | `{applications: [ApplicationSummary]}` newest first, at most 200 |
 | `GET /me/applications/<id>` | — | `Application`; another candidate's ID is `404` |
 | `POST /me/applications/<id>/withdraw` | — | `Application`; `409 invalid_transition` if already withdrawn |

@@ -14,6 +14,7 @@ from apps.applications import services
 from apps.applications.models import Application
 from apps.audit.models import AuditEvent
 from apps.candidates import services as profiles
+from apps.candidates.models import CandidateProfile
 from apps.core.testing import ApiClient, ApiTestCase, TruncatingTestCase
 from apps.jobs import services as job_services
 from apps.jobs.models import Job
@@ -51,14 +52,19 @@ class ApplicationTestCase(ApiTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()
 
-    def submit(self, job=None, client=None, revision=None, **extra):
+    def submit(self, job=None, client=None, revision=None, job_revision=None, **extra):
         job = job or self.job
         client = client or self.client_
         if revision is None:
             revision = self.preview(job, client)["profile_revision"]
         return client.post(
             f"/jobs/{job.id}/applications",
-            {"profile_revision": revision, "confirm": True, **extra},
+            {
+                "profile_revision": revision,
+                "job_revision": job_revision or Job.objects.get(id=job.id).revision,
+                "confirm": True,
+                **extra,
+            },
         )
 
     def applied(self, **extra) -> dict:
@@ -199,11 +205,12 @@ class SubmitTests(ApplicationTestCase):
         self.assertError(self.submit(revision=revision), 409, "stale_revision")
         response = self.client_.post(
             f"/jobs/{self.job.id}/applications",
-            {"profile_revision": revision + 1, "confirm": False},
+            {"profile_revision": revision + 1, "job_revision": 1, "confirm": False},
         )
         self.assertError(response, 400, "invalid_request")
         response = self.client_.post(
-            f"/jobs/{self.job.id}/applications", {"profile_revision": revision + 1}
+            f"/jobs/{self.job.id}/applications",
+            {"profile_revision": revision + 1, "job_revision": 1},
         )
         self.assertError(response, 400, "invalid_request")
         self.assertError(
@@ -212,11 +219,53 @@ class SubmitTests(ApplicationTestCase):
         self.assertError(
             self.client_.post(
                 f"/jobs/{self.job.id}/applications",
-                {"profile_revision": revision + 1, "confirm": True, "snapshot": {}},
+                {
+                    "profile_revision": revision + 1,
+                    "job_revision": 1,
+                    "confirm": True,
+                    "snapshot": {},
+                },
             ),
             400,
             "invalid_request",
         )
+        self.assertFalse(Application.objects.exists())
+
+    def test_job_changed_after_review_is_refused(self):
+        """Review fix 1: the confirmation is bound to the job revision shown."""
+        preview = self.preview()
+        self.assertEqual(preview["job_revision"], 1)
+        owner = member_client(self.org, "owner")
+        response = owner.patch(
+            f"/organization/jobs/{self.job.id}",
+            {"revision": preview["job_revision"], "title": "Synthetic Data Analyst II"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = self.assertError(
+            self.submit(revision=preview["profile_revision"], job_revision=preview["job_revision"]),
+            409,
+            "job_changed",
+        )
+        self.assertNotIn("Synthetic", str(body["error"].get("fields", {})))
+        self.assertFalse(Application.objects.exists())
+        self.assertFalse(AuditEvent.objects.filter(event_type="application.submitted").exists())
+        # The refreshed review shows the edited job, and confirming it succeeds.
+        refreshed = self.preview()
+        self.assertEqual(refreshed["job_revision"], 2)
+        self.assertEqual(refreshed["job"]["title"], "Synthetic Data Analyst II")
+        response = self.submit(
+            revision=refreshed["profile_revision"], job_revision=refreshed["job_revision"]
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["job"]["title"], "Synthetic Data Analyst II")
+
+    def test_job_revision_required(self):
+        revision = self.preview()["profile_revision"]
+        response = self.client_.post(
+            f"/jobs/{self.job.id}/applications", {"profile_revision": revision, "confirm": True}
+        )
+        body = self.assertError(response, 400, "invalid_request")
+        self.assertIn("job_revision", body["error"]["fields"])
         self.assertFalse(Application.objects.exists())
 
     def test_full_name_required(self):
@@ -328,7 +377,7 @@ class ConcurrencyTests(TruncatingTestCase):
 
         def attempt():
             barrier.wait()
-            return services.submit(self.user, self.job.id, self.revision, "")
+            return services.submit(self.user, self.job.id, self.revision, 1, "")
 
         threads, results, errors = self.run_threads(*[(n, attempt) for n in range(4)])
         for t in threads:
@@ -354,7 +403,7 @@ class ConcurrencyTests(TruncatingTestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         threads, results, errors = self.run_threads(
-            ("submit", lambda: services.submit(self.user, self.job.id, self.revision, ""))
+            ("submit", lambda: services.submit(self.user, self.job.id, self.revision, 1, ""))
         )
         self.assertTrue(inside.wait(10))
         return threads[0], release, results, errors
@@ -378,7 +427,7 @@ class ConcurrencyTests(TruncatingTestCase):
         later = make_user("later@example.test", candidate=True)
         revision = fill_profile(later).revision
         with self.assertRaises(Exception) as caught:
-            services.submit(later, self.job.id, revision, "")
+            services.submit(later, self.job.id, revision, 1, "")
         self.assertEqual(type(caught.exception).__name__, "Http404")
 
     def test_a7_revocation_waits_for_an_in_flight_submission(self):
@@ -405,11 +454,51 @@ class ConcurrencyTests(TruncatingTestCase):
         self.assertEqual(Application.objects.get().status, "submitted")
         self.assertFalse(Job.objects.visible().filter(id=self.job.id).exists())
 
+    def test_expiry_is_evaluated_after_waiting_for_the_profile_lock(self):
+        """Review fix 2: a submission that waits for the profile lock past the closing
+        date is refused, and nothing is stored."""
+        expires = Job.objects.get(id=self.job.id).expires_at
+        clock = [expires - timedelta(seconds=1)]
+        patcher = mock.patch.object(services, "_now", side_effect=lambda: clock[0])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        profile_id = profiles.get_profile(self.user).pk
+        holding, release = threading.Event(), threading.Event()
+
+        def hold_profile():
+            with transaction.atomic():
+                CandidateProfile.objects.select_for_update().get(pk=profile_id)
+                holding.set()
+                release.wait(10)
+
+        holders, _held, hold_errors = self.run_threads(("hold", hold_profile))
+        self.assertTrue(holding.wait(10))
+        submitters, results, errors = self.run_threads(
+            ("submit", lambda: services.submit(self.user, self.job.id, self.revision, 1, ""))
+        )
+        submitters[0].join(1)
+        self.assertTrue(submitters[0].is_alive(), "the submission must wait for the profile")
+        clock[0] = expires  # the closing date passes while it waits
+        release.set()
+        holders[0].join(10)
+        submitters[0].join(10)
+        self.assertEqual(hold_errors, {})
+        self.assertEqual(results, {})
+        self.assertEqual(type(errors["submit"]).__name__, "Http404")
+        self.assertFalse(Application.objects.exists())
+        self.assertFalse(AuditEvent.objects.filter(event_type="application.submitted").exists())
+
+    def test_submitted_at_is_the_instant_checked_after_the_locks(self):
+        instant = Job.objects.get(id=self.job.id).expires_at - timedelta(microseconds=1)
+        with mock.patch.object(services, "_now", return_value=instant):
+            application = services.submit(self.user, self.job.id, self.revision, 1, "")
+        self.assertEqual(application.submitted_at, instant)
+
     def test_a7_submission_after_committed_close_is_refused(self):
         with connection.cursor():
             pass
         Job.objects.filter(id=self.job.id).update(status="closed", closed_at=timezone.now())
         with self.assertRaises(Exception) as caught:
-            services.submit(self.user, self.job.id, self.revision, "")
+            services.submit(self.user, self.job.id, self.revision, 1, "")
         self.assertEqual(type(caught.exception).__name__, "Http404")
         self.assertFalse(Application.objects.exists())
