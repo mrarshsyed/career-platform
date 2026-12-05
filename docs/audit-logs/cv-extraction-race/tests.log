@@ -1,0 +1,61 @@
+$ git rev-parse HEAD  # origin/main, before the fix
+c92e984f3a6d7b49721cc6a91ab49ae68a4ca30f
+$ DJANGO_ENV=test python manage.py test apps.documents.tests.test_advance_waiting_race --verbosity 2 --parallel 1
+  Synchronize unmigrated apps: careers, django_otp, rest_framework
+  Creating tables...
+    Running deferred SQL...
+FAIL
+ok
+
+======================================================================
+FAIL: test_a_job_claimed_while_advance_waits_is_not_reset_to_pending (apps.documents.tests.test_advance_waiting_race.AdvanceWaitingRaceTests.test_a_job_claimed_while_advance_waits_is_not_reset_to_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/cp-race/backend/apps/documents/tests/test_advance_waiting_race.py", line 97, in test_a_job_claimed_while_advance_waits_is_not_reset_to_pending
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        (job.state, job.attempts, job.claim_token),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        (State.RUNNING, 1, token),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "advance_waiting reset a job another worker had already claimed",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: Tuples differ: ('pending', 1, UUID('c61f4ea2-0d0a-448a-91cf-dc692555582f')) != (ExtractionJob.State.RUNNING, 1, UUID('c61f4ea2-0d0a-448a-91cf-dc692555582f'))
+
+First differing element 0:
+'pending'
+ExtractionJob.State.RUNNING
+
+- ('pending', 1, UUID('c61f4ea2-0d0a-448a-91cf-dc692555582f'))
+?  ^^ ^^^^^^
+
++ (ExtractionJob.State.RUNNING, 1, UUID('c61f4ea2-0d0a-448a-91cf-dc692555582f'))
+?  ^^^^^^^^^^^^^^^^^^ ^^^^^^^^
+ : advance_waiting reset a job another worker had already claimed
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.981s
+
+FAILED (failures=1)
+
+=== with the fix ===
+$ ruff check . && ruff format --check .
+All checks passed!
+209 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test apps.documents.tests.test_advance_waiting_race --verbosity 2 --parallel 1
+test_a_job_claimed_while_advance_waits_is_not_reset_to_pending (apps.documents.tests.test_advance_waiting_race.AdvanceWaitingRaceTests.test_a_job_claimed_while_advance_waits_is_not_reset_to_pending) ... 2026-12-05 18:14:54,078 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 18:14:54] "PUT /cp-test-5674598a7aa1414f HTTP/1.1" 200 -
+test_waiting_jobs_with_a_clean_file_are_still_released (apps.documents.tests.test_advance_waiting_race.AdvanceWaitingRaceTests.test_waiting_jobs_with_a_clean_file_are_still_released) ... 2026-12-05 18:14:54,980 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 18:14:54] "PUT /cp-test-9519a011389b4a4f HTTP/1.1" 200 -
+Ran 2 tests in 1.997s
+OK
+$ (10 consecutive runs of the regression test)
+10 × OK (loop run earlier in this session: `for i in $(seq 1 10); do python manage.py test apps.documents.tests.test_advance_waiting_race; done`)
+$ DJANGO_ENV=test python manage.py test apps.documents apps.files --verbosity 2 --parallel 1
+test_a_clean_synthetic_file_passes_in_chunks (apps.files.tests.test_scanning_workers.RealClamdTests.test_a_clean_synthetic_file_passes_in_chunks) ... skipped 'ClamAV clamd is not reachable at 127.0.0.1:3310 (ConnectionRefusedError)'
+test_eicar_is_detected (apps.files.tests.test_scanning_workers.RealClamdTests.test_eicar_is_detected) ... skipped 'ClamAV clamd is not reachable at 127.0.0.1:3310 (ConnectionRefusedError)'
+test_workflow_with_real_clamd (apps.files.tests.test_scanning_workers.RealClamdTests.test_workflow_with_real_clamd) ... skipped 'ClamAV clamd is not reachable at 127.0.0.1:3310 (ConnectionRefusedError)'
+Ran 100 tests in 66.976s
+OK (skipped=4)

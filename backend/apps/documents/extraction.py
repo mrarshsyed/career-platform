@@ -86,26 +86,41 @@ class ExtractionFailed(Exception):
 
 def advance_waiting() -> int:
     """Move jobs whose file finished scanning: clean → pending; infected or
-    scan_failed → blocked. Conditional updates, safe to run concurrently."""
+    scan_failed → blocked. Conditional updates, safe to run concurrently.
+
+    The ``waiting_for_scan`` condition must be on the row the UPDATE modifies, not
+    only inside a subquery. A filter across the file join makes Django emit
+    ``UPDATE … WHERE id IN (SELECT … WHERE state = 'waiting_for_scan' …)``; when the
+    UPDATE waits for a row lock, PostgreSQL re-checks only the outer WHERE against the
+    new row version, so a job another worker claimed meanwhile was reset to pending
+    and claimed twice. So: select the candidates, then update only rows still waiting
+    (no join, so the state check is re-evaluated after any lock wait)."""
     now = timezone.now()
     waiting = ExtractionJob.objects.filter(state=State.WAITING_FOR_SCAN)
-    released = waiting.filter(document__stored_file__state=FileState.CLEAN).update(
-        state=State.PENDING, next_attempt_at=now
+    clean_ids = list(
+        waiting.filter(document__stored_file__state=FileState.CLEAN).values_list("pk", flat=True)
     )
+    released = 0
+    if clean_ids:
+        released = ExtractionJob.objects.filter(
+            pk__in=clean_ids, state=State.WAITING_FOR_SCAN
+        ).update(state=State.PENDING, next_attempt_at=now)
     blocked_ids = list(
         waiting.filter(
             document__stored_file__state__in=[FileState.INFECTED, FileState.SCAN_FAILED]
         ).values_list("pk", flat=True)
     )
+    blocked = 0
     for pk in blocked_ids:
         updated = ExtractionJob.objects.filter(pk=pk, state=State.WAITING_FOR_SCAN).update(
             state=State.BLOCKED, error_code="file_blocked", finished_at=now
         )
         if updated:
+            blocked += 1
             job = ExtractionJob.objects.select_related("document").get(pk=pk)
             _audit(job, "cv.extraction_blocked", "failure")
             _log(job, State.BLOCKED, "file_blocked")
-    return released + len(blocked_ids)
+    return released + blocked
 
 
 # Claim -----------------------------------------------------------------------------
