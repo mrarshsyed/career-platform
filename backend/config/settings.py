@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     "apps.identity",
     "apps.tenancy",
     "apps.administration",
+    "apps.notifications",
+    "apps.files",
+    "apps.ai",
 ]
 
 MIDDLEWARE = [
@@ -192,6 +195,79 @@ else:
     EMAIL_HOST_PASSWORD = ENV.email_host_password
     EMAIL_USE_TLS = ENV.email_use_tls
     EMAIL_TIMEOUT = 10
+
+# Background jobs (Package 2B, docs/package-2b/EMAIL_OUTBOX.md). Job state lives in
+# PostgreSQL; the broker only carries row IDs, so there is no result backend.
+CELERY_BROKER_URL = ENV.redis_url
+CELERY_TASK_IGNORE_RESULT = True
+# Tests run published tasks inline, after the request's transaction commits (see
+# apps/core/testing.py). Tests that need a real broker and worker switch this off.
+CELERY_TASK_ALWAYS_EAGER = DJANGO_ENV == "test"
+CELERY_RESULT_BACKEND = None
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TIMEZONE = "UTC"
+CELERY_BROKER_CONNECTION_TIMEOUT = 2
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# Publishing must never hang its caller when Redis is down. Web requests publish
+# nothing for email (the beat sweep below is the outbox dispatcher); the file-scan
+# publish after storing a file uses this policy, and the scan sweep is its backstop.
+CELERY_TASK_PUBLISH_RETRY_POLICY = {
+    "max_retries": 2,
+    "interval_start": 0,
+    "interval_step": 0.2,
+    "interval_max": 0.5,
+}
+EMAIL_DISPATCH_INTERVAL_SECONDS = 5.0
+CELERY_BEAT_SCHEDULE = {
+    # The email outbox dispatcher: picks up committed outbox rows from PostgreSQL.
+    # A sweep not started within its interval is dropped; the next one replaces it.
+    "dispatch-due-emails": {
+        "task": "notifications.dispatch_due_emails",
+        "schedule": EMAIL_DISPATCH_INTERVAL_SECONDS,
+        "options": {"expires": EMAIL_DISPATCH_INTERVAL_SECONDS},
+    },
+    "dispatch-due-scans": {
+        "task": "files.dispatch_due_scans",
+        "schedule": 60.0,
+    },
+}
+
+# Email outbox (apps/notifications/outbox.py).
+EMAIL_OUTBOX_MAX_ATTEMPTS = 8
+EMAIL_OUTBOX_LEASE_SECONDS = 300
+EMAIL_OUTBOX_BATCH_SIZE = 50
+
+# Private storage and scanning (apps/files, docs/package-2b/PRIVATE_STORAGE.md).
+S3_BUCKET = ENV.s3_bucket
+S3_REGION = ENV.s3_region
+S3_ENDPOINT_URL = ENV.s3_endpoint_url or None
+S3_SSE = ENV.s3_sse
+S3_KMS_KEY_ID = ENV.s3_kms_key_id
+S3_DOWNLOAD_URL_SECONDS = 60
+FILES_MAX_BYTES = 10 * 1024 * 1024
+FILES_SCAN_MAX_ATTEMPTS = 6
+FILES_SCAN_LEASE_SECONDS = 600
+FILES_SCAN_BATCH_SIZE = 20
+CLAMAV_HOST = ENV.clamav_host
+CLAMAV_PORT = ENV.clamav_port
+CLAMAV_CONNECT_TIMEOUT = 5
+CLAMAV_READ_TIMEOUT = 60
+CLAMAV_CHUNK_BYTES = 64 * 1024
+
+# AI gateway (apps/ai, docs/package-2b/AI_GATEWAY.md). The API key is used only in the
+# Kimi adapter's Authorization header; it is never logged, stored or returned.
+AI_PROVIDER = ENV.ai_provider
+AI_GATEWAY_ENABLED = ENV.ai_gateway_enabled
+AI_KIMI_BASE_URL = ENV.ai_kimi_base_url
+AI_KIMI_MODEL = ENV.ai_kimi_model
+AI_KIMI_API_KEY = ENV.ai_kimi_api_key
+AI_MAX_TASK_TIMEOUT_SECONDS = 120
+AI_MAX_INPUT_CHARS = 50_000
+AI_MAX_RESPONSE_BYTES = 1024 * 1024
 
 # Temporary working name (D-012: the permanent brand is undecided). Used in email
 # subjects and as the issuer shown in authenticator apps.

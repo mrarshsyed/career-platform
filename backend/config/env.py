@@ -42,6 +42,19 @@ class EnvSettings:
     email_file_path: str
     trusted_proxy_count: int
     public_registration_enabled: bool
+    redis_url: str
+    s3_bucket: str
+    s3_region: str
+    s3_endpoint_url: str
+    s3_sse: str
+    s3_kms_key_id: str
+    clamav_host: str
+    clamav_port: int
+    ai_provider: str
+    ai_gateway_enabled: bool
+    ai_kimi_base_url: str
+    ai_kimi_model: str
+    ai_kimi_api_key: str
 
     @property
     def is_deployed(self) -> bool:
@@ -149,6 +162,60 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         problems.append("PUBLIC_REGISTRATION_ENABLED must be true or false.")
         public_registration_enabled = False
 
+    # Celery broker (Package 2B). Required when deployed: emails are delivered by workers.
+    redis_url = env.get("REDIS_URL", "").strip()
+    if redis_url and urlsplit(redis_url).scheme not in ("redis", "rediss"):
+        problems.append("REDIS_URL must be a redis:// or rediss:// URL.")
+    if deployed and not redis_url:
+        problems.append("REDIS_URL is required in staging and production.")
+
+    # Private S3 storage (Package 2B). Optional: storage fails closed when unset, because
+    # live S3 configuration needs separate approval. AWS credentials are never read
+    # here; boto3 uses its standard credential chain.
+    s3_bucket = env.get("S3_BUCKET", "").strip()
+    s3_region = env.get("S3_REGION", "").strip()
+    s3_endpoint_url = env.get("S3_ENDPOINT_URL", "").strip()
+    if s3_bucket and not s3_region:
+        problems.append("S3_REGION is required when S3_BUCKET is set.")
+    if s3_endpoint_url:
+        scheme = urlsplit(s3_endpoint_url).scheme
+        if scheme not in ("http", "https") or (deployed and scheme != "https"):
+            problems.append("S3_ENDPOINT_URL must be an https:// URL in staging and production.")
+    s3_sse = env.get("S3_SSE", "AES256").strip() or "AES256"
+    s3_kms_key_id = env.get("S3_KMS_KEY_ID", "").strip()
+    if s3_sse not in ("AES256", "aws:kms"):
+        problems.append("S3_SSE must be AES256 or aws:kms.")
+    elif s3_sse == "aws:kms" and not s3_kms_key_id:
+        problems.append("S3_KMS_KEY_ID is required when S3_SSE is aws:kms.")
+
+    # Malware scanner (clamd). Optional: scans retry and then fail closed when unset.
+    clamav_host = env.get("CLAMAV_HOST", "").strip()
+    try:
+        clamav_port = int(env.get("CLAMAV_PORT", "3310"))
+        if not 0 < clamav_port < 65536:
+            raise ValueError
+    except ValueError:
+        problems.append("CLAMAV_PORT must be a TCP port number.")
+        clamav_port = 3310
+
+    # AI gateway (Package 2B). Off by default everywhere; the test provider exists only
+    # in development and test; Kimi needs a key and a model, and https when deployed.
+    ai_provider = env.get("AI_PROVIDER", "disabled").strip().lower() or "disabled"
+    if ai_provider not in ("disabled", "test", "kimi"):
+        problems.append("AI_PROVIDER must be disabled, test or kimi.")
+    elif ai_provider == "test" and deployed:
+        problems.append("AI_PROVIDER=test is not allowed in staging and production.")
+    ai_gateway_enabled = _bool(env.get("AI_GATEWAY_ENABLED"))
+    ai_kimi_base_url = env.get("AI_KIMI_BASE_URL", "https://api.moonshot.ai/v1").strip().rstrip("/")
+    ai_kimi_model = env.get("AI_KIMI_MODEL", "").strip()
+    ai_kimi_api_key = env.get("AI_KIMI_API_KEY", "")
+    if ai_provider == "kimi":
+        if not (ai_kimi_model and ai_kimi_api_key):
+            problems.append("AI_KIMI_MODEL and AI_KIMI_API_KEY are required for AI_PROVIDER=kimi.")
+        scheme = urlsplit(ai_kimi_base_url).scheme
+        if scheme not in ("http", "https") or (deployed and scheme != "https"):
+            problems.append("AI_KIMI_BASE_URL must be an https:// URL in staging and production.")
+
     if problems:
         raise ImproperlyConfigured("Invalid environment configuration:\n- " + "\n- ".join(problems))
 
@@ -173,4 +240,17 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         email_file_path=env.get("EMAIL_FILE_PATH", ""),
         trusted_proxy_count=trusted_proxy_count,
         public_registration_enabled=public_registration_enabled,
+        redis_url=redis_url or "redis://127.0.0.1:6379/0",
+        s3_bucket=s3_bucket,
+        s3_region=s3_region,
+        s3_endpoint_url=s3_endpoint_url,
+        s3_sse=s3_sse,
+        s3_kms_key_id=s3_kms_key_id,
+        clamav_host=clamav_host,
+        clamav_port=clamav_port,
+        ai_provider=ai_provider,
+        ai_gateway_enabled=ai_gateway_enabled,
+        ai_kimi_base_url=ai_kimi_base_url,
+        ai_kimi_model=ai_kimi_model,
+        ai_kimi_api_key=ai_kimi_api_key,
     )

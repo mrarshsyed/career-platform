@@ -1,6 +1,14 @@
-# Runtime dependencies, pinned exactly (docs/package-2a/DEPENDENCIES.md).
+# Runtime dependencies, pinned exactly (docs/package-2a/DEPENDENCIES.md,
+# docs/package-2b/DEPENDENCIES.md).
 Django==5.2.20
 djangorestframework==3.18.3
 psycopg[binary]==3.3.9
 django-otp==1.7.5
 qrcode==8.2
+# Package 2B: background jobs (checkpoint 1).
+celery==5.7.0
+kombu[redis]==5.7.0
+redis==8.2.0
+# Package 2B: private S3 storage (checkpoint 2) and the Kimi adapter's HTTP client.
+boto3==1.44.18
+urllib3==2.8.0

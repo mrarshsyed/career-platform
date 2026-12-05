@@ -150,9 +150,34 @@ CI jobs added in `.github/workflows/ci.yml`:
 - **Backend:** pinned Python image and PostgreSQL service. Runs ruff, a startup-validation negative check, `check --deploy --fail-level WARNING` with staging-like synthetic settings, `makemigrations --check`, `migrate` and the integration tests.
 - **Full stack:** starts the backend in the pinned Python image with file email, installs Chromium for the pinned Playwright version, runs the staging build route check, then `pnpm test:e2e:fullstack`.
 
-Running the full-stack suite locally (backend already running on `127.0.0.1:8000` with `DJANGO_ENV=development`, `FRONTEND_BASE_URL=http://127.0.0.1:3200` and `EMAIL_FILE_PATH=<repo>/backend/.e2e-mail`; the test process needs the same database variables for the operator commands):
+Running the full-stack suite locally (backend already running on `127.0.0.1:8000` with `DJANGO_ENV=development`, `FRONTEND_BASE_URL=http://127.0.0.1:3200` and `EMAIL_FILE_PATH=<repo>/backend/.e2e-mail`; since Package 2B, Redis must be running and a Celery worker must be started with the same variables, for example `celery -A config worker --beat --pool solo`, or no email is delivered; the test process needs the same database variables for the operator commands):
 
 ```sh
 cd frontend
 E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack
 ```
+
+### Package 2B additions
+
+| Layer | Location | What it covers |
+|---|---|---|
+| Backend integration | `apps/notifications/tests/test_outbox.py` | Email queued in the request with no SMTP call; identical public responses; SMTP outage, bounded retry with backoff, permanent rejection; expired and superseded links never sent; failure after dispatch and lease expiry; stale workers cannot overwrite outcomes; broker outage at enqueue; no secrets in logs or rows; operator commands |
+| Backend concurrency (PostgreSQL) | `apps/notifications/tests/test_outbox_workers.py` | Four concurrent workers send each of 24 messages exactly once (three rounds); a real Celery worker over Redis delivers a registration email |
+| Backend integration | `apps/files/tests/test_storage.py` | Upload validation before any S3 write; writer and reader authorization (404 for foreign and unknown files, 409 until clean); quarantine to clean, infected, scanner unavailable or erroring, bounded retries, rescan, digest mismatch, crash recovery; presigned URLs for `clean/` only, fetched from the moto S3 server |
+| Backend concurrency and real clamd | `apps/files/tests/test_scanning_workers.py` | Four concurrent scan workers scan each of 12 files once; EICAR detected, clean files pass, and the complete workflow runs against real `clamd` |
+| Backend integration | `apps/ai/tests/test_gateway.py` | Configuration and database switches, task switches, budgets, inputs and malformed outputs all stop or fail without returning output, with zero provider calls where the call is refused; settlement; audited operator commands |
+| Backend concurrency (PostgreSQL) | `apps/ai/tests/test_budget_concurrency.py` | 24 concurrent requests against a budget for 5: exactly 5 reach the provider and the budget is never exceeded |
+| Backend integration | `apps/ai/tests/test_kimi.py` | Kimi adapter against a local fake server: request shape, usage, retry rules, malformed and oversized responses, deadline; the key never appears in the ledger, logs, exceptions or results |
+
+CI changes: the backend job adds pinned Redis and ClamAV service containers and sets `REQUIRE_TEST_SERVICES=1`, so the Redis and clamd tests fail instead of skipping when a service is missing. S3 is moto's server, started inside the tests. The full-stack job adds a Redis service and a Celery worker container, so the browser tests read emails delivered asynchronously.
+
+Review findings on PR #9 (IMP-071–IMP-073):
+
+| Layer | Location | What it covers |
+|---|---|---|
+| Backend integration | `apps/files/tests/test_storage.py` (`PromotionBindingTests`) | The quarantined object replaced between scan and promotion stays quarantined with no download URL; the copy carries `CopySourceIfMatch` with the scanned ETag; a refused condition (412) keeps it quarantined; a store that ignores the condition still cannot promote different bytes |
+| Backend integration | `apps/notifications/tests/test_outbox.py` (`BrokerOutageTests`) | Password recovery during a Redis outage: identical responses for known and unknown addresses, no broker call and no on-commit callback from either request, delivery once the dispatcher runs |
+| Backend integration (Redis) | `apps/notifications/tests/test_outbox_workers.py` (`RealWorkerTests`) | The same recovery case and registration delivered by a real Celery beat and worker over Redis |
+| Backend integration | `apps/ai/tests/test_kimi.py` | One attempt per call for timeouts, `429` and `5xx`; with a budget for exactly one call, the unfunded retry never reaches the provider |
+
+The test client models the separate dispatcher: `ApiClient` runs one dispatcher pass after each request has returned its response (`apps.core.testing.run_email_dispatcher`). Request-path tests turn it off with `ApiClient(dispatch=False)` or `dispatcher_stopped()`.

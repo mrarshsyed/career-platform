@@ -27,7 +27,7 @@ from apps.core.errors import ApiError
 from apps.core.throttles import EmailThrottle, IpThrottle, UserThrottle, scoped
 
 from . import emails, extensions, sessions
-from .access import build_me, is_privileged, mfa_enrolled
+from .access import build_me, can_activate_by_verification, mfa_enrolled
 from .models import User, normalize_email
 from .permissions import IsPrivileged
 from .serializers import (
@@ -73,13 +73,7 @@ def _invalid_password(exc: serializers.ValidationError, field: str) -> ApiError:
     )
 
 
-def _can_activate_by_verification(user: User) -> bool:
-    """Only plain candidate accounts activate through email verification. Privileged
-    accounts (any active membership or the platform-admin role) activate only by
-    completing their invitation."""
-    return (
-        user.is_active and user.is_candidate and not user.email_verified and not is_privileged(user)
-    )
+_can_activate_by_verification = can_activate_by_verification
 
 
 def _lock_user(user: User) -> User:

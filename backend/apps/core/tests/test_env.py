@@ -18,6 +18,7 @@ DEPLOYED = {
     "POSTGRES_HOST": "db",
     "EMAIL_HOST": "smtp.example.test",
     "DEFAULT_FROM_EMAIL": "no-reply@example.test",
+    "REDIS_URL": "rediss://cache.internal.example.test:6379/0",
 }
 
 
@@ -73,6 +74,42 @@ class EnvValidationTests(SimpleTestCase):
         self.assertInvalid({**DEPLOYED, "POSTGRES_HOST": ""}, "POSTGRES_HOST")
         self.assertInvalid({"DJANGO_ENV": "development"}, "PostgreSQL settings missing")
         self.assertInvalid({**DEPLOYED, "EMAIL_HOST": ""}, "EMAIL_HOST")
+
+    def test_redis_required_when_deployed(self):
+        self.assertInvalid({**DEPLOYED, "REDIS_URL": ""}, "REDIS_URL is required")
+        self.assertInvalid({**DEPLOYED, "REDIS_URL": "http://cache:6379"}, "redis:// or rediss://")
+        self.assertEqual(
+            load_settings({"DJANGO_ENV": "test"}).redis_url, "redis://127.0.0.1:6379/0"
+        )
+
+    def test_storage_and_scanner_settings(self):
+        self.assertEqual(load_settings(DEPLOYED).s3_bucket, "")  # optional: fails closed
+        self.assertInvalid({**DEPLOYED, "S3_BUCKET": "b"}, "S3_REGION is required")
+        self.assertInvalid(
+            {**DEPLOYED, "S3_ENDPOINT_URL": "http://s3.internal.example.test"}, "S3_ENDPOINT_URL"
+        )
+        dev = {"DJANGO_ENV": "test", "S3_ENDPOINT_URL": "http://127.0.0.1:9000"}
+        self.assertEqual(load_settings(dev).s3_endpoint_url, "http://127.0.0.1:9000")
+        self.assertInvalid({**DEPLOYED, "S3_SSE": "none"}, "S3_SSE")
+        self.assertInvalid({**DEPLOYED, "S3_SSE": "aws:kms"}, "S3_KMS_KEY_ID")
+        self.assertInvalid({**DEPLOYED, "CLAMAV_PORT": "99999"}, "CLAMAV_PORT")
+
+    def test_ai_gateway_settings(self):
+        settings = load_settings(DEPLOYED)
+        self.assertEqual((settings.ai_provider, settings.ai_gateway_enabled), ("disabled", False))
+        self.assertInvalid({**DEPLOYED, "AI_PROVIDER": "openai"}, "AI_PROVIDER must be")
+        self.assertInvalid({**DEPLOYED, "AI_PROVIDER": "test"}, "AI_PROVIDER=test is not allowed")
+        self.assertEqual(
+            load_settings({"DJANGO_ENV": "test", "AI_PROVIDER": "test"}).ai_provider, "test"
+        )
+        self.assertInvalid({**DEPLOYED, "AI_PROVIDER": "kimi"}, "AI_KIMI_MODEL and AI_KIMI_API_KEY")
+        kimi = {**DEPLOYED, "AI_PROVIDER": "kimi", "AI_KIMI_MODEL": "m", "AI_KIMI_API_KEY": "k"}
+        self.assertEqual(load_settings(kimi).ai_kimi_base_url, "https://api.moonshot.ai/v1")
+        self.assertInvalid({**kimi, "AI_KIMI_BASE_URL": "http://api.example.test/v1"}, "https://")
+        secret = "sk-synthetic-value-that-must-never-appear"
+        with self.assertRaises(ImproperlyConfigured) as ctx:
+            load_settings({**kimi, "AI_KIMI_API_KEY": secret, "AI_KIMI_BASE_URL": "http://x"})
+        self.assertNotIn(secret, str(ctx.exception))
 
     def test_integers(self):
         self.assertInvalid({**DEPLOYED, "TRUSTED_PROXY_COUNT": "-1"}, "TRUSTED_PROXY_COUNT")

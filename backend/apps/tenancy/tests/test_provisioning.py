@@ -9,7 +9,14 @@ from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 
 from apps.audit.models import AuditEvent
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
+from apps.core.testing import (
+    DEFAULT_PASSWORD,
+    ApiClient,
+    ApiTestCase,
+    delivered,
+    link_params,
+    then_dispatched,
+)
 from apps.identity.models import User
 from apps.tenancy.models import Membership, Organization
 from apps.tenancy.testing import add_member, enroll_totp, make_org, make_user
@@ -25,7 +32,7 @@ def run(*args, **kwargs) -> str:
 
 class ProvisioningTests(ApiTestCase):
     def test_provision_organization_then_owner_onboards_with_mfa(self):
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run(
                 "provision_organization",
                 name="Acme",
@@ -60,7 +67,7 @@ class ProvisioningTests(ApiTestCase):
 
     def test_provision_member_and_one_membership_per_org(self):
         org = make_org("acme")
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run(
                 "provision_member",
                 organization="acme",
@@ -79,7 +86,7 @@ class ProvisioningTests(ApiTestCase):
     def test_existing_verified_account_gets_no_invitation_and_still_needs_mfa(self):
         make_org("acme")
         user = make_user("cand@example.test", candidate=True)
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run(
                 "provision_member",
                 organization="acme",
@@ -94,7 +101,7 @@ class ProvisioningTests(ApiTestCase):
         self.assertError(client.get("/organization/members"), 403, "mfa_required")
 
     def test_provision_platform_admin(self):
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run("provision_platform_admin", email="root@platform.test", name="Root")
         admin = User.objects.get(email="root@platform.test")
         self.assertTrue(admin.is_platform_admin)
@@ -140,7 +147,7 @@ class ExistingUnverifiedAccountTests(ApiTestCase):
             full_name="Lead",
             is_candidate=True,
         )
-        emails.send_verification(self.user)
+        delivered(emails.send_verification, self.user)
         self.verification = link_params(mail.outbox[-1])
         mail.outbox = []
 
@@ -173,7 +180,7 @@ class ExistingUnverifiedAccountTests(ApiTestCase):
 
     def test_provision_member(self):
         make_org("acme")
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run("provision_member", organization="acme", email=self.user.email, role="owner")
         client, me = self.assert_locked_until_invitation()
         # Still behind MFA after the invitation.
@@ -182,7 +189,7 @@ class ExistingUnverifiedAccountTests(ApiTestCase):
         self.assertError(client.get("/organization/members"), 403, "mfa_required")
 
     def test_provision_organization_owner(self):
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run(
                 "provision_organization",
                 name="Acme",
@@ -192,7 +199,7 @@ class ExistingUnverifiedAccountTests(ApiTestCase):
         self.assert_locked_until_invitation()
 
     def test_provision_platform_admin(self):
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run("provision_platform_admin", email=self.user.email)
         client, me = self.assert_locked_until_invitation()
         self.assertFalse(me["access"]["admin"])
@@ -203,16 +210,16 @@ class ExistingUnverifiedAccountTests(ApiTestCase):
 
         UserSession.objects.create(session_key="x" * 32, user=self.user)
         make_org("acme")
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run("provision_member", organization="acme", email=self.user.email, role="admin")
         self.assertFalse(UserSession.objects.filter(user=self.user).exists())
 
     def test_resend_invitation_replaces_the_previous_link(self):
         make_org("acme")
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run("provision_member", organization="acme", email=self.user.email, role="admin")
         first = link_params(mail.outbox[-1])
-        with self.captureOnCommitCallbacks(execute=True):
+        with then_dispatched():
             run("resend_invitation", email=self.user.email)
         second = link_params(mail.outbox[-1])
         confirm = "/auth/password-reset/confirm"

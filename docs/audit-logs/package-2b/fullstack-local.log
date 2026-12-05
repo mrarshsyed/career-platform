@@ -1,0 +1,33 @@
+Full-stack browser suite, review round (2026-12-05), backend at the review fixes:
+- Django runserver (DJANGO_ENV=development, file email backend) on PostgreSQL 16;
+- the email dispatcher: celery -A config worker --beat --pool solo over local Redis (beat publishes the outbox sweep every 5 s; no request publishes anything);
+- staging build of the frontend; Chromium from /opt/pw-browsers.
+
+$ E2E_MAIL_DIR=... E2E_MANAGE=... pnpm test:e2e:fullstack --trace off
+Running 13 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (10.3s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (360ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (5.9s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (2.5s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (239ms)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (262ms)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (219ms)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (239ms)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (201ms)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (223ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (214ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (234ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (12ms)
+
+  13 passed (38.8s)
+
+--- worker log: outbox lines (message IDs only) ---
+email_outbox state=sent message_id=e4addc3b-a2f5-464c-b411-4bc5d5e55ebe kind=verification attempt=1 error_class=-
+email_outbox state=sent message_id=e62f073a-9287-4f04-a0b9-b7e511294008 kind=password_reset attempt=1 error_class=-
+email_outbox state=sent message_id=0afb0f40-1f73-478a-bfb9-817196c0627f kind=invitation attempt=1 error_class=-
+email_outbox state=sent message_id=31fc7a96-e0ed-4e58-8921-8ace0dac341a kind=invitation attempt=1 error_class=-
+email_outbox state=sent message_id=6bf0e14b-a40b-4f86-9372-d92b93accf53 kind=invitation attempt=1 error_class=-
+
+--- worker log: tasks received, by name ---
+     22 Task notifications.dispatch_due_emails[

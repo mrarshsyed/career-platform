@@ -6,4 +6,6 @@ class IdentityConfig(AppConfig):
     label = "identity"
 
     def ready(self) -> None:
-        from . import signals  # noqa: F401  (registers session registry handlers)
+        from . import emails, signals  # noqa: F401  (signals: session registry handlers)
+
+        emails.register_renderers()

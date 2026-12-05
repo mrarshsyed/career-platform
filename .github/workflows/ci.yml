@@ -182,8 +182,9 @@ jobs:
   backend:
     name: Backend (lint, checks, migrations, integration tests on PostgreSQL)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Pinned Python image (by digest); PostgreSQL runs as a pinned service container.
+    timeout-minutes: 20
+    # Pinned Python image (by digest); PostgreSQL, Redis and ClamAV run as pinned
+    # service containers. S3 is a local moto server started by the tests.
     container:
       image: python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f
     services:
@@ -197,6 +198,20 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U cp_ci -d cp_ci"
           --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      clamav:
+        # Uses the signature database bundled in the image; no update at start.
+        image: clamav/clamav:1.4@sha256:55e069d518bf0306ed598f1b8a3c686ec48dfa58361af2515ecc95df1ae0e9a8
+        env:
+          CLAMAV_NO_FRESHCLAMD: "true"
+        options: >-
+          --health-cmd "clamdcheck.sh"
+          --health-interval 10s --health-timeout 10s --health-retries 30
+          --health-start-period 30s
     defaults:
       run:
         working-directory: backend
@@ -205,6 +220,10 @@ jobs:
       POSTGRES_USER: cp_ci
       POSTGRES_PASSWORD: cp_ci_only
       POSTGRES_HOST: postgres
+      REDIS_URL: redis://redis:6379/0
+      CLAMAV_HOST: clamav
+      # Tests that need Redis or ClamAV fail, instead of skipping, when either is missing.
+      REQUIRE_TEST_SERVICES: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
     steps:
       - name: Check out
@@ -235,6 +254,7 @@ jobs:
           FRONTEND_BASE_URL: https://staging.example.test
           EMAIL_HOST: smtp.example.test
           DEFAULT_FROM_EMAIL: no-reply@example.test
+          REDIS_URL: rediss://redis.example.test:6379/0
         run: |
           DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
             python manage.py check --deploy --fail-level WARNING
@@ -256,6 +276,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
+      redis:
+        image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
       postgres:
         image: postgres:16.11@sha256:468e1f126ca5af849799cda06ac9b03d8090aae9fa5163408b3e8da44fad0702
         env:
@@ -276,26 +303,39 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Start the backend (pinned Python image, development settings, file email)
+      - name: Start the backend and email worker (pinned Python image, development settings, file email)
         working-directory: .
         run: |
           mkdir -p backend/.e2e-mail
           echo "E2E_MAIL_DIR=$GITHUB_WORKSPACE/backend/.e2e-mail" >> "$GITHUB_ENV"
-          docker run -d --name cp-backend --network host \
-            -v "$GITHUB_WORKSPACE/backend:/app" -w /app \
-            -e DJANGO_ENV=development \
-            -e POSTGRES_DB=cp_e2e -e POSTGRES_USER=cp_e2e -e POSTGRES_PASSWORD=cp_e2e_only \
-            -e POSTGRES_HOST=127.0.0.1 \
-            -e FRONTEND_BASE_URL=http://127.0.0.1:3200 \
-            -e EMAIL_FILE_PATH=/app/.e2e-mail \
-            -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
-            python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f \
+          cat > backend.env <<'ENV'
+          DJANGO_ENV=development
+          POSTGRES_DB=cp_e2e
+          POSTGRES_USER=cp_e2e
+          POSTGRES_PASSWORD=cp_e2e_only
+          POSTGRES_HOST=127.0.0.1
+          REDIS_URL=redis://127.0.0.1:6379/0
+          FRONTEND_BASE_URL=http://127.0.0.1:3200
+          EMAIL_FILE_PATH=/app/.e2e-mail
+          PIP_DISABLE_PIP_VERSION_CHECK=1
+          ENV
+          image=python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f
+          docker run -d --name cp-backend --network host --env-file backend.env \
+            -v "$GITHUB_WORKSPACE/backend:/app" -w /app "$image" \
             sh -c "pip install --no-cache-dir -r requirements.txt && python manage.py migrate --noinput && exec python manage.py runserver 127.0.0.1:8000 --noreload"
+          # Email is delivered by a Celery worker (with beat for retries), as in production.
+          docker run -d --name cp-worker --network host --env-file backend.env \
+            -v "$GITHUB_WORKSPACE/backend:/app" -w /app "$image" \
+            sh -c "pip install --no-cache-dir -r requirements.txt && exec celery -A config worker --beat --schedule /tmp/celerybeat-schedule --pool solo --loglevel INFO"
           for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8000/api/v1/health; then echo; exit 0; fi
+            if curl -fsS http://127.0.0.1:8000/api/v1/health \
+              && docker exec cp-worker celery -A config inspect ping --timeout 5 >/dev/null 2>&1; then
+              echo; echo "Backend and worker are ready."; exit 0
+            fi
             sleep 2
           done
           docker logs cp-backend
+          docker logs cp-worker
           exit 1
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -319,10 +359,13 @@ jobs:
           pnpm verify:studio-excluded
       - name: Full-stack browser tests
         run: pnpm test:e2e:fullstack
-      - name: Backend log
+      - name: Backend and worker logs
         if: ${{ !cancelled() }}
         working-directory: .
-        run: docker logs cp-backend 2>&1 | tail -200
+        run: |
+          docker logs cp-backend 2>&1 | tail -200
+          echo "--- worker ---"
+          docker logs cp-worker 2>&1 | tail -200
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
