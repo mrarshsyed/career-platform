@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import re
+
 from django.http import Http404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -150,17 +152,28 @@ class PublicJobsView(APIView):
         return [scoped(UserThrottle, "jobs_read")()]
 
 
+# ASCII digits only: str.isdigit() also accepts characters such as "²" that int()
+# rejects, and int() accepts Arabic-Indic and other non-ASCII digits. Four digits bound the
+# conversion before the range check.
+_PAGE = re.compile(r"[0-9]{1,4}")
+MAX_PAGE = 1000
+
+
+def _page_number(raw: str) -> int:
+    page = int(raw) if _PAGE.fullmatch(raw) else 0
+    if not 1 <= page <= MAX_PAGE:
+        raise ApiError(
+            "invalid_request",
+            "The request is invalid.",
+            status.HTTP_400_BAD_REQUEST,
+            {"page": [f"Use a page number from 1 to {MAX_PAGE}."]},
+        )
+    return page
+
+
 class PublicJobListView(PublicJobsView):
     def get(self, request):
-        raw = request.query_params.get("page", "1")
-        if not raw.isdigit() or not 1 <= int(raw) <= 1000:
-            raise ApiError(
-                "invalid_request",
-                "The request is invalid.",
-                status.HTTP_400_BAD_REQUEST,
-                {"page": ["Use a page number from 1 to 1000."]},
-            )
-        page = int(raw)
+        page = _page_number(request.query_params.get("page", "1"))
         start = (page - 1) * PAGE_SIZE
         rows = list(
             Job.objects.visible()

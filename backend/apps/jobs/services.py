@@ -169,14 +169,16 @@ def create(membership, user, values: dict) -> Job:
     errors = {**format_errors(job), **_expiry_window_errors(job, timezone.now())}
     if errors:
         raise Refused(_invalid(errors))
-    job.save()
-    record(
-        "job.created",
-        "success",
-        actor=user,
-        organization=membership.organization,
-        metadata={"job_id": str(job.id), "status": job.status},
-    )
+    # The draft and its audit event commit together, or neither does.
+    with transaction.atomic():
+        job.save()
+        record(
+            "job.created",
+            "success",
+            actor=user,
+            organization=membership.organization,
+            metadata={"job_id": str(job.id), "status": job.status},
+        )
     return job
 
 

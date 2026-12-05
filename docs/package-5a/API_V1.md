@@ -37,7 +37,7 @@ Requires a signed-in candidate with career access (`IsCareerCandidate`): employe
 
 | Method and path | Result |
 |---|---|
-| `GET /jobs?page=<n>` (1–1000, otherwise `400`) | `{jobs: [JobPublic], page, page_size: 20, has_next}` visible jobs, newest `published_at` first |
+| `GET /jobs?page=<n>` (ASCII digits, 1–1000, default 1; anything else `400 invalid_request` with `fields.page`) | `{jobs: [JobPublic], page, page_size: 20, has_next}` visible jobs, newest `published_at` first |
 | `GET /jobs/<id>` | `JobPublic`, or `404 not_found` when the job does not exist **or is not visible** |
 
 `JobPublic` contains only: `id`, `title`, `description`, `employment_type`, `workplace_type`, `location: {city, country}`, `salary: {min, max, currency, period} | null`, `organization: {name}`, `published_at`, `expires_at`. It never contains `status`, `revision`, `internal_reference`, user references, organization IDs, slugs or verification details.

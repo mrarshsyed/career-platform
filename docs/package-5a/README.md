@@ -7,6 +7,7 @@ Written and committed **before implementation**. Base: `main` at `8ab0002` (Pack
 | [API_V1.md](API_V1.md) | Endpoints, payloads, error codes, rate limits |
 | [PERMISSIONS.md](PERMISSIONS.md) | Who may call what; tenant isolation; MFA |
 | [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests written before implementation |
+| [REVIEW_FIXES.md](REVIEW_FIXES.md) | Independent review findings and their fixes |
 
 ## Scope (as approved)
 

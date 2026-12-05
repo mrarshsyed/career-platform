@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Current task | **Package 5A: Employer Verification and Jobs** |
-| Status | **Implemented; awaiting independent review.** Not merged, not deployed. |
+| Status | **Two independent review findings fixed (docs/package-5a/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
 | Branch / base | `milestone/package-5a-employer-jobs` from `main` at `8ab0002` (Package 4 merge, PR #12) |
 | Date | 2026-12-05 |
 | Next | Independent review of the Package 5A PR. Matching, applications and the applicant pipeline (later Package 5 checkpoints), deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |

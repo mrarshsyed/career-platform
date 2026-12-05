@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from unittest import mock
+from urllib.parse import urlencode
 
 from django.utils import timezone
 
@@ -511,3 +512,41 @@ class OptionsTests(JobTestCase):
         self.assertIn({"code": "AE", "name": "United Arab Emirates"}, body["countries"])
         self.assertTrue(any(c["code"] == "AED" for c in body["currencies"]))
         self.assertError(self.candidate.get("/organization/jobs/options"), 403, "permission_denied")
+
+
+class ReviewFixTests(JobTestCase):
+    """Independent review of PR #13."""
+
+    def test_failed_audit_write_leaves_no_draft(self):
+        # Finding 1: the draft and its job.created event commit together or not at all.
+        with (
+            mock.patch("apps.jobs.services.record", side_effect=RuntimeError("audit down")),
+            self.assertLogs("apps.core.errors", level="ERROR"),
+        ):
+            response = self.owner.post("/organization/jobs", complete_fields())
+        self.assertError(response, 500, "server_error")
+        self.assertFalse(Job.objects.exists())
+        self.assertFalse(self.events("job.created").exists())
+        # The next attempt still works and is audited.
+        self.draft()
+        self.assertEqual(Job.objects.count(), 1)
+        self.assertEqual(self.events("job.created").count(), 1)
+
+    def test_page_parameter_is_parsed_safely(self):
+        # Finding 2: "²" passes str.isdigit() but int() rejects it.
+        for raw in ("²", "١٢", "0", "1001", "-1", "+1", " 1", "1.0", "", "x", "9" * 50):
+            with self.subTest(page=raw):
+                body = self.assertError(
+                    self.candidate.get("/jobs", QUERY_STRING=urlencode({"page": raw})),
+                    400,
+                    "invalid_request",
+                )
+                self.assertEqual(
+                    body["error"]["fields"], {"page": ["Use a page number from 1 to 1000."]}
+                )
+        for raw, page in (("1", 1), ("1000", 1000), ("01", 1)):
+            with self.subTest(page=raw):
+                response = self.candidate.get("/jobs", QUERY_STRING=urlencode({"page": raw}))
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json()["page"], page)
+        self.assertEqual(self.candidate.get("/jobs").json()["page"], 1)  # default
