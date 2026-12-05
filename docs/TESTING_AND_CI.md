@@ -202,3 +202,13 @@ Acceptance IDs refer to `package-3/ACCEPTANCE_TESTS.md`. Synthetic accounts and 
 CI changes: the full-stack job adds a pinned ClamAV service, a local S3 (moto, pinned in `requirements-dev.txt`, run in the pinned Python image with CI-only fake credentials) and sets `AI_PROVIDER=test` and `AI_GATEWAY_ENABLED=true` for the backend and worker. Before the tests it creates the private bucket, switches the AI gateway on and sets a platform budget. No live S3 or AI service is called.
 
 Local full stack: start PostgreSQL, Redis, ClamAV and `moto_server -p 9000`, create the bucket, export the same variables as the CI `backend.env`, then run the backend, `celery -A config worker --beat`, and `E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack`.
+
+### Staging stack additions
+
+| Layer | Location | What it covers |
+|---|---|---|
+| CI job *Staging stack (build, artifact check, smoke test)* | `.github/workflows/ci.yml` (`staging-stack`, required by *CI result*) | Generates throwaway secrets from the templates, validates `infrastructure/staging/compose.yaml`, builds both images with `docker compose build` (frontend with `NEXT_PUBLIC_APP_ENV=staging`), runs `verify-artifact.sh` on the exact frontend image, starts the dependencies, runs `check --deploy` and migrations, starts the stack, runs `smoke-test.sh`, prints logs and removes the stack and its volumes |
+| Artifact check | `infrastructure/staging/verify-artifact.sh` | The image's baked environment is `staging`; `verify:studio-excluded` passes on the image's own `.next` (no network, read-only); no studio or preview source file in the image |
+| Smoke test | `infrastructure/staging/smoke-test.sh` | Health of every service, loopback-only publishing, no host access to Django, no outbound route; landing page (`200`, `data-app-environment="staging"`, `noindex`); API health through the frontend; anonymous `/api/v1/me` `401`; protected routes redirect anonymous and forged-session requests; development-only routes and unknown URLs `404`; registration closed; AI disabled; a synthetic invitation reaches the SMTP sink |
+
+Runbook and limitations: `docs/infrastructure/STAGING.md`. Local evidence: `docs/audit-logs/staging-stack/`.

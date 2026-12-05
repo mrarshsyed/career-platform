@@ -1,0 +1,47 @@
+$ HOTOWO_RELEASE=rc1 infrastructure/staging/smoke-test.sh
+== Stack
+PASS  postgres is healthy (healthy)
+PASS  redis is healthy (healthy)
+PASS  clamav is healthy (healthy)
+PASS  smtp-sink is healthy (healthy)
+PASS  backend is healthy (healthy)
+PASS  worker is healthy (healthy)
+PASS  frontend is healthy (healthy)
+PASS  beat is running (running)
+PASS  exactly one service publishes a port (1)
+PASS  frontend bound to loopback only (127.0.0.1:3100)
+PASS  Django is not reachable from the host
+PASS  the backend has no outbound network route
+== Landing page
+PASS  GET / is 200 (200)
+PASS  root <html data-app-environment> is staging
+PASS  landing page is noindex
+== API health
+PASS  GET /api/v1/health through the frontend is 200 (200)
+PASS  health body ({"status":"ok"})
+PASS  anonymous GET /api/v1/me is 401 (401)
+== Protected routes (anonymous and with an invalid session)
+PASS  anonymous /career redirects to sign-in (307 http://127.0.0.1:3100/sign-in?next=%2Fcareer)
+PASS  forged session on /career is refused by the server boundary (307 http://127.0.0.1:3100/sign-in?next=%2Fcareer)
+PASS  anonymous /career/profile redirects to sign-in (307 http://127.0.0.1:3100/sign-in?next=%2Fcareer%2Fprofile)
+PASS  forged session on /career/profile is refused by the server boundary (307 http://127.0.0.1:3100/sign-in?next=%2Fcareer)
+PASS  anonymous /employer redirects to sign-in (307 http://127.0.0.1:3100/sign-in?next=%2Femployer)
+PASS  forged session on /employer is refused by the server boundary (307 http://127.0.0.1:3100/sign-in?next=%2Femployer)
+PASS  anonymous /admin redirects to sign-in (307 http://127.0.0.1:3100/sign-in?next=%2Fadmin)
+PASS  forged session on /admin is refused by the server boundary (307 http://127.0.0.1:3100/sign-in?next=%2Fadmin)
+== Development-only routes are absent
+PASS  /design-system is 404 (404)
+PASS  /design-system/components is 404 (404)
+PASS  /design-system/error-fallback is 404 (404)
+PASS  /design-system/previews/career is 404 (404)
+PASS  unknown URL is 404 (404)
+PASS  404 page is noindex
+== Closed registration and disabled AI
+PASS  registration status ({"open":false})
+      ai_gateway status: configured: provider=disabled enabled=False emergency switch: enabled effective: disabled 
+PASS  AI provider and gateway setting (disabled False)
+== SMTP test sink (synthetic invitation)
+PASS  invitation delivered by the worker to the SMTP sink (0 -> 1 messages)
+
+SMOKE TEST PASSED
+exit=0

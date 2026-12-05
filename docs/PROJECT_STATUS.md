@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current package | **Package 3: Candidate Onboarding, CV, and Digital Twin** |
-| Status | **Implemented; the three findings from the independent review of PR #10 are addressed (IMP-079–IMP-081); awaiting re-review and owner approval.** Not merged, not deployed. |
-| Branch / base | `milestone/package-3-candidate-onboarding` from `main` at `322bafe` (Package 2B, PR #9) |
+| Current task | **Private staging stack: repository preparation** (infrastructure PR) |
+| Status | **Prepared and verified locally; awaiting independent review.** Not merged, not deployed. |
+| Branch / base | `milestone/staging-stack` from `main` at `4a25747` (Package 3, PR #10) |
 | Date | 2026-12-05 |
-| Next | Package 4. **Not started; requires explicit approval.** |
+| Next | Owner decisions on deployment, Nginx and Cloudflare, live SES, S3 and Kimi, and Package 4. **None started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -14,10 +14,35 @@
 | 1 Shared application foundation | ✅ Approved and merged (PR #7, `8dc4a4f`) |
 | 2A Identity and tenant isolation | ✅ Approved and merged (PR #8, `053786d`) |
 | 2B Background jobs, private storage, AI gateway | ✅ Approved and merged (PR #9, `322bafe`) |
-| 3 Candidate onboarding, CV and Digital Twin | **Implemented; review findings addressed; awaiting re-review** |
+| 3 Candidate onboarding, CV and Digital Twin | ✅ Approved and merged (PR #10, `4a25747`) |
+| Staging stack (infrastructure) | **Prepared; in review** |
 | 4–7 | Not started |
 
-## Package 3 summary
+## Staging stack summary
+
+| Area | Status |
+|---|---|
+| Images and Compose | **Implemented:** `backend/Dockerfile` (API with gunicorn 27.0.1, Celery worker and beat; CI Python pin), `frontend/Dockerfile` (`node:22.23.5-bookworm-slim` by digest; refuses any environment except staging or production), `infrastructure/staging/compose.yaml` with the CI-pinned PostgreSQL, Redis and ClamAV images and a standard-library SMTP sink |
+| Isolation | **Implemented:** frontend on `127.0.0.1` only; Django and all dependencies on an internal network with no published ports and no outbound route; non-root, read-only app containers; secrets only in env files outside the repository (templates committed with placeholders) |
+| Release gates | **Implemented:** `NEXT_PUBLIC_APP_ENV=staging` fixed at build; route check in the build and again on the exact image (`verify-artifact.sh`); registration closed; AI provider disabled; SMTP test sink only |
+| Runbook | **Documented:** startup, migrations, health checks, logs, rollback, synthetic accounts (`infrastructure/STAGING.md`) |
+| Verification | **Local only:** full lifecycle, smoke test and rollback in the development sandbox (`audit-logs/staging-stack/`); CI job *Staging stack* runs build, artifact check, migrations and smoke test |
+| Deployment, Nginx, Cloudflare, TLS, live SES, S3 and Kimi, real candidate files | **Missing (not authorized)** |
+
+Register: new entries IMP-082 to IMP-085. The ClamAV signature updates (IMP-082) and the parser sandbox (IMP-081) block real candidate files. The forwarding headers and client IP (IMP-083) and interactive sign-in, which needs TLS (IMP-084), wait for the Nginx and Cloudflare task. The operations gaps (IMP-085) are Package 7 work.
+
+### Next owner actions
+
+1. Independent review of the staging stack PR, then merge approval.
+2. Separately: deployment on `hotowo-server-01`, Nginx and Cloudflare configuration, live SES, S3 and Kimi, retention periods (IMP-063), Arabic PDF support (IMP-075), the parser sandbox (IMP-081), Package 4.
+
+---
+
+The following is the earlier status (Package 3), kept as history, not current authorization:
+
+## Package 3 summary (history)
+
+_Superseded: Package 3 was later approved and merged (PR #10, `4a25747`)._
 
 | Area | Status |
 |---|---|

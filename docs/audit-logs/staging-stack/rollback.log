@@ -1,0 +1,29 @@
+# Rollback procedure: rc1 running; roll back to the earlier local release tag local1, then forward again.
+# Both tags were built from the same source here, so this exercises the procedure, not a code difference.
+rc1 frontend sha256:c76f637e3b284d99ca5fbf6ef5287d83bf3b446c533865259398749979b32457 backend sha256:6ad051a338cee19c445784f37633970a3e41c23d6adc0878d7a640d4bab6f79d
+local1 frontend sha256:4a4743b427b1bd30f5e8da1ac74d0fe311bb6c067cb7250c18f306d7e34cf85e backend sha256:b1d34b90a229ecbde8a04890a08eb8833b267916f8ecf936554130f0fe88c62e
+$ HOTOWO_RELEASE=local1 docker compose up -d --no-build --wait
+ Container hotowo-staging-backend-1 Recreate 
+ Container hotowo-staging-backend-1 Recreated 
+ Container hotowo-staging-backend-1 Started 
+ Container hotowo-staging-beat-1 Recreate 
+ Container hotowo-staging-beat-1 Recreated 
+ Container hotowo-staging-beat-1 Started 
+ Container hotowo-staging-frontend-1 Recreate 
+ Container hotowo-staging-frontend-1 Recreated 
+ Container hotowo-staging-frontend-1 Started 
+ Container hotowo-staging-smtp-sink-init-1 Started 
+ Container hotowo-staging-worker-1 Recreate 
+ Container hotowo-staging-worker-1 Recreated 
+ Container hotowo-staging-worker-1 Started 
+backend hotowo-staging/backend:local1 Up 11 seconds (healthy)
+beat hotowo-staging/backend:local1 Up 5 seconds
+frontend hotowo-staging/frontend:local1 Up 5 seconds (healthy)
+worker hotowo-staging/backend:local1 Up 6 seconds (healthy)
+$ HOTOWO_RELEASE=local1 infrastructure/staging/smoke-test.sh (summary)
+SMOKE TEST PASSED
+$ HOTOWO_RELEASE=rc1 docker compose up -d --no-build --wait
+backend hotowo-staging/backend:rc1 Up 11 seconds (healthy)
+beat hotowo-staging/backend:rc1 Up 5 seconds
+frontend hotowo-staging/frontend:rc1 Up 6 seconds (healthy)
+worker hotowo-staging/backend:rc1 Up 6 seconds (healthy)
