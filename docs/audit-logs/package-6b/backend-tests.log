@@ -1,0 +1,45 @@
+$ git rev-parse HEAD
+7c03f88cb0d081d36a335eccbfb59767efed65df
+$ ruff check .
+All checks passed!
+$ ruff format --check .
+221 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test --parallel 1
+2026-12-05 17:32:56,444 INFO werkzeug 127.0.0.1 - - [05/Dec/2026 17:32:56] "GET /cp-test-33c90625a3434d88?list-type=2&encoding-type=url HTTP/1.1" 200 -
+----------------------------------------------------------------------
+Ran 553 tests in 188.560s
+
+OK (skipped=4)
+Destroying test database for alias 'default'...
+$ DJANGO_ENV=test python manage.py test apps.catalogue --verbosity 2 --parallel 1
+test_c3_aliases_cannot_be_ambiguous (apps.catalogue.tests.test_entries.DuplicateTests.test_c3_aliases_cannot_be_ambiguous) ... ok
+test_c3_kinds_are_separate_namespaces (apps.catalogue.tests.test_entries.DuplicateTests.test_c3_kinds_are_separate_namespaces) ... ok
+test_c3_retired_terms_can_be_reused_and_history_kept (apps.catalogue.tests.test_entries.DuplicateTests.test_c3_retired_terms_can_be_reused_and_history_kept) ... ok
+test_c3_same_normalized_name_refused (apps.catalogue.tests.test_entries.DuplicateTests.test_c3_same_normalized_name_refused) ... ok
+test_c1_create_edit_approve_retire_occupation_and_skill (apps.catalogue.tests.test_entries.EntryLifecycleTests.test_c1_create_edit_approve_retire_occupation_and_skill) ... ok
+test_c1_transitions_and_revisions (apps.catalogue.tests.test_entries.EntryLifecycleTests.test_c1_transitions_and_revisions) ... ok
+test_c1_validation (apps.catalogue.tests.test_entries.EntryLifecycleTests.test_c1_validation) ... ok
+test_list_filters_and_search (apps.catalogue.tests.test_entries.EntryLifecycleTests.test_list_filters_and_search) ... ok
+test_c2_rename_keeps_id_links_and_history (apps.catalogue.tests.test_entries.StableIdTests.test_c2_rename_keeps_id_links_and_history) ... ok
+test_unchanged_edit_is_not_a_revision (apps.catalogue.tests.test_entries.StableIdTests.test_unchanged_edit_is_not_a_revision) ... ok
+test_l1_basis_is_required_before_approval (apps.catalogue.tests.test_links.LinkTests.test_l1_basis_is_required_before_approval) ... ok
+test_l1_database_requires_basis_for_approved_links (apps.catalogue.tests.test_links.LinkTests.test_l1_database_requires_basis_for_approved_links) ... ok
+test_l1_duplicates_and_retired_entries (apps.catalogue.tests.test_links.LinkTests.test_l1_duplicates_and_retired_entries) ... ok
+test_l1_ends_must_be_approved (apps.catalogue.tests.test_links.LinkTests.test_l1_ends_must_be_approved) ... ok
+test_l1_retiring_an_entry_retires_its_open_links (apps.catalogue.tests.test_links.LinkTests.test_l1_retiring_an_entry_retires_its_open_links) ... ok
+test_link_list_filters (apps.catalogue.tests.test_links.LinkTests.test_link_list_filters) ... ok
+test_r1_approved_link_hidden_while_an_end_is_not_approved (apps.catalogue.tests.test_links.ReadInterfaceTests.test_r1_approved_link_hidden_while_an_end_is_not_approved) ... ok
+test_r1_only_approved_entries_and_links (apps.catalogue.tests.test_links.ReadInterfaceTests.test_r1_only_approved_entries_and_links) ... ok
+test_a1_audit_holds_catalogue_data_only_and_candidate_data_is_untouched (apps.catalogue.tests.test_permissions.AccessTests.test_a1_audit_holds_catalogue_data_only_and_candidate_data_is_untouched) ... ok
+test_p1_unauthorized_callers_refused_on_every_route (apps.catalogue.tests.test_permissions.AccessTests.test_p1_unauthorized_callers_refused_on_every_route) ... ok
+test_p2_missing_mfa (apps.catalogue.tests.test_permissions.AccessTests.test_p2_missing_mfa) ... ok
+test_p3_removed_grant_takes_effect_in_open_session (apps.catalogue.tests.test_permissions.AccessTests.test_p3_removed_grant_takes_effect_in_open_session) ... ok
+test_p4_existing_admins_get_nothing_and_grants_are_explicit (apps.catalogue.tests.test_permissions.AccessTests.test_p4_existing_admins_get_nothing_and_grants_are_explicit) ... ok
+test_c4_concurrent_duplicate_creation (apps.catalogue.tests.test_permissions.DuplicateConcurrencyTests.test_c4_concurrent_duplicate_creation) ... ok
+test_migrations_grant_nothing (apps.catalogue.tests.test_permissions.GrantMigrationTests.test_migrations_grant_nothing) ... ok
+test_removal_first_write_waits_then_denied_and_audited (apps.catalogue.tests.test_permissions.GrantRemovalConcurrencyTests.test_removal_first_write_waits_then_denied_and_audited) ... ok
+test_write_first_removal_waits_and_change_stands (apps.catalogue.tests.test_permissions.GrantRemovalConcurrencyTests.test_write_first_removal_waits_and_change_stands) ... ok
+Ran 27 tests in 10.121s
+OK

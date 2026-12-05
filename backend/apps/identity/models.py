@@ -93,7 +93,8 @@ class UserSession(models.Model):
 
 
 class PlatformPermissionGrant(models.Model):
-    """A named platform permission held by one account (Package 6A, DEC-6A-1).
+    """A named platform permission held by one account (Package 6A, DEC-6A-1;
+    ``manage_catalogue`` added in Package 6B, DEC-6B-1).
 
     Granted and removed only by operator commands. Effective only while the account
     is active, is a platform admin and has verified MFA in the session
@@ -101,6 +102,8 @@ class PlatformPermissionGrant(models.Model):
 
     class Permission(models.TextChoices):
         VERIFY_EMPLOYERS = "verify_employers", "Verify and revoke employer organizations"
+        # Package 6B: occupation and skill master data (docs/package-6b/README.md).
+        MANAGE_CATALOGUE = "manage_catalogue", "Manage occupation and skill master data"
 
     user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="platform_grants")
     permission = models.CharField(max_length=64, choices=Permission.choices)
@@ -112,7 +115,7 @@ class PlatformPermissionGrant(models.Model):
                 fields=["user", "permission"], name="identity_platform_grant_unique"
             ),
             models.CheckConstraint(
-                condition=models.Q(permission__in=["verify_employers"]),
+                condition=models.Q(permission__in=["verify_employers", "manage_catalogue"]),
                 name="identity_platform_grant_permission_valid",
             ),
         ]

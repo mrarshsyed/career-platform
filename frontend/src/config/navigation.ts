@@ -275,7 +275,8 @@ export const adminNavigation: AreaNavigation = {
           "Master data",
           "layers",
           6,
-          "Skills, occupations, locations and other reference data.",
+          "Occupations and skills, their aliases and links.",
+          "available", // Package 6B: occupations, skills and links only
         ),
         item("ai", "AI management", "sparkles", 6, "AI gateway configuration, budgets and usage."),
         item("assessments", "Assessments", "award", 6, "Assessment configuration."),
