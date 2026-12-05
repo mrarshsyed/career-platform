@@ -1,0 +1,70 @@
+# Package 6A: Admin Permissions and Employer Verification (design record)
+
+Written and committed **before implementation**. Base: `main` at `ae39d70` (Package 5C merge, PR #15). Branch: `milestone/6a-admin-permissions`.
+
+| Document | Contents |
+|---|---|
+| [API_V1.md](API_V1.md) | Changed and added responses and error codes |
+| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
+| [PROVISIONING.md](PROVISIONING.md) | How operators grant and remove the verification permission, and provision the first authorized admin |
+
+## Scope (as approved)
+
+1. **Restrict verification authority.** Verifying or revoking an employer requires an active platform admin, MFA verified in the session, **and an explicit `verify_employers` permission grant**. Enforced on the backend; the admin screen shows the verify and revoke controls only to admins holding the grant. Being a platform admin no longer suffices, and provisioning a platform admin grants nothing.
+2. **Pause employer applicant access while an organization is not verified.** Reuses `Organization.verification_status` (5A). Job visibility is unchanged. Every employer applicant route (list, detail, status change, note) returns `403 organization_unverified` until the organization is verified again. Checked on every request, so existing sessions are paused at once. Candidates keep reading their own applications and can withdraw active ones.
+3. **Audit.** Verification and revocation record the actor, the time, and the prior and new verification state; grants and removals of the permission are audited. No snapshot, profile or note content in any metadata.
+
+**Not in scope:** master data, broader admin role redesign (Super Admin, moderation, AI admin roles), granting through the admin UI, notifications to the employer, deployment, live candidate data.
+
+## Decisions taken in this record (flagged for review)
+
+| # | Decision | Why |
+|---|---|---|
+| DEC-6A-1 | **One named permission, `verify_employers`, stored as a grant row** (`identity.PlatformPermissionGrant`: user, permission, `granted_at`; unique per user and permission). It is effective only while the account is active, holds `platform_role = platform_admin` and has verified MFA in the session. | The matrix asks for a "designated trust role + MFA". A grant table names the permission explicitly without redesigning `platform_role` (out of scope); later admin permissions can reuse the table. |
+| DEC-6A-2 | **Granted and removed only by operators** through audited management commands (`grant_platform_permission`, `revoke_platform_permission`). No API or screen can grant it. | No self-escalation; matches how platform admins are provisioned today (2A). |
+| DEC-6A-3 | **Applicant access is paused whenever the organization is not `verified`**, whatever the job's state. `403 organization_unverified` after the job and role checks. | Reuses the existing state; the role check stays first so recruiters still see `403 permission_denied` and out-of-scope jobs still `404`. |
+| DEC-6A-4 | **Writes take `FOR SHARE` on the organization row**, then `FOR UPDATE` on the application (lock order organization → application). Verification changes already take `FOR UPDATE` on the organization (5A). | Serializes a status change or note against a concurrent revocation: whichever commits first wins; the other sees the committed state. Same pattern as 5B submissions. |
+| DEC-6A-5 | **Reverification restores access only through the existing 5C checks**, re-evaluated on every request (active organization, active membership, MFA, owner or admin role, job in the organization). Nothing is cached or copied at revocation. | A member removed or demoted during the pause stays without access. |
+| DEC-6A-6 | **Supersedes part of DEC-5C-3**: employers no longer keep reviewing after revocation. A job closing or expiring still does not pause review. | As instructed for 6A. |
+| DEC-6A-7 | **Refused verification attempts by a platform admin without the grant are audited** (`organization.verification_denied`, outcome `denied`, `reason: permission`). | An attempted privileged action by an admin is worth recording; other refusals (`401`, non-admins, missing MFA) are unchanged from 5A. |
+| DEC-6A-8 | **Existing platform admins lose the ability to verify** until an operator grants the permission. The migration grants nothing. | "Avoid granting it automatically to every admin." Operators must grant it explicitly after deploying (PROVISIONING.md). |
+
+## Order of checks
+
+Verification route: authentication (`401`), `platform_admin` (`403 permission_denied`), MFA (`403 mfa_required`), `verify_employers` grant (`403 permission_denied`, audited), organization lookup (`404`), state (`409 invalid_transition`).
+
+Employer applicant routes: authentication, employer membership, MFA, active organization, job in the active organization (`404`), owner or admin (`403 permission_denied`), organization verified (`403 organization_unverified`), application within that job (`404`), then state rules (`409`).
+
+## Data model and migration
+
+`identity.0004_platformpermissiongrant` creates the table only. No row is created; nothing changes for existing data. Reversible (drops the table and with it all grants; re-grant after re-applying).
+
+| Field | Notes |
+|---|---|
+| `id` | big auto |
+| `user` | FK user, `PROTECT` |
+| `permission` | `verify_employers` (check constraint) |
+| `granted_at` | datetime |
+
+Unique `(user, permission)`.
+
+## Audit
+
+| Event | Actor | Target / organization | Metadata |
+|---|---|---|---|
+| `organization.verified`, `organization.verification_revoked` | admin | organization | `from_status`, `to_status`, `changes` (5A, kept) |
+| `organization.verification_denied` | admin | organization if it exists | `reason: permission` |
+| `platform_permission.granted`, `platform_permission.revoked` | system (operator command) | target user | `permission`, `source` |
+
+`permission` is added to the metadata allow-list. The event's `created_at` is the time.
+
+## Screens
+
+| Route | Change |
+|---|---|
+| `/admin/organizations` | Action column and confirmation only when `permissions.verify_organizations`; otherwise a notice that verification needs the employer-verification permission |
+| `/employer/jobs`, `/employer/jobs/<id>` | Unverified notice says applicant review is paused; the *Applicants* link is replaced by a paused note |
+| `/employer/jobs/<id>/applicants[/<applicationId>]` | `organization_unverified` shows a paused state instead of the data |
+| `/career/applications` | Unchanged |
+
+No background task, AI call, notification or new dependency.
