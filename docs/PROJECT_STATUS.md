@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 5A: Employer Verification and Jobs** |
-| Status | **Two independent review findings fixed (docs/package-5a/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `milestone/package-5a-employer-jobs` from `main` at `8ab0002` (Package 4 merge, PR #12) |
+| Current task | **Package 5B: Candidate Job Discovery and Applications** |
+| Status | **Three independent review findings fixed (docs/package-5b/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
+| Branch / base | `milestone/package-5b-candidate-applications` from `main` at `c7be8f1` (Package 5A merge, PR #13) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 5A PR. Matching, applications and the applicant pipeline (later Package 5 checkpoints), deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 5B PR. The owner's answer on the structured requirements contract (IMP-091). The employer applicant pipeline (5C), deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -17,10 +17,39 @@
 | 3 Candidate onboarding, CV and Digital Twin | ✅ Approved and merged (PR #10, `4a25747`) |
 | Staging stack (infrastructure) | ✅ Approved and merged (PR #11, `d53a22b`); not deployed |
 | 4 Career Intelligence | ✅ Approved and merged (PR #12, `8ab0002`) |
-| 5A Employer verification and jobs | **Implemented; in review** |
-| 5 (matching, applications, pipeline), 6–7 | Not started |
+| 5A Employer verification and jobs | ✅ Approved and merged (PR #13, `c7be8f1`) |
+| 5B Candidate job discovery and applications | **Implemented; in review** |
+| 5C Employer applicant pipeline, 6–7 | Not started |
 
-## Package 5A summary
+## Package 5B summary
+
+| Area | Status |
+|---|---|
+| Comparison | **Implemented:** each stated job condition (employment type, workplace, location, salary, title) compared with the candidate's saved profile, with the facts used and the missing information; requirements shown as *not stated*; no score, rank, probability or AI call |
+| Applications | **Implemented:** review step showing every shared item, explicit confirmation, immutable snapshot (model guard and database trigger), one per job (unique constraint, concurrent duplicates `409`), ordering with close and revocation by share locks |
+| Own applications | **Implemented:** list, detail with the stored snapshot, withdraw with confirmation; audited without profile contents |
+| Migrations | `applications.0001_initial`, `applications.0002_immutable_snapshot_trigger` |
+| Simulated | Nothing; synthetic data in tests only |
+| Structured requirements | **Missing:** contract proposed (`docs/package-5b/REQUIREMENTS_PROPOSAL.md`), owner decision needed (IMP-091); employer job form unchanged |
+| Employer pipeline (5C), notifications, CV attachments, deployment | **Missing (not in scope)** |
+| Design and contracts | `docs/package-5b/` (README with decisions and limitations, API_V1, ACCEPTANCE_TESTS, REQUIREMENTS_PROPOSAL) |
+| Evidence | `audit-logs/package-5b/` |
+
+Register: IMP-091 (requirements contract), IMP-092 (application scope rules), IMP-093 (snapshot retention). Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 5B PR, then merge approval.
+2. Answer the three questions in `docs/package-5b/REQUIREMENTS_PROPOSAL.md` and decide DEC-5B-1 to DEC-5B-5.
+3. Approve Package 5C (employer applicant pipeline) separately.
+
+---
+
+The following is the earlier status (Package 5A), kept as history, not current authorization:
+
+## Package 5A summary (history)
+
+_Superseded: Package 5A was later approved and merged (PR #13, `c7be8f1`)._
 
 | Area | Status |
 |---|---|

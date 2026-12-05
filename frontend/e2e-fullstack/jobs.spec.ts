@@ -125,7 +125,7 @@ test("draft, verify, publish, visible to candidates, close, no longer visible", 
   await expectAccessible(candidatePage, testInfo, "career-opportunities");
   await candidatePage.getByRole("link", { name: title }).click();
   await expect(candidatePage.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(candidatePage.getByText(orgName)).toBeVisible();
+  await expect(candidatePage.getByText(orgName, { exact: true })).toBeVisible();
   await expect(candidatePage.getByText(internalReference)).toHaveCount(0);
   await expectAccessible(candidatePage, testInfo, "career-opportunity");
   const detail = await apiFromPage(candidatePage, "GET", `/jobs/${jobId}`);

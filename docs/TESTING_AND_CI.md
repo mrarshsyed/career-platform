@@ -235,3 +235,17 @@ No CI change: the full-stack job already runs the test provider with the gateway
 | Full stack | `e2e-fullstack/jobs.spec.ts` | Unverified draft refused at publish, admin verification, publish, candidate visibility without private fields, close, not-available direct link, with axe checks |
 
 No CI change: the existing full-stack job picks up the new spec.
+
+## Package 5B: Candidate job discovery and applications
+
+| Layer | Location | Covers |
+|---|---|---|
+| Backend comparison | `apps/applications/tests/test_comparison.py` | C1–C3 (docs/package-5b/ACCEPTANCE_TESTS.md): each aspect's status, facts and text; missing information; no score, rank or AI call (gateway patched to fail if called); requirements always `not_stated` |
+| Backend applications | `apps/applications/tests/test_applications.py` | A1–A6: preview equals the stored snapshot, private profile fields never shared; audit without profile values; closed, draft, expired, revoked and suspended jobs refused with nothing stored; expiry boundary with the submission clock pinned; duplicate `409`; profile edit leaves the snapshot unchanged; the database trigger rejects snapshot changes and un-withdrawing; stale revision and confirmation. W1–W2 withdrawal (once, no re-apply, after the job closed). I1–I2 isolation and non-candidates refused |
+| Backend concurrency | `ConcurrencyTests` in the same file (`TruncatingTestCase`, real transactions on separate connections) | A4: four simultaneous submissions create one row and one audit event. A7: a close and a revocation started while a submission holds its locks wait for it, and the application stands; a submission after a committed close is refused. Removing the share lock makes both A7 waiting tests fail (checked locally) |
+| Frontend unit | `src/modules/candidate/opportunities.test.tsx`, `apply.test.tsx`, `applications.test.tsx` | Comparison badges, facts and missing information with no score text; review shows every shared section and what is not shared; confirmation required; reviewed revision submitted; stale revision reloads the review; duplicate goes to the existing application; job gone; full name required; list, detail, withdraw confirmation, not-found |
+| Full stack | `e2e-fullstack/applications.spec.ts` | Verified employer job (5A API); candidate sees the comparison, reviews, applies, edits the profile (snapshot unchanged), cannot apply twice, employer refused on candidate routes, withdraws; axe on the opportunities list and detail, the review, the application and the list |
+
+Review fixes (`docs/package-5b/REVIEW_FIXES.md`): `test_job_changed_after_review_is_refused`, `test_job_revision_required`, `test_expiry_is_evaluated_after_waiting_for_the_profile_lock`, `test_submitted_at_is_the_instant_checked_after_the_locks`, `test_remote_shows_listed_location_and_unspecified_eligibility`; a Vitest case for the refreshed review and one for the remote text; `applications.spec.ts` edits the job while the review is open.
+
+No CI change: the existing backend and full-stack jobs pick up the new app and spec. `jobs.spec.ts` now matches the organization name exactly, because the job detail also names it in the apply hint.

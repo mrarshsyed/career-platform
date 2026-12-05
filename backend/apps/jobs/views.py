@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from apps.audit.services import record
 from apps.candidates import codes
+from apps.candidates import services as profiles
 from apps.candidates.views import IsCareerCandidate
 from apps.core.errors import ApiError
 from apps.core.throttles import UserThrottle, scoped
@@ -20,7 +21,7 @@ from apps.identity.serializers import validated
 from apps.tenancy.context import organization_body
 from apps.tenancy.permissions import HasActiveOrganization, IsEmployer
 
-from . import services
+from . import comparison, services
 from .models import Job
 from .serializers import (
     JobCreateSerializer,
@@ -145,6 +146,32 @@ class EmployerJobCloseView(EmployerJobsView):
 # Candidate reads ------------------------------------------------------------------
 
 
+def _with_comparison(user, jobs) -> list[dict]:
+    """Public job bodies plus, for the caller only, the comparison with their own saved
+    profile (Package 5B, ``comparison-v1``) and their application to each job."""
+    from apps.applications.models import Application
+
+    profile = profiles.get_profile(user)
+    countries = codes.countries()
+    applied = {
+        a.job_id: a
+        for a in Application.objects.filter(candidate=user, job_id__in=[j.id for j in jobs])
+    }
+    out = []
+    for job in jobs:
+        application = applied.get(job.id)
+        out.append(
+            {
+                **public_body(job),
+                "comparison": comparison.compare(job, profile, countries),
+                "application": {"id": str(application.id), "status": application.status}
+                if application
+                else None,
+            }
+        )
+    return out
+
+
 class PublicJobsView(APIView):
     permission_classes = [IsCareerCandidate]
 
@@ -182,7 +209,7 @@ class PublicJobListView(PublicJobsView):
         )
         return Response(
             {
-                "jobs": [public_body(job) for job in rows[:PAGE_SIZE]],
+                "jobs": _with_comparison(request.user, rows[:PAGE_SIZE]),
                 "page": page,
                 "page_size": PAGE_SIZE,
                 "has_next": len(rows) > PAGE_SIZE,
@@ -196,4 +223,4 @@ class PublicJobDetailView(PublicJobsView):
         job = Job.objects.visible().select_related("organization").filter(id=job_id).first()
         if job is None:
             raise Http404
-        return Response(public_body(job))
+        return Response(_with_comparison(request.user, [job])[0])

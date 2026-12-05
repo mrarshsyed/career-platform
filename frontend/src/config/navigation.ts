@@ -91,8 +91,8 @@ export const candidateNavigation: AreaNavigation = {
           "Opportunities",
           "briefcase",
           5,
-          "Open jobs from verified employers. Matching to your profile comes later.",
-          "available", // Package 5A: listing only
+          "Open jobs from verified employers, compared with your saved profile.",
+          "available", // Package 5A listing; 5B comparison and applying
         ),
         item(
           "applications",
@@ -100,6 +100,7 @@ export const candidateNavigation: AreaNavigation = {
           "file-text",
           5,
           "Track the applications you have submitted and their status.",
+          "available", // Package 5B: own applications and withdrawal
         ),
         item(
           "grow",

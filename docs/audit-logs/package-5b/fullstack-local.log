@@ -1,0 +1,19 @@
+$ pnpm exec playwright test -c playwright.fullstack.config.ts applications.spec.ts jobs.spec.ts privileged.spec.ts staging-build.spec.ts --trace off
+
+Running 13 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/applications.spec.ts:46:1 › compare, review, apply, snapshot unchanged after a profile edit, withdraw (20.1s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/jobs.spec.ts:40:1 › draft, verify, publish, visible to candidates, close, no longer visible (22.7s)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (5.7s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (2.7s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (256ms)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (262ms)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (259ms)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (258ms)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (255ms)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (245ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (235ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (255ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (7ms)
+
+  13 passed (58.1s)

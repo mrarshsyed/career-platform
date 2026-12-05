@@ -1,0 +1,13 @@
+$ pnpm exec tsc --noEmit
+(no errors)
+$ pnpm lint
+> career-platform-frontend@0.1.0 lint /home/user/career-platform/frontend
+> eslint --max-warnings=0 .
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  33 passed (33)
+      Tests  364 passed (364)
+   Duration  9.89s (environment 54%, tests 22%, setup 18%, import 4%, transform 1%)

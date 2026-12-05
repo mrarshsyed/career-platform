@@ -1,0 +1,10 @@
+$ pnpm exec tsc --noEmit
+(no errors)
+$ pnpm lint
+> eslint --max-warnings=0 .
+
+$ pnpm format:check
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  33 passed (33)
+      Tests  366 passed (366)

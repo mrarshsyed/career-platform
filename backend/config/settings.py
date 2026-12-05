@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.documents",
     "apps.careers",
     "apps.jobs",
+    "apps.applications",
 ]
 
 MIDDLEWARE = [
@@ -186,6 +187,8 @@ REST_FRAMEWORK = {
         "career_agent": "20/hour",
         # Package 5A: candidate job reads (anti-harvesting).
         "jobs_read": "600/hour",
+        # Package 5B: application submit and withdraw.
+        "application_write": "30/hour",
     },
 }
 
