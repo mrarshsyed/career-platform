@@ -1,0 +1,232 @@
+$ E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack --trace off   (local run 1)
+
+Running 18 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (10.3s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (420ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/career.spec.ts:21:1 › Career Home, Grow and the Career Agent follow the saved profile (7.9s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:29:1 › F4: Career Home shows strength and missing fields before onboarding (5.6s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:44:1 › F1: manual onboarding resumes on another device, completes and generates a PDF CV (8.6s)
+  ✓   6 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions (21.5s)
+  ✘   7 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:178:1 › F3: a non-CV file is refused at upload and manual entry stays available (5.3s)
+  ✓   8 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (6.5s)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (2.4s)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (269ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (260ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (295ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (283ms)
+  ✓  14 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (253ms)
+  ✓  15 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (236ms)
+  ✓  16 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (251ms)
+  ✓  17 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (258ms)
+  ✓  18 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (10ms)
+
+
+  1) [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:178:1 › F3: a non-CV file is refused at upload and manual entry stays available 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Check your email')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Check your email') with timeout 5000ms
+      - waiting for getByText('Check your email')
+
+
+       at support.ts:160
+
+      158 |   await page.getByLabel("Email").fill(email);
+      159 |   await page.getByRole("button", { name: "Create account" }).click();
+    > 160 |   await expect(page.getByText("Check your email")).toBeVisible();
+          |                                                    ^
+      161 |   await page.goto(await linkFromMail(email, "/verify-email"));
+      162 |   await page.getByLabel(/^Choose a password/).fill(PASSWORD);
+      163 |   await page.getByLabel(/^Confirm password/).fill(PASSWORD);
+        at verifiedCandidate (frontend/e2e-fullstack/support.ts:160:52)
+        at frontend/e2e-fullstack/onboarding.spec.ts:181:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-fullstack/onboarding-F3-a-non-CV-fil-b7e7f-anual-entry-stays-available-fullstack-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-fullstack/onboarding-F3-a-non-CV-fil-b7e7f-anual-entry-stays-available-fullstack-chromium/error-context.md
+
+  1 failed
+    [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:178:1 › F3: a non-CV file is refused at upload and manual entry stays available 
+  17 passed (1.3m)
+
+$ E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack --trace off   (local run 2)
+
+Running 18 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (9.8s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (392ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/career.spec.ts:21:1 › Career Home, Grow and the Career Agent follow the saved profile (8.3s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:29:1 › F4: Career Home shows strength and missing fields before onboarding (5.7s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:44:1 › F1: manual onboarding resumes on another device, completes and generates a PDF CV (8.2s)
+  ✘   6 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions (18.4s)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:178:1 › F3: a non-CV file is refused at upload and manual entry stays available (2.2s)
+  ✘   8 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (10.0s)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (5.1s)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (268ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (261ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (227ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (243ms)
+  ✓  14 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (246ms)
+  ✓  15 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (242ms)
+  ✓  16 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (243ms)
+  ✓  17 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (270ms)
+  ✓  18 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (9ms)
+
+
+  1) [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "career_stage",
+    + ]
+
+      142 |   };
+      143 |   expect(profile.experience.map((e) => [e.title, e.source])).toEqual([["Data Analyst", "cv"]]);
+    > 144 |   expect(profile.strength.blocking).toEqual([]);
+          |                                     ^
+      145 |   await apiFromPage(page, "POST", "/me/onboarding/complete");
+      146 |
+      147 |   // Digital Twin: edit, then generate two versions.
+        at frontend/e2e-fullstack/onboarding.spec.ts:144:37
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-fullstack/onboarding-F2-CV-assisted--ecb68-ital-Twin-edit-and-versions-fullstack-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-fullstack/onboarding-F2-CV-assisted--ecb68-ital-Twin-edit-and-versions-fullstack-chromium/error-context.md
+
+  2) [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/mfa\?next=%2Femployer%2Fpipeline/
+    Received string:  "http://127.0.0.1:3200/sign-in?next=%2Femployer%2Fpipeline"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        14 × locator resolved to <html lang="en" dir="ltr" data-theme="light" data-app-environment="staging" data-theme-preference="system" class="K3Twda_variable CqXRgW_variable N5rRkW_variable dkt1hG_variable">…</html>
+           - unexpected value "http://127.0.0.1:3200/sign-in?next=%2Femployer%2Fpipeline"
+
+
+      45 |   await setPasswordFromLink(page, await linkFromMail(owner, "/password-reset/confirm"));
+      46 |   await signIn(page, owner, PASSWORD, "/employer/pipeline");
+    > 47 |   await expect(page).toHaveURL(/\/mfa\?next=%2Femployer%2Fpipeline/);
+         |                      ^
+      48 |
+      49 |   // Before MFA: route boundary and API both refuse.
+      50 |   await page.goto("/employer");
+        at frontend/e2e-fullstack/privileged.spec.ts:47:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-fullstack/privileged-an-employer-own-73a84-yer-area-until-MFA-succeeds-fullstack-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-fullstack/privileged-an-employer-own-73a84-yer-area-until-MFA-succeeds-fullstack-chromium/error-context.md
+
+  2 failed
+    [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions 
+    [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds 
+  16 passed (1.3m)
+
+$ E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack --trace off   (local run 3)
+
+Running 18 tests using 1 worker
+
+  ✓   1 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:13:1 › a candidate registers, verifies by setting a password, signs in, recovers the account and signs out (8.5s)
+  ✓   2 [fullstack-chromium] › e2e-fullstack/candidate.spec.ts:102:1 › a password-reset request looks the same for unknown addresses (423ms)
+  ✓   3 [fullstack-chromium] › e2e-fullstack/career.spec.ts:21:1 › Career Home, Grow and the Career Agent follow the saved profile (7.8s)
+  ✓   4 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:29:1 › F4: Career Home shows strength and missing fields before onboarding (6.5s)
+  ✓   5 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:44:1 › F1: manual onboarding resumes on another device, completes and generates a PDF CV (8.0s)
+  ✘   6 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions (24.2s)
+  ✓   7 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:178:1 › F3: a non-CV file is refused at upload and manual entry stays available (6.9s)
+  ✘   8 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (9.1s)
+  ✓   9 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (6.1s)
+  ✓  10 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system does not exist (285ms)
+  ✓  11 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/components does not exist (291ms)
+  ✓  12 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/career does not exist (273ms)
+  ✓  13 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:10:5 › staging build route exclusion › /design-system/previews/admin/security does not exist (259ms)
+  ✓  14 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /career is protected (242ms)
+  ✓  15 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /employer/jobs is protected (264ms)
+  ✓  16 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:18:5 › staging build route exclusion › /admin is protected (277ms)
+  ✓  17 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:24:3 › staging build route exclusion › /register follows the backend registration switch at request time (236ms)
+  ✓  18 [fullstack-chromium] › e2e-fullstack/staging-build.spec.ts:38:3 › staging build route exclusion › the API is reachable on the frontend origin and sends a request ID (10ms)
+
+
+  1) [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Version 2 (DOCX) is ready to download.')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Version 2 (DOCX) is ready to download.') with timeout 5000ms
+      - waiting for getByText('Version 2 (DOCX) is ready to download.')
+
+
+      155 |   await expect(personal.getByText("Saved.")).toBeVisible();
+      156 |   await page.getByRole("button", { name: "Generate Word document" }).click();
+    > 157 |   await expect(page.getByText("Version 2 (DOCX) is ready to download.")).toBeVisible();
+          |                                                                          ^
+      158 |
+      159 |   // The original CV and both versions are listed; the first version is unchanged.
+      160 |   await expect(
+        at frontend/e2e-fullstack/onboarding.spec.ts:157:74
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-fullstack/onboarding-F2-CV-assisted--ecb68-ital-Twin-edit-and-versions-fullstack-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-fullstack/onboarding-F2-CV-assisted--ecb68-ital-Twin-edit-and-versions-fullstack-chromium/error-context.md
+
+  2) [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/mfa\?next=%2Femployer%2Fpipeline/
+    Received string:  "http://127.0.0.1:3200/sign-in?next=%2Femployer%2Fpipeline"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        14 × locator resolved to <html lang="en" dir="ltr" data-theme="light" data-app-environment="staging" data-theme-preference="system" class="K3Twda_variable CqXRgW_variable N5rRkW_variable dkt1hG_variable">…</html>
+           - unexpected value "http://127.0.0.1:3200/sign-in?next=%2Femployer%2Fpipeline"
+
+
+      45 |   await setPasswordFromLink(page, await linkFromMail(owner, "/password-reset/confirm"));
+      46 |   await signIn(page, owner, PASSWORD, "/employer/pipeline");
+    > 47 |   await expect(page).toHaveURL(/\/mfa\?next=%2Femployer%2Fpipeline/);
+         |                      ^
+      48 |
+      49 |   // Before MFA: route boundary and API both refuse.
+      50 |   await page.goto("/employer");
+        at frontend/e2e-fullstack/privileged.spec.ts:47:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-fullstack/privileged-an-employer-own-73a84-yer-area-until-MFA-succeeds-fullstack-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-fullstack/privileged-an-employer-own-73a84-yer-area-until-MFA-succeeds-fullstack-chromium/error-context.md
+
+  2 failed
+    [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:110:1 › F2: CV-assisted onboarding with review, Digital Twin edit and versions 
+    [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds 
+  16 passed (1.4m)
+

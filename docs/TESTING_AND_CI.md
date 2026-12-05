@@ -212,3 +212,15 @@ Local full stack: start PostgreSQL, Redis, ClamAV and `moto_server -p 9000`, cre
 | Smoke test | `infrastructure/staging/smoke-test.sh` | Health of every service, loopback-only publishing, no host access to Django, no outbound route; landing page (`200`, `data-app-environment="staging"`, `noindex`); API health through the frontend; anonymous `/api/v1/me` `401`; protected routes redirect anonymous and forged-session requests; development-only routes and unknown URLs `404`; registration closed; AI disabled; a synthetic invitation reaches the SMTP sink |
 
 Runbook and limitations: `docs/infrastructure/STAGING.md`. Local evidence: `docs/audit-logs/staging-stack/`.
+
+## Package 4: Career Intelligence
+
+| Layer | Location | Covers |
+|---|---|---|
+| Backend unit and API | `apps/careers/tests/test_analysis.py` | A1–A14 and P1–P4 (docs/package-4/ACCEPTANCE_TESTS.md): level bands and title signals, insufficient information, strengths, missing information, paths and requirement statuses with evidence and basis, action plan, profile edits reflected on the next read, unique evidence refs, cross-candidate isolation, anonymous, employer and admin refusal |
+| Backend agent | `apps/careers/tests/test_agent.py` | G1–G13: simulated answers citing supplied facts, insufficient evidence, minimized and escaped input, disabled gateway, platform and candidate budgets, malformed and unsupported output (invalid refs, URLs, uncited claims), throttle, read-only behaviour, isolation |
+| Frontend unit | `src/modules/candidate/career-intelligence.test.tsx`, `career-agent.test.tsx` | Overview and Grow states, fixture labels, requirement grouping, action plan links, agent availability, each failure reason, throttling, simulated label and stale marker |
+| Full stack | `e2e-fullstack/career.spec.ts` | Career Home, Grow and Career Agent against the real backend and the AI test provider, with axe checks |
+| Backend review fixes | `apps/careers/tests/test_review_fixes.py` | PR #12 findings: production fixture gate, evidence-based requirement statuses, consistent snapshot (real transactions: an edit while the provider answers, an edit blocked mid-snapshot) |
+
+No CI change: the full-stack job already runs the test provider with the gateway on and a platform budget; candidates get the development default budget.

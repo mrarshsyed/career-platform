@@ -1,0 +1,8 @@
+$ E2E_MANAGE=<wrapper> E2E_MAIL_DIR=../backend/.e2e-mail pnpm test:e2e:fullstack career.spec.ts onboarding.spec.ts -g "Career Home" --trace off   (after the PR #12 review fixes)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [fullstack-chromium] › e2e-fullstack/career.spec.ts:21:1 › Career Home, Grow and the Career Agent follow the saved profile (9.1s)
+  ✓  2 [fullstack-chromium] › e2e-fullstack/onboarding.spec.ts:29:1 › F4: Career Home shows strength and missing fields before onboarding (4.7s)
+
+  2 passed (20.6s)

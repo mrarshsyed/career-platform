@@ -1,0 +1,640 @@
+{
+ "id": "fixture-roles-v1",
+ "fixture": true,
+ "notice": "Test fixture data: synthetic roles and requirements written for testing, not market data.",
+ "families": {
+  "data": "Data and analytics",
+  "software": "Software development",
+  "people": "Human resources"
+ },
+ "roles": [
+  {
+   "id": "junior-data-analyst",
+   "title": "Junior Data Analyst",
+   "family": "data",
+   "level": "entry",
+   "aliases": [
+    "junior data analyst",
+    "data analyst intern",
+    "graduate data analyst",
+    "junior analyst"
+   ],
+   "next": [
+    "data-analyst"
+   ],
+   "requirements": [
+    {
+     "id": "excel",
+     "kind": "skill",
+     "name": "Excel",
+     "importance": "core",
+     "aliases": [
+      "microsoft excel",
+      "spreadsheets"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "sql",
+     "kind": "skill",
+     "name": "SQL",
+     "importance": "core",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "statistics",
+     "kind": "skill",
+     "name": "Statistics",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "degree",
+     "kind": "education",
+     "name": "Degree in a quantitative field",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data.",
+     "accepted_levels": [
+      "degree"
+     ],
+     "fields": [
+      "mathematics",
+      "maths",
+      "math",
+      "statistics",
+      "economics",
+      "econometrics",
+      "physics",
+      "engineering",
+      "computer science",
+      "data science",
+      "finance",
+      "accounting",
+      "actuarial science",
+      "operational research"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "data-analyst",
+   "title": "Data Analyst",
+   "family": "data",
+   "level": "mid_level",
+   "aliases": [
+    "data analyst",
+    "business intelligence analyst",
+    "bi analyst",
+    "reporting analyst",
+    "analyst"
+   ],
+   "next": [
+    "senior-data-analyst",
+    "data-scientist"
+   ],
+   "requirements": [
+    {
+     "id": "sql",
+     "kind": "skill",
+     "name": "SQL",
+     "importance": "core",
+     "min_proficiency": "intermediate",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "excel",
+     "kind": "skill",
+     "name": "Excel",
+     "importance": "core",
+     "aliases": [
+      "microsoft excel",
+      "spreadsheets"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "data-visualisation",
+     "kind": "skill",
+     "name": "Data visualisation",
+     "importance": "core",
+     "aliases": [
+      "data visualization",
+      "power bi",
+      "tableau",
+      "dashboards"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "python",
+     "kind": "skill",
+     "name": "Python",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "data-experience",
+     "kind": "experience",
+     "name": "Experience in data roles",
+     "importance": "core",
+     "min_months": 24,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "senior-data-analyst",
+   "title": "Senior Data Analyst",
+   "family": "data",
+   "level": "senior",
+   "aliases": [
+    "senior data analyst",
+    "lead data analyst",
+    "senior analyst"
+   ],
+   "next": [
+    "analytics-manager"
+   ],
+   "requirements": [
+    {
+     "id": "sql",
+     "kind": "skill",
+     "name": "SQL",
+     "importance": "core",
+     "min_proficiency": "advanced",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "python",
+     "kind": "skill",
+     "name": "Python",
+     "importance": "core",
+     "min_proficiency": "intermediate",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "data-visualisation",
+     "kind": "skill",
+     "name": "Data visualisation",
+     "importance": "core",
+     "aliases": [
+      "data visualization",
+      "power bi",
+      "tableau",
+      "dashboards"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "stakeholder-management",
+     "kind": "skill",
+     "name": "Stakeholder management",
+     "importance": "helpful",
+     "aliases": [
+      "stakeholder communication"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "data-experience",
+     "kind": "experience",
+     "name": "Experience in data roles",
+     "importance": "core",
+     "min_months": 60,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "data-scientist",
+   "title": "Data Scientist",
+   "family": "data",
+   "level": "mid_level",
+   "aliases": [
+    "data scientist",
+    "machine learning engineer"
+   ],
+   "next": [
+    "senior-data-analyst"
+   ],
+   "requirements": [
+    {
+     "id": "python",
+     "kind": "skill",
+     "name": "Python",
+     "importance": "core",
+     "min_proficiency": "intermediate",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "machine-learning",
+     "kind": "skill",
+     "name": "Machine learning",
+     "importance": "core",
+     "aliases": [
+      "ml"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "statistics",
+     "kind": "skill",
+     "name": "Statistics",
+     "importance": "core",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "sql",
+     "kind": "skill",
+     "name": "SQL",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "data-experience",
+     "kind": "experience",
+     "name": "Experience in data roles",
+     "importance": "helpful",
+     "min_months": 24,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "analytics-manager",
+   "title": "Analytics Manager",
+   "family": "data",
+   "level": "lead",
+   "aliases": [
+    "analytics manager",
+    "head of analytics",
+    "data team lead"
+   ],
+   "next": [],
+   "requirements": [
+    {
+     "id": "people-management",
+     "kind": "skill",
+     "name": "People management",
+     "importance": "core",
+     "aliases": [
+      "team leadership",
+      "line management"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "stakeholder-management",
+     "kind": "skill",
+     "name": "Stakeholder management",
+     "importance": "core",
+     "aliases": [
+      "stakeholder communication"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "sql",
+     "kind": "skill",
+     "name": "SQL",
+     "importance": "helpful",
+     "min_proficiency": "advanced",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "data-experience",
+     "kind": "experience",
+     "name": "Experience in data roles",
+     "importance": "core",
+     "min_months": 84,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "junior-software-developer",
+   "title": "Junior Software Developer",
+   "family": "software",
+   "level": "entry",
+   "aliases": [
+    "junior software developer",
+    "junior developer",
+    "software engineering intern",
+    "graduate developer",
+    "trainee developer"
+   ],
+   "next": [
+    "software-developer"
+   ],
+   "requirements": [
+    {
+     "id": "programming",
+     "kind": "skill",
+     "name": "A programming language",
+     "importance": "core",
+     "aliases": [
+      "python",
+      "javascript",
+      "java",
+      "c#",
+      "typescript"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "git",
+     "kind": "skill",
+     "name": "Git",
+     "importance": "helpful",
+     "aliases": [
+      "version control"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "degree",
+     "kind": "education",
+     "name": "Degree or bootcamp in computing",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data.",
+     "accepted_levels": [
+      "degree",
+      "bootcamp"
+     ],
+     "fields": [
+      "computer science",
+      "computing",
+      "software engineering",
+      "software development",
+      "web development",
+      "information technology",
+      "informatics",
+      "computer engineering"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "software-developer",
+   "title": "Software Developer",
+   "family": "software",
+   "level": "mid_level",
+   "aliases": [
+    "software developer",
+    "software engineer",
+    "developer",
+    "web developer",
+    "backend developer",
+    "frontend developer"
+   ],
+   "next": [
+    "senior-software-developer"
+   ],
+   "requirements": [
+    {
+     "id": "javascript",
+     "kind": "skill",
+     "name": "JavaScript",
+     "importance": "core",
+     "min_proficiency": "intermediate",
+     "aliases": [
+      "js",
+      "typescript"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "git",
+     "kind": "skill",
+     "name": "Git",
+     "importance": "core",
+     "aliases": [
+      "version control"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "testing",
+     "kind": "skill",
+     "name": "Automated testing",
+     "importance": "core",
+     "aliases": [
+      "unit testing",
+      "test automation"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "sql",
+     "kind": "skill",
+     "name": "SQL",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "software-experience",
+     "kind": "experience",
+     "name": "Experience in software roles",
+     "importance": "core",
+     "min_months": 24,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "senior-software-developer",
+   "title": "Senior Software Developer",
+   "family": "software",
+   "level": "senior",
+   "aliases": [
+    "senior software developer",
+    "senior software engineer",
+    "senior developer",
+    "lead developer"
+   ],
+   "next": [],
+   "requirements": [
+    {
+     "id": "javascript",
+     "kind": "skill",
+     "name": "JavaScript",
+     "importance": "core",
+     "min_proficiency": "advanced",
+     "aliases": [
+      "js",
+      "typescript"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "system-design",
+     "kind": "skill",
+     "name": "System design",
+     "importance": "core",
+     "aliases": [
+      "software architecture"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "testing",
+     "kind": "skill",
+     "name": "Automated testing",
+     "importance": "core",
+     "aliases": [
+      "unit testing",
+      "test automation"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "mentoring",
+     "kind": "skill",
+     "name": "Mentoring",
+     "importance": "helpful",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "cloud-cert",
+     "kind": "certification",
+     "name": "Cloud certification",
+     "importance": "helpful",
+     "aliases": [
+      "aws certified",
+      "azure certified"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "software-experience",
+     "kind": "experience",
+     "name": "Experience in software roles",
+     "importance": "core",
+     "min_months": 60,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "hr-coordinator",
+   "title": "HR Coordinator",
+   "family": "people",
+   "level": "early_career",
+   "aliases": [
+    "hr coordinator",
+    "hr assistant",
+    "human resources assistant",
+    "recruitment coordinator"
+   ],
+   "next": [
+    "hr-generalist"
+   ],
+   "requirements": [
+    {
+     "id": "recruitment",
+     "kind": "skill",
+     "name": "Recruitment",
+     "importance": "core",
+     "aliases": [
+      "recruiting",
+      "talent acquisition"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "hris",
+     "kind": "skill",
+     "name": "HR information systems",
+     "importance": "helpful",
+     "aliases": [
+      "hris",
+      "workday",
+      "bamboohr"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "communication",
+     "kind": "skill",
+     "name": "Communication",
+     "importance": "core",
+     "aliases": [
+      "written communication"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "people-experience",
+     "kind": "experience",
+     "name": "Experience in HR roles",
+     "importance": "helpful",
+     "min_months": 6,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  },
+  {
+   "id": "hr-generalist",
+   "title": "HR Generalist",
+   "family": "people",
+   "level": "mid_level",
+   "aliases": [
+    "hr generalist",
+    "hr officer",
+    "human resources officer",
+    "hr business partner"
+   ],
+   "next": [],
+   "requirements": [
+    {
+     "id": "employee-relations",
+     "kind": "skill",
+     "name": "Employee relations",
+     "importance": "core",
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "recruitment",
+     "kind": "skill",
+     "name": "Recruitment",
+     "importance": "core",
+     "aliases": [
+      "recruiting",
+      "talent acquisition"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "employment-law",
+     "kind": "skill",
+     "name": "Employment law",
+     "importance": "helpful",
+     "aliases": [
+      "labour law",
+      "labor law"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "hr-cert",
+     "kind": "certification",
+     "name": "HR certification",
+     "importance": "helpful",
+     "aliases": [
+      "cipd",
+      "shrm"
+     ],
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    },
+    {
+     "id": "people-experience",
+     "kind": "experience",
+     "name": "Experience in HR roles",
+     "importance": "core",
+     "min_months": 36,
+     "basis": "Synthetic requirement written for testing (fixture-roles-v1). Not derived from job postings or market data."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+$ pnpm exec tsc --noEmit
+tsc: no errors
+$ pnpm lint
+eslint: no problems
+$ pnpm exec prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm exec vitest run
+ Test Files  28 passed (28)
+      Tests  332 passed (332)

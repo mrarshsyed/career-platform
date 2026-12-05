@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { join } from "node:path";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { apiFromPage, linkFromMail, PASSWORD, signIn, uniqueEmail } from "./support";
+import { expect, test, type Page } from "@playwright/test";
+import { apiFromPage, expectAccessible, signIn, verifiedCandidate } from "./support";
 
 /**
  * Package 3 acceptance flows F1-F4 (docs/package-3/ACCEPTANCE_TESTS.md) against the
@@ -10,37 +9,6 @@ import { apiFromPage, linkFromMail, PASSWORD, signIn, uniqueEmail } from "./supp
  */
 
 const SYNTHETIC_CV = join(__dirname, "fixtures", "synthetic-cv.pdf");
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa", "best-practice"];
-
-async function expectAccessible(page: Page, testInfo: TestInfo, name: string) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  await testInfo.attach(`axe-${name}.json`, {
-    body: JSON.stringify(results.violations, null, 2),
-    contentType: "application/json",
-  });
-  expect(
-    results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(" ")) })),
-  ).toEqual([]);
-}
-
-/** Registers and verifies a candidate (development allows registration), signed in. */
-async function verifiedCandidate(page: Page, fullName: string): Promise<string> {
-  const email = uniqueEmail("p3");
-  await page.goto("/register");
-  await page.getByLabel("Full name").fill(fullName);
-  await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("Check your email")).toBeVisible();
-  await page.goto(await linkFromMail(email, "/verify-email"));
-  await page.getByLabel(/^Choose a password/).fill(PASSWORD);
-  await page.getByLabel(/^Confirm password/).fill(PASSWORD);
-  await page.getByRole("button", { name: "Verify email and set password" }).click();
-  await expect(page.getByText("Email verified")).toBeVisible();
-  await signIn(page, email);
-  await expect(page).toHaveURL(/\/career$/);
-  return email;
-}
-
 async function addEntry(page: Page, form: string, values: Record<string, string>) {
   const scope = page.getByRole("form", { name: form });
   for (const [label, value] of Object.entries(values)) {
@@ -64,9 +32,12 @@ test("F4: Career Home shows strength and missing fields before onboarding", asyn
   await verifiedCandidate(page, "Sam Example");
   await expect(page.getByRole("heading", { name: "Profile strength" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Set up your career profile" })).toBeVisible();
-  await expect(page.getByText("City and country")).toBeVisible();
-  await expect(page.getByText("Career stage")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Start setting up" })).toBeVisible();
+  // Scoped to the getting-started panel: the Package 4 analysis below it also
+  // mentions career stage and links to onboarding.
+  const panel = page.getByRole("region", { name: "Set up your career profile" });
+  await expect(panel.getByText("City and country", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Career stage", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Start setting up" })).toBeVisible();
   await expectAccessible(page, testInfo, "career-home");
 });
 

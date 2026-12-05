@@ -295,7 +295,11 @@ export function SectionEditor({
   }
 
   return (
-    <section aria-label={title} className="flex flex-col gap-4">
+    <section
+      id={`profile-${section}`}
+      aria-label={title}
+      className="flex scroll-mt-24 flex-col gap-4"
+    >
       {error && (
         <Alert tone="error" live="alert">
           {error}

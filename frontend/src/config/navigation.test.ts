@@ -79,8 +79,11 @@ describe("navigation configuration", () => {
         .filter((item) => item.status === "available")
         .map((item) => `${nav.area}:${item.id}`),
     );
-    // Package 3 implements the Career Profile (Digital Twin) only.
-    expect(available).toEqual(["candidate:profile"]);
+    // Package 3: the Career Profile (Digital Twin). Package 4: Career Home, Grow
+    // (paths, gaps and plan) and the read-only Career Agent.
+    expect(available.sort()).toEqual(
+      ["candidate:agent", "candidate:grow", "candidate:home", "candidate:profile"].sort(),
+    );
   });
 
   it("follows D-001: candidate under /career, employer and admin prepared for subdomains", () => {
