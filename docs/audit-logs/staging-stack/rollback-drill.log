@@ -1,0 +1,59 @@
+preflight: OK: secrets directory outside the checkout; Django secret key and database passwords are set and not committed values
+
+== 06:37:39Z 1. Release A is running; seed disposable synthetic data
+PASS  release A wrote its synthetic organisations (2)
+PASS  no newer schema before the migration (table column migration) (f f f)
+PASS  backup-db.sh refuses while writers run: stop the application writers first (running: frontend backend worker beat)
+
+== 06:37:42Z 2. Stop the application writers and take the pre-migration dump
+fingerprint: 31 tables, sha256 fa82f5da3194d4c897a473ad718afb1a40afcfc2701324441f66383472eb987b
+preflight: OK: secrets directory outside the checkout; Django secret key and database passwords are set and not committed values
+dump: <external backups dir>/drill-pre-rc1-drill-b-20261205T063739Z.dump
+bytes: 115587
+sha256: 12147fec1dc78cfa5d11cf247ceef3c2a1d6f37d56b98bfbd5ca5528a310087e
+
+== 06:37:46Z 3. Build revision B = release A + migration tenancy/0002_rollback_drill (outside the checkout)
+PASS  built hotowo-staging/backend:rc1-drill-b
+
+== 06:37:46Z 4. Migrate to B, start B, smoke-test B and write data with B
+Operations to perform:
+  Apply all migrations: ai, audit, auth, candidates, contenttypes, core, documents, files, identity, notifications, otp_static, otp_totp, sessions, tenancy
+Running migrations:
+  Applying tenancy.0002_rollback_drill... OK
+PASS  release B passes smoke-test.sh (35 checks)
+
+== 06:38:10Z 5. The newer schema and B's writes are present
+PASS  newer schema present (table column migration) (t t t)
+PASS  rows in drill_newer_schema (1)
+PASS  organisation written by B (1)
+
+== 06:38:10Z 6. Restores are refused while writers run or over the non-empty database
+PASS  restore-db.sh refuses while writers run: stop the application writers first (running: frontend backend worker beat)
+PASS  the refused restore-db.sh left the newer schema in place (t t t)
+PASS  no application writer running ()
+PASS  restore-db.sh refuses while another session is connected: 1 other session(s) are connected to the database; stop them first
+PASS  the refused restore-db.sh left the newer schema in place (t t t)
+PASS  pg_restore into the non-empty database refused: ERROR:  function "audit_auditevent_append_only" already exists with same argument types
+PASS  the refused restore left every table unchanged
+
+== 06:38:23Z 7. Roll back: restore-db.sh (empty database, single transaction, errors fatal)
+preflight: OK: secrets directory outside the checkout; Django secret key and database passwords are set and not committed values
+dump: <external backups dir>/drill-pre-rc1-drill-b-20261205T063739Z.dump (115587 bytes, sha256 12147fec1dc78cfa5d11cf247ceef3c2a1d6f37d56b98bfbd5ca5528a310087e)
+recreating the database (empty, from template0)
+restoring (single transaction, errors are fatal)
+restored: 37 applied migrations, latest applied 2026-12-05 06:35:20.157368+00
+restore complete; start the previous release next
+
+== 06:38:24Z 8. The newer schema is absent and the original data is intact
+PASS  newer schema absent (table column migration) (f f f)
+PASS  organisation written by B absent (0)
+PASS  release A organisations keep their original names (2)
+PASS  every table equals the pre-migration fingerprint (31 tables)
+
+== 06:38:25Z 9. Start the previous release A and smoke-test it
+PASS  release A: migrate --check reports no unapplied migrations
+PASS  backend runs release A (hotowo-staging/backend:rc1)
+PASS  release A reads the restored organisations (2)
+PASS  release A passes smoke-test.sh after the rollback (35 checks)
+
+ROLLBACK DRILL PASSED

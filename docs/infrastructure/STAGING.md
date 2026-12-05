@@ -13,6 +13,11 @@ Files:
 | `infrastructure/staging/smtp-sink/smtp_sink.py` | Local SMTP test sink (standard library) |
 | `infrastructure/staging/verify-artifact.sh` | Route check on the exact frontend image |
 | `infrastructure/staging/smoke-test.sh` | Smoke test of the running stack |
+| `infrastructure/staging/preflight.sh` | Fail-closed secret check; run by `compose.sh` before every Compose command |
+| `infrastructure/staging/compose.sh` | The documented way to run Compose for this stack: preflight, then `docker compose -f compose.yaml` |
+| `infrastructure/staging/backup-db.sh`, `restore-db.sh` | Pre-migration dump, and restore into an empty database (see *Rollback*) |
+| `infrastructure/staging/rollback-drill.sh` | Rollback drill across a real schema change, on disposable data only |
+| `infrastructure/staging/tests/preflight-test.sh` | Tests for the preflight (CI) |
 
 ## Architecture
 
@@ -71,7 +76,18 @@ Replace every `CHANGE_ME` and keep the other values. In particular:
 - `EMAIL_HOST=smtp-sink`;
 - `S3_BUCKET` empty.
 
-Compose refuses to start without `HOTOWO_STAGING_SECRETS` and `HOTOWO_RELEASE`. Django refuses to start without a unique secret key of at least 50 characters, or with `AI_PROVIDER=test` (startup validation, `backend/config/env.py`).
+Compose refuses to start without `HOTOWO_STAGING_SECRETS` and `HOTOWO_RELEASE`.
+
+**Preflight (fails closed).** Run every Compose command through `infrastructure/staging/compose.sh`. It runs `preflight.sh` first and starts nothing if the preflight fails. The preflight refuses:
+- a secrets directory or env file that is inside the checkout, is the checkout, contains it, or is inside any other Git working tree. Paths are resolved first, so a symlink that leads there is refused too;
+- a relative or missing path, a missing or non-regular env file, or an env file readable by group or others;
+- any `CHANGE_ME` left on a non-comment line;
+- a `DJANGO_SECRET_KEY` that is empty, shorter than 50 characters, the template placeholder, or the development key from `backend/config/env.py`;
+- a `POSTGRES_PASSWORD` that is empty, shorter than 16 characters, a template value, or one of the public CI and development passwords committed in this repository. It also refuses passwords that differ between `backend.env` and `postgres.env`, and the same for `POSTGRES_DB` and `POSTGRES_USER`.
+
+It names the variable and the reason and never prints a value. Run `infrastructure/staging/preflight.sh` on its own to check the secrets without touching Docker.
+
+Django refuses to start without a unique secret key of at least 50 characters, or with `AI_PROVIDER=test` (startup validation, `backend/config/env.py`).
 
 ## Build and verify
 
@@ -79,7 +95,7 @@ Compose refuses to start without `HOTOWO_STAGING_SECRETS` and `HOTOWO_RELEASE`. 
 cd /srv/hotowo-staging/career-platform          # a checkout of the reviewed commit
 export HOTOWO_STAGING_SECRETS=/srv/hotowo-staging/secrets
 export HOTOWO_RELEASE="$(git rev-parse --short=12 HEAD)"
-C="docker compose -f infrastructure/staging/compose.yaml"
+C=infrastructure/staging/compose.sh             # preflight, then docker compose; never call docker compose directly
 $C config --quiet
 $C build                                         # frontend: NEXT_PUBLIC_APP_ENV=staging
 infrastructure/staging/verify-artifact.sh       # prints and verifies the frontend image ID
@@ -102,7 +118,7 @@ $C up -d --no-build --wait --wait-timeout 420    # ClamAV needs about 1–2 minu
 $C ps
 ```
 
-Migrations are an explicit step and never run automatically at container start. Before migrating an environment that holds data, take a database dump (see *Rollback*). New Django settings are applied with `$C up -d --no-build backend worker beat`.
+Migrations are an explicit step and never run automatically at container start. Before migrating an environment that holds data, stop the writers and take a database dump (see *Rollback across a migration*). New Django settings are applied with `$C up -d --no-build backend worker beat`.
 
 ## Health checks
 
@@ -143,7 +159,7 @@ Logs are JSON-file, rotated at 10 MB × 5 per container. The sink logs file name
 
 ## Rollback
 
-Images are tagged by release (the commit), so the previous release stays available locally:
+Images are tagged by release (the commit), so the previous release stays available locally. **Without a migration** between the two releases:
 
 ```sh
 export HOTOWO_RELEASE=<previous release tag>      # docker image ls hotowo-staging/frontend
@@ -151,11 +167,58 @@ $C up -d --no-build --wait                        # recreates only the app conta
 infrastructure/staging/smoke-test.sh
 ```
 
-- **Database:** migrations in this codebase are forward-only in practice. Before applying migrations, take a dump:
-  ```sh
-  $C exec postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > /srv/hotowo-staging/backups/pre-<release>.dump
-  ```
-  To roll back across a migration, stop `backend`, `worker` and `beat`, restore the dump with `pg_restore --clean`, then start the previous release. Backups and restore drills for a real environment are Package 7 work (`docs/architecture/INFRASTRUCTURE.md`).
+### Rollback across a migration
+
+Migrations in this codebase are forward-only in practice. The previous release cannot run on a newer schema, and `pg_restore --clean` over a migrated database is not a rollback: it neither removes tables or columns that the dump does not know about, nor stops at the first error. The only supported path is **dump before migrating, then restore that dump into an empty database.** Every write made after the dump is lost.
+
+The application writers are `frontend`, `backend`, `worker` and `beat`. The dump and restore scripts refuse to run while any of them is running. Backups go in a directory outside the checkout, checked the same way as the secrets directory.
+
+**Before migrating** to the new release:
+
+```sh
+sudo install -d -m 700 -o deploy -g deploy /srv/hotowo-staging/backups
+export HOTOWO_STAGING_BACKUPS=/srv/hotowo-staging/backups
+$C stop frontend backend worker beat              # nothing writes from here on
+infrastructure/staging/backup-db.sh "pre-$NEW_RELEASE"
+# prints the dump path, size and sha256. Record them with the release.
+# Then build, migrate and start the new release as in "Start and migrate".
+```
+
+`backup-db.sh` writes a custom-format `pg_dump` with mode 600 and accepts it only if `pg_restore --list` can read it.
+
+**To roll back:**
+
+```sh
+export HOTOWO_RELEASE=<release the dump was taken from>
+$C stop frontend backend worker beat              # 1. stop every writer
+infrastructure/staging/restore-db.sh /srv/hotowo-staging/backups/pre-<new release>.dump   # 2. restore
+$C run --rm --no-deps backend python manage.py migrate --check   # 3. exits 0: no unapplied migrations
+$C up -d --no-build --wait                        # 4. start the previous release
+infrastructure/staging/smoke-test.sh              # 5. smoke test
+```
+
+`restore-db.sh` fails closed. It:
+1. refuses while any writer runs, or while any other session is connected to the database;
+2. drops the database and recreates it empty from `template0`, then checks that it holds no relations;
+3. restores with `pg_restore --exit-on-error --single-transaction`.
+
+Any restore error is fatal. The transaction rolls back, the script exits non-zero and the database stays empty, so the previous release cannot start on a half-restored schema. If it fails, do not start the application. Fix the cause and run it again.
+
+**Drill.** `infrastructure/staging/rollback-drill.sh` rehearses this path end to end on **disposable data only**, because it drops and restores the database. CI runs it on every pull request after the smoke test. It:
+1. seeds synthetic data at release A and checks that `backup-db.sh` refuses while writers run;
+2. stops the writers, fingerprints every table and takes the dump;
+3. builds a throwaway revision B: image A plus migration `tenancy/0002_rollback_drill`, which adds the table `drill_newer_schema` and the column `tenancy_organization.drill_newer_column`;
+4. migrates to B, starts and smoke-tests B, and writes data with B (a new organisation, a row in the new table, and renamed A organisations);
+5. checks that `restore-db.sh` refuses while writers run or another session is connected;
+6. checks that a plain `pg_restore` into the non-empty database fails and changes nothing;
+7. restores with `restore-db.sh`;
+8. checks that the table, the column and the migration record are absent, that B's writes are gone, and that every table equals the pre-migration fingerprint;
+9. runs `migrate --check` with release A, starts A and passes `smoke-test.sh`.
+
+Evidence: `docs/audit-logs/staging-stack/rollback-drill.log`.
+
+Backups, retention and restore drills for an environment whose data matters remain Package 7 work (`docs/architecture/INFRASTRUCTURE.md`).
+
 - **Full reset (synthetic data only):** `$C down --volumes` removes the database, broker and mail volumes.
 
 ## Smoke test
@@ -180,7 +243,7 @@ infrastructure/staging/smoke-test.sh
    - the AI provider is `disabled` and the gateway setting is off.
 7. **Mail:** a synthetic invitation reaches the SMTP sink through the worker.
 
-CI runs the same build, artifact check, migrations and smoke test on every pull request (job *Staging stack*), with secrets generated per run from the templates.
+CI runs the preflight tests, the preflight, the same build, artifact check, migrations and smoke test, and the rollback drill on every pull request (job *Staging stack*), with secrets generated per run from the templates.
 
 ## Limitations (not done in this task)
 
@@ -190,5 +253,5 @@ CI runs the same build, artifact check, migrations and smoke test on every pull 
 - **ClamAV signatures are the ones bundled in the pinned image,** with no updates (IMP-082). The CV parser sandbox (IMP-081) and signature updates must be in place before any real candidate file. Real candidate files are out of scope.
 - **Redis has no password:** it is reachable only on the internal network.
 - **Shared rate limits:** all testers share one client IP (IMP-083).
-- **No backups, monitoring or alerting:** those are Package 7.
+- **No scheduled backups, retention, monitoring or alerting:** those are Package 7. The pre-migration dump and the restore path above are manual and are rehearsed only on disposable data.
 - **gunicorn is a new dependency,** approved for this stack. Its worker count is not tuned to the server.
