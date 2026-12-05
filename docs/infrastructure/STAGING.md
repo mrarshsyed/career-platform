@@ -13,7 +13,7 @@ Files:
 | `infrastructure/staging/smtp-sink/smtp_sink.py` | Local SMTP test sink (standard library) |
 | `infrastructure/staging/verify-artifact.sh` | Route check on the exact frontend image |
 | `infrastructure/staging/smoke-test.sh` | Smoke test of the running stack |
-| `infrastructure/staging/preflight.sh` | Fail-closed secret check; run by `compose.sh` before every Compose command |
+| `infrastructure/staging/preflight.sh`, `preflight_env.py` | Fail-closed secret check on the environment Compose resolves; run by `compose.sh` before every Compose command |
 | `infrastructure/staging/compose.sh` | The documented way to run Compose for this stack: preflight, then `docker compose -f compose.yaml` |
 | `infrastructure/staging/backup-db.sh`, `restore-db.sh` | Pre-migration dump, and restore into an empty database (see *Rollback*) |
 | `infrastructure/staging/rollback-drill.sh` | Rollback drill across a real schema change, on disposable data only |
@@ -78,14 +78,19 @@ Replace every `CHANGE_ME` and keep the other values. In particular:
 
 Compose refuses to start without `HOTOWO_STAGING_SECRETS` and `HOTOWO_RELEASE`.
 
-**Preflight (fails closed).** Run every Compose command through `infrastructure/staging/compose.sh`. It runs `preflight.sh` first and starts nothing if the preflight fails. The preflight refuses:
+**Preflight (fails closed).** Run every Compose command through `infrastructure/staging/compose.sh`. It runs `preflight.sh` first and starts nothing if the preflight fails. `compose.sh` refuses `-f`/`--file`, `--env-file` and `--project-directory`, because those would make Compose resolve a different project from the one the preflight checked.
+
+The credential checks run on the **environment Docker Compose itself resolves**. The preflight runs `docker compose config` on the same `compose.yaml` with your shell environment, and checks the values the `backend`, `worker`, `beat` and `postgres` containers will receive. Any env-file syntax Compose accepts is therefore read exactly as Compose reads it: quotes, `export`, inline comments, multi-line values, a repeated key (the last one wins) and `$VAR` substitution. Compose substitutes `$NAME` inside env files, so write a literal `$` in a secret as `$$`. A reference to an unset variable is refused.
+
+The preflight refuses:
 - a secrets directory or env file that is inside the checkout, is the checkout, contains it, or is inside any other Git working tree. Paths are resolved first, so a symlink that leads there is refused too;
 - a relative or missing path, a missing or non-regular env file, or an env file readable by group or others;
-- any `CHANGE_ME` left on a non-comment line;
+- any value containing `CHANGE_ME`, as Compose resolves it (comments are ignored);
+- an env file Compose cannot parse. Only the file name and line number are reported, because Compose's own message can quote the line;
 - a `DJANGO_SECRET_KEY` that is empty, shorter than 50 characters, the template placeholder, or the development key from `backend/config/env.py`;
 - a `POSTGRES_PASSWORD` that is empty, shorter than 16 characters, a template value, or one of the public CI and development passwords committed in this repository. It also refuses passwords that differ between `backend.env` and `postgres.env`, and the same for `POSTGRES_DB` and `POSTGRES_USER`.
 
-It names the variable and the reason and never prints a value. Run `infrastructure/staging/preflight.sh` on its own to check the secrets without touching Docker.
+It names the variable and the reason and never prints a value. Compose's output is kept in a private temporary directory and never shown, because its error messages and unset-variable warnings can quote parts of a secret. Run `infrastructure/staging/preflight.sh` on its own to check the secrets without starting anything. It needs the Docker Compose CLI and `python3`, but not a running Docker daemon.
 
 Django refuses to start without a unique secret key of at least 50 characters, or with `AI_PROVIDER=test` (startup validation, `backend/config/env.py`).
 

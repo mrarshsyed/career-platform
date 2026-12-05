@@ -36,19 +36,6 @@ external_location() {
   printf '%s\n' "$resolved"
 }
 
-# env_value <file> <KEY>: the last KEY=value in a Compose env file, quotes removed.
-# The value is returned on stdout for comparison only; callers must never print it.
-env_value() {
-  local value
-  value="$(awk -v k="$2" 'index($0, k "=") == 1 { v = substr($0, length(k) + 2) } END { print v }' "$1")"
-  value="${value%$'\r'}"
-  case "$value" in
-    \"*\") value="${value#\"}"; value="${value%\"}" ;;
-    \'*\') value="${value#\'}"; value="${value%\'}" ;;
-  esac
-  printf '%s' "$value"
-}
-
 # writers_running: names of application writer services that are running.
 writers_running() {
   local svc running=()
