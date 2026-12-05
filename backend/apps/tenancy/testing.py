@@ -55,6 +55,16 @@ def grant_manage_ai(user) -> User:
     return user
 
 
+def grant_moderate_jobs(user) -> User:
+    """The explicit Package 6D grant an admin needs to place and lift job holds."""
+    from apps.identity.models import PlatformPermissionGrant
+
+    PlatformPermissionGrant.objects.get_or_create(
+        user=user, permission=PlatformPermissionGrant.Permission.MODERATE_JOBS
+    )
+    return user
+
+
 def make_org(slug: str, **extra) -> Organization:
     return Organization.objects.create(name=slug.title(), slug=slug, **extra)
 

@@ -4,9 +4,9 @@ Written and committed **before implementation**. Base: `main` at `8a5f347` (Pack
 
 | Document | Contents |
 |---|---|
-| [API_V1.md](API_V1.md) | Admin moderation routes and changed responses (added with the implementation) |
-| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package (added with the implementation) |
-| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `moderate_jobs` (added with the implementation) |
+| [API_V1.md](API_V1.md) | Admin moderation routes and changed responses |
+| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
+| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `moderate_jobs` |
 
 ## Scope (as approved)
 
@@ -37,7 +37,7 @@ Written and committed **before implementation**. Base: `main` at `8a5f347` (Pack
 | Migration | Change |
 |---|---|
 | `identity.0007` | Adds `moderate_jobs` to the permission choices and check constraint. Grants nobody. |
-| `jobs.0003` (number confirmed at implementation) | Creates `jobs_jobmoderationhold`: `id` UUID, `job` FK (`PROTECT`), `reason` (≤ 1000), `placed_at`, `placed_by` FK, `lifted_at`, `lifted_by` FK; check `lifted_at` and `lifted_by` both set or both null; unique `job` where `lifted_at IS NULL`. Empty; no job changes. |
+| `jobs.0002` | Creates `jobs_jobmoderationhold`: `id` UUID, `job` FK (`PROTECT`), `reason` (≤ 1000), `placed_at`, `placed_by` FK, `lifted_at`, `lifted_by` FK; check `lifted_at` and `lifted_by` both set or both null; unique `job` where `lifted_at IS NULL`. Empty; no job changes. |
 
 ## Screens
 
@@ -47,6 +47,31 @@ Written and committed **before implementation**. Base: `main` at `8a5f347` (Pack
 | `/employer/jobs`, `/employer/jobs/<id>` | A notice that the job is on hold by platform moderation and hidden from candidates. |
 | Candidate screens | Unchanged: held jobs are not found, like any job that is no longer visible. |
 
+### Migration notes
+
+- Both migrations are additive and reversible. `identity.0007` only changes the allowed values of `PlatformPermissionGrant.permission` (choices and the check constraint); `jobs.0002` creates the empty `jobs_jobmoderationhold` table with its indexes and constraints. No data migration; no existing row changes; nobody is granted `moderate_jobs` (tested, M4).
+- Deploy order: run migrations before the new code serves traffic, as usual. Old code ignores the new table, so a rollback of the code alone is safe; reversing `jobs.0002` drops every hold (and its history), and reversing `identity.0007` fails while any `moderate_jobs` grant exists (revoke first).
+- `Job.objects.visible()` gains a `NOT EXISTS` subquery on the new table, served by the partial unique index on `job_id WHERE lifted_at IS NULL`.
+
 ## Implementation status
 
-To be completed with the implementation.
+Implemented as recorded above; no decision changed during implementation. The migration number is `jobs.0002` (the design record said "0003, confirmed at implementation").
+
+| Area | Files |
+|---|---|
+| Model and visibility | `backend/apps/jobs/models.py` (`JobModerationHold`, `visible()`), `migrations/0002_job_moderation_hold.py`; `backend/apps/identity/models.py`, `migrations/0007_…` |
+| Service | `backend/apps/jobs/moderation.py` (`place_hold`, `lift_hold`, `other_blockers`) |
+| API | `backend/apps/jobs/moderation_views.py`, `urls.py`; employer `moderation_hold` field in `serializers.py` / `views.py` |
+| Tests | `backend/apps/jobs/tests/test_moderation.py` (24 tests) |
+| Admin screen | `frontend/src/modules/admin/job-moderation.tsx`, `src/app/admin/jobs/page.tsx`, navigation item *Jobs* available |
+| Employer notice | `frontend/src/modules/employer/job-list.tsx`, `job-editor.tsx`, `jobs-api.ts` |
+| Browser test | `frontend/e2e-fullstack/job-moderation.spec.ts` |
+
+## Limitations
+
+- **No notifications or appeals.** Employers see *On hold by platform moderation* on their job screens but are not told, and cannot see the reason or contest it. Candidates are not told why a job disappeared (they see the existing *This job is not available*).
+- **Applicant review continues** on a held job (DEC-6D-7); existing applications are not paused or withdrawn.
+- **Only published jobs** can be held; drafts, organizations and other content are not moderated here. A hold on a job the employer later closes stays until lifted, with no effect beyond history.
+- **Search** is a case-insensitive substring on title and organization name, at most 200 rows (newest publication first); no pagination, bulk actions or saved filters.
+- **Holds never expire** and there is no review queue or reminder; last write wins between moderators (a second hold or lift is refused `409`).
+- **Reasons** are free text kept in the hold row and the audit log, visible to every `moderate_jobs` holder; no retention rule beyond the audit log's.

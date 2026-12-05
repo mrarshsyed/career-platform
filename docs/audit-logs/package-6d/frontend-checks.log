@@ -1,0 +1,20 @@
+$ pnpm typecheck
+Generating route types...
+✓ Types generated successfully
+exit: 0
+$ pnpm lint
+exit: 0
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+exit: 0
+$ pnpm test
+Not implemented: navigation to another Document
+ Test Files  37 passed (37)
+      Tests  412 passed (412)
+   Start at  20:42:56
+   Duration  13.45s (environment 50%, tests 28%, setup 16%, import 4%, transform 2%)
+Environment  jsdom was created 37 times · 17.46s total, 50% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+exit: 0

@@ -98,6 +98,7 @@ const draft: EmployerJob = {
   published_by: null,
   closed_by: null,
   missing_for_publish: [],
+  moderation_hold: null,
 };
 
 function context(verified: boolean, permissions: JobPermissions, jobs = [draft]): JobsContext {
@@ -154,6 +155,19 @@ describe("JobList", () => {
     await waitFor(() => {
       expect(server.push).toHaveBeenCalledWith("/employer/jobs/new-id");
     });
+  });
+
+  it("marks a job held by platform moderation", async () => {
+    const held: EmployerJob = {
+      ...draft,
+      status: "published",
+      effective_status: "published",
+      moderation_hold: { held: true, held_at: "2026-12-04T10:00:00Z" },
+    };
+    server.context = context(true, OWNER, [held]);
+    render(<JobList />);
+    const table = await screen.findByRole("table", { name: "Jobs at Acme" });
+    expect(within(table).getByText("On hold by moderation")).toBeInTheDocument();
   });
 
   it("hides drafting from read-only roles", async () => {
@@ -215,6 +229,21 @@ describe("JobEditor", () => {
       ),
     ).toBeVisible();
     expect(screen.queryByRole("link", { name: "Applicants" })).toBeNull();
+  });
+
+  it("explains a moderation hold without a reason", async () => {
+    server.job = {
+      ...draft,
+      status: "published",
+      effective_status: "published",
+      moderation_hold: { held: true, held_at: "2026-12-04T10:00:00Z" },
+    };
+    render(<JobEditor jobId={draft.id} />);
+    expect(await screen.findByText("On hold by platform moderation")).toBeInTheDocument();
+    expect(
+      screen.getByText("On hold by platform moderation: not visible to candidates."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/do not lift the hold/)).toBeInTheDocument();
   });
 
   it("shows the Applicants link to verified owners", async () => {

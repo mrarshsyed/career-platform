@@ -250,7 +250,14 @@ export const adminNavigation: AreaNavigation = {
         ),
         item("users", "Users", "users", 6, "Platform user accounts."),
         item("candidates", "Candidates", "user", 6, "Candidate account administration."),
-        item("jobs", "Jobs", "briefcase", 6, "Job moderation across organizations."),
+        item(
+          "jobs",
+          "Jobs",
+          "briefcase",
+          6,
+          "Job moderation across organizations.",
+          "available", // Package 6D: moderation holds
+        ),
       ],
     },
     {

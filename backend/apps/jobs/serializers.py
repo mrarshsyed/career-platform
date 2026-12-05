@@ -93,12 +93,15 @@ def _user_ref(user):
     return {"id": str(user.id), "full_name": user.full_name} if user else None
 
 
-def employer_body(job: Job, *, missing: list[str], visible: bool) -> dict:
+def employer_body(job: Job, *, missing: list[str], visible: bool, held_at=None) -> dict:
     return {
         "id": str(job.id),
         "status": job.status,
         "effective_status": job.effective_status(),
         "visible": visible,
+        # Package 6D (DEC-6D-8): the employer sees that a hold applies and since when;
+        # never the reason or who placed it.
+        "moderation_hold": {"held": True, "held_at": _iso(held_at)} if held_at else None,
         "revision": job.revision,
         "title": job.title,
         "description": job.description,

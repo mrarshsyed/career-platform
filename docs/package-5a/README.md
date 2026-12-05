@@ -117,7 +117,7 @@ No background task, no AI call, no new dependency.
 |---|---|
 | Employer verification | **Implemented:** `tenancy.0002`; `POST /admin/organizations/<id>/verification` (verify, revoke) for platform admins with MFA; `verified_at` and `verified_by` stored; audited; `/admin/organizations` screen with confirmation |
 | Job management | **Implemented:** `apps.jobs` (`jobs.0001`); create, edit, publish, close under `/organization/jobs`, scoped to the active organization, role grants per DEC-5A-3, MFA on every route, optimistic revisions, row locks, database check constraints; audited creation, edits (field names only), publication, refused publication and closing; `/employer/jobs` screens |
-| Job visibility | **Implemented:** `GET /jobs` and `GET /jobs/<id>` for candidates, one `visible()` query evaluated at read time (status, expiry, verification, organization status); not-visible jobs are `404`; allow-listed public fields; `/career/opportunities` screens |
+| Job visibility | **Implemented:** `GET /jobs` and `GET /jobs/<id>` for candidates, one `visible()` query evaluated at read time (status, expiry, verification, organization status; since Package 6D also no active moderation hold); not-visible jobs are `404`; allow-listed public fields; `/career/opportunities` screens |
 | Simulated | **Nothing.** No fixture jobs or organizations exist outside tests; tests and the browser run use synthetic `example.test` accounts |
 | Missing (not in scope) | Matching, applications, pipeline, assignments and delegation, job moderation, reopen and clone, anonymous public job pages and SEO, master data for skills and occupations, employer self-signup, pagination of the employer list |
 

@@ -7,7 +7,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
 from apps.candidates.models import CandidateProfile
@@ -16,14 +16,15 @@ from apps.tenancy.models import Organization
 
 class JobQuerySet(models.QuerySet):
     def visible(self, now=None):
-        """The single definition of a job candidates may see (list and detail alike)."""
+        """The single definition of a job candidates may see (list and detail alike).
+        Package 6D (DEC-6D-4): a job under an active moderation hold is not visible."""
         now = now or timezone.now()
         return self.filter(
             status=Job.Status.PUBLISHED,
             expires_at__gt=now,
             organization__status=Organization.Status.ACTIVE,
             organization__verification_status=Organization.Verification.VERIFIED,
-        )
+        ).exclude(Exists(JobModerationHold.active.filter(job_id=OuterRef("pk"))))
 
 
 def _user_fk():
@@ -120,3 +121,46 @@ class Job(models.Model):
         if self.status == self.Status.PUBLISHED and self.expires_at and self.expires_at <= now:
             return "expired"
         return self.status
+
+
+class ActiveHolds(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(lifted_at__isnull=True)
+
+
+class JobModerationHold(models.Model):
+    """A platform moderation hold on a job (Package 6D, DEC-6D-3). Separate from the
+    employer's lifecycle: no employer write touches this table, and placing or lifting
+    a hold changes neither the job's status nor its revision. A lifted hold stays as
+    history; at most one hold per job is active (unlifted)."""
+
+    REASON_MAX = 1000
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    job = models.ForeignKey(Job, on_delete=models.PROTECT, related_name="moderation_holds")
+    reason = models.CharField(max_length=REASON_MAX)
+    placed_at = models.DateTimeField(default=timezone.now)
+    placed_by = _user_fk()
+    lifted_at = models.DateTimeField(null=True, blank=True)
+    lifted_by = _user_fk()
+
+    objects = models.Manager()
+    active = ActiveHolds()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["job"],
+                condition=Q(lifted_at__isnull=True),
+                name="jobs_one_active_moderation_hold",
+            ),
+            models.CheckConstraint(
+                condition=Q(lifted_at__isnull=True, lifted_by__isnull=True)
+                | Q(lifted_at__isnull=False),
+                name="jobs_hold_lifted_fields",
+            ),
+            models.CheckConstraint(condition=~Q(reason=""), name="jobs_hold_reason_required"),
+        ]
+
+    def __str__(self) -> str:
+        return f"hold on job {self.job_id}"

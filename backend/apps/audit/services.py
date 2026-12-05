@@ -53,6 +53,9 @@ ALLOWED_METADATA = frozenset(
         "skill_id",
         # Package 6C: AI controls (a budget month as YYYY-MM; never prompts or content).
         "period",
+        # Package 6D: job moderation holds (never candidate or application data).
+        "hold_id",
+        "visible",
     }
 )
 

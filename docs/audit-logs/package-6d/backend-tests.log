@@ -1,0 +1,9 @@
+$ ruff check . && ruff format --check .
+All checks passed!
+230 files already formatted
+$ makemigrations --check --dry-run
+No changes detected
+$ python manage.py test --parallel 1
+Found 604 test(s).
+Ran 604 tests in 221.568s
+OK (skipped=4)

@@ -95,7 +95,7 @@ class UserSession(models.Model):
 class PlatformPermissionGrant(models.Model):
     """A named platform permission held by one account (Package 6A, DEC-6A-1;
     ``manage_catalogue`` added in Package 6B, DEC-6B-1; ``manage_ai`` in Package 6C,
-    DEC-6C-1).
+    DEC-6C-1; ``moderate_jobs`` in Package 6D, DEC-6D-1).
 
     Granted and removed only by operator commands. Effective only while the account
     is active, is a platform admin and has verified MFA in the session
@@ -107,6 +107,8 @@ class PlatformPermissionGrant(models.Model):
         MANAGE_CATALOGUE = "manage_catalogue", "Manage occupation and skill master data"
         # Package 6C: AI gateway controls and usage (docs/package-6c/README.md).
         MANAGE_AI = "manage_ai", "Manage AI gateway controls and view AI usage"
+        # Package 6D: job moderation holds (docs/package-6d/README.md).
+        MODERATE_JOBS = "moderate_jobs", "Place and lift moderation holds on jobs"
 
     user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="platform_grants")
     permission = models.CharField(max_length=64, choices=Permission.choices)
@@ -119,7 +121,12 @@ class PlatformPermissionGrant(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(
-                    permission__in=["verify_employers", "manage_catalogue", "manage_ai"]
+                    permission__in=[
+                        "verify_employers",
+                        "manage_catalogue",
+                        "manage_ai",
+                        "moderate_jobs",
+                    ]
                 ),
                 name="identity_platform_grant_permission_valid",
             ),
