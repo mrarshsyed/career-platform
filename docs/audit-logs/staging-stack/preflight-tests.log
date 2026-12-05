@@ -1,0 +1,40 @@
+PASS  valid external synthetic secrets pass (exit 0)
+PASS  an external symlink to an external directory passes (exit 0)
+PASS  unset directory is refused (exit 1)
+PASS  relative path is refused (exit 1)
+PASS  missing directory is refused (exit 1)
+PASS  directory inside the checkout is refused (exit 1)
+PASS  the checkout itself is refused (exit 1)
+PASS  symlink resolving into the checkout is refused (exit 1)
+PASS  symlink to the committed staging directory is refused (exit 1)
+PASS  a parent of the checkout is refused (exit 1)
+PASS  directory inside another git working tree is refused (exit 1)
+PASS  env file symlinked into the checkout is refused (exit 1)
+PASS  unedited templates are refused (exit 1)
+PASS  template Django secret key is refused (exit 1)
+PASS  development Django secret key is refused (exit 1)
+PASS  short Django secret key is refused (exit 1)
+PASS  empty Django secret key is refused (exit 1)
+PASS  template password in postgres.env is refused (exit 1)
+PASS  template password in backend.env is refused (exit 1)
+PASS  public CI database password is refused (exit 1)
+PASS  short database password is refused (exit 1)
+PASS  mismatched database passwords are refused (exit 1)
+PASS  any CHANGE_ME value left is refused (exit 1)
+PASS  missing postgres.env is refused (exit 1)
+PASS  group-readable backend.env is refused (exit 1)
+PASS  export prefix, quotes and an inline comment resolve to the same valid password (exit 0)
+PASS  a short key followed by an inline comment is refused (Compose drops the comment) (exit 1)
+PASS  a key that Compose interpolates to the development key is refused (exit 1)
+PASS  a password with an unescaped $ (unset variable) is refused without naming it (exit 1)
+PASS  a literal $ written as $$ passes (exit 0)
+PASS  an env file Compose cannot parse is refused without echoing the line (exit 1)
+PASS  a later duplicate that empties the key is refused (Compose uses the last value) (exit 1)
+PASS  compose.sh: valid external synthetic secrets pass the preflight and reach docker compose
+PASS  compose.sh up: effective credentials that fail validation are refused before any container starts
+      docker calls: 2 (all 'compose ... config --format json'); hotowo-staging containers before/after: 0/0
+PASS  compose.sh: --env-file is refused before the preflight or docker runs
+PASS  compose.sh: another compose file (-f) is refused before the preflight or docker runs
+PASS  compose.sh refuses before calling docker compose (exit 1)
+
+preflight tests: 37 passed, 0 failed

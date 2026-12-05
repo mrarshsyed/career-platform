@@ -1,0 +1,25 @@
+== 1. The frontend build refuses any environment other than staging or production
+NEXT_PUBLIC_APP_ENV='development' -> build exit 1
+NEXT_PUBLIC_APP_ENV must be staging or production (got 'development')
+NEXT_PUBLIC_APP_ENV='' -> build exit 1
+NEXT_PUBLIC_APP_ENV must be staging or production (got '')
+
+== 2. Headers the Next.js rewrite proxy sends to Django (backend temporarily replaced by a header echo on the private network)
+$ curl http://127.0.0.1:3100/api/v1/health
+$ curl -H "X-Forwarded-For: 203.0.113.9" -H "X-Forwarded-Proto: https" http://127.0.0.1:3100/api/v1/health
+{'host': 'backend:8000', 'x-forwarded-host': '127.0.0.1:3100'}
+{'host': 'backend:8000', 'x-forwarded-for': '203.0.113.9', 'x-forwarded-proto': 'https', 'x-forwarded-host': '127.0.0.1:3100'}
+Result: no X-Forwarded-For is added and client values pass through, so TRUSTED_PROXY_COUNT stays 0 (IMP-083).
+
+== 3. Sign-in over the plain-HTTP loopback port is refused by CSRF (Secure cookies, https-only trusted origin)
+set-cookie: cp_csrftoken=<redacted>; expires=Sat, 04 Dec 2027 06:07:00 GMT; Max-Age=31449600; Path=/; SameSite=Lax; Secure
+$ POST /api/v1/auth/login (synthetic credentials, Origin http://127.0.0.1:3100)
+{"error":{"code":"csrf_failed","message":"CSRF verification failed.","request_id":"<id>"}} HTTP 403
+
+== 4. Secret hygiene in the built images
+backend: env keys: PATH GPG_KEY PYTHON_VERSION PYTHON_SHA256 PYTHONDONTWRITEBYTECODE PYTHONUNBUFFERED PIP_DISABLE_PIP_VERSION_CHECK PIP_NO_CACHE_DIR  
+backend: history lines mentioning proxy/CA/secret values: 0
+backend: user app
+frontend: env keys: PATH NODE_VERSION YARN_VERSION NODE_ENV NEXT_TELEMETRY_DISABLED NEXT_PUBLIC_APP_ENV HOSTNAME PORT  
+frontend: history lines mentioning proxy/CA/secret values: 0
+frontend: user node

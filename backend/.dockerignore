@@ -1,0 +1,11 @@
+# Only the application code goes into the image; never local environments or secrets.
+.venv/
+**/__pycache__/
+*.pyc
+.e2e-mail/
+.env
+.env.*
+*.log
+*.pem
+*.key
+validation.log

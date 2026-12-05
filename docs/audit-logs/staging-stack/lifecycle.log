@@ -1,0 +1,54 @@
+# Local lifecycle run, 2026-12-05T06:04:48Z, development sandbox (Docker 29.9.3, Compose 5.7.1)
+# Images built with the committed Dockerfiles; the sandbox wrapper only adds the agent proxy and its CA as a build secret.
+$ docker compose config --quiet
+valid
+$ build backend (HOTOWO_RELEASE=rc1)
+#12 naming to docker.io/hotowo-staging/backend:rc1 done
+$ build frontend (HOTOWO_RELEASE=rc1)
+#15 [build 1/3] RUN case "staging" in       staging|production) echo "Building with NEXT_PUBLIC_APP_ENV=staging" ;;       *) echo "NEXT_PUBLIC_APP_ENV must be staging or production (got 'staging')" >&2; exit 1 ;;     esac     && test -n "http://backend:8000"
+#19 naming to docker.io/hotowo-staging/frontend:rc1 done
+$ infrastructure/staging/verify-artifact.sh
+image: hotowo-staging/frontend:rc1
+image id: sha256:c76f637e3b284d99ca5fbf6ef5287d83bf3b446c533865259398749979b32457
+NEXT_PUBLIC_APP_ENV in image: staging
+OK: no Design System Studio or shell previews in the staging build (513 output files scanned, /design-system absent); protected routes /career, /employer, /admin present.
+OK: no studio or preview source files in the image
+VERIFIED sha256:c76f637e3b284d99ca5fbf6ef5287d83bf3b446c533865259398749979b32457
+$ docker compose up -d --no-build --wait postgres redis smtp-sink
+ Container hotowo-staging-smtp-sink-init-1 Exited 
+ Container hotowo-staging-smtp-sink-init-1 Exited 
+ Container hotowo-staging-redis-1 Healthy 
+ Container hotowo-staging-postgres-1 Healthy 
+ Container hotowo-staging-smtp-sink-1 Healthy 
+$ docker compose run --rm --no-deps backend python manage.py check --deploy --fail-level WARNING
+System check identified no issues (3 silenced).
+$ docker compose run --rm --no-deps backend python manage.py migrate --noinput
+  Applying otp_totp.0003_add_timestamps... OK
+  Applying otp_static.0001_initial... OK
+  Applying otp_static.0002_throttling... OK
+  Applying otp_static.0003_add_timestamps... OK
+  Applying identity.0002_one_confirmed_mfa_device_per_user... OK
+  Applying identity.0003_usersession_lineage... OK
+  Applying notifications.0001_initial... OK
+  Applying sessions.0001_initial... OK
+(tail of migration output)
+$ docker compose up -d --no-build --wait --wait-timeout 420
+ Container hotowo-staging-backend-1 Healthy 
+ Container hotowo-staging-beat-1 Healthy 
+ Container hotowo-staging-clamav-1 Healthy 
+ Container hotowo-staging-frontend-1 Healthy 
+ Container hotowo-staging-postgres-1 Healthy 
+ Container hotowo-staging-redis-1 Healthy 
+ Container hotowo-staging-smtp-sink-1 Healthy 
+ Container hotowo-staging-worker-1 Healthy 
+$ docker compose ps
+SERVICE          IMAGE                                                                                                  STATUS                      PORTS
+backend          hotowo-staging/backend:rc1                                                                             Up 11 seconds (healthy)     8000/tcp
+beat             hotowo-staging/backend:rc1                                                                             Up 5 seconds                8000/tcp
+clamav           clamav/clamav:1.4@sha256:55e069d518bf0306ed598f1b8a3c686ec48dfa58361af2515ecc95df1ae0e9a8              Up 22 seconds (healthy)     3310/tcp, 7357/tcp
+frontend         hotowo-staging/frontend:rc1                                                                            Up 5 seconds (healthy)      127.0.0.1:3100->3000/tcp
+postgres         postgres:16.11@sha256:468e1f126ca5af849799cda06ac9b03d8090aae9fa5163408b3e8da44fad0702                 Up 37 seconds (healthy)     5432/tcp
+redis            redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738                      Up 37 seconds (healthy)     6379/tcp
+smtp-sink        python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f   Up 36 seconds (healthy)     
+smtp-sink-init   python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f   Exited (0) 21 seconds ago   
+worker           hotowo-staging/backend:rc1                                                                             Up 6 seconds (healthy)      8000/tcp

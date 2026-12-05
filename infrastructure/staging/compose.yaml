@@ -1,0 +1,223 @@
+# Private staging stack (docs/infrastructure/STAGING.md). Repository preparation only:
+# no reverse proxy, TLS, live SES, S3 or Kimi. The frontend is published on loopback
+# only; every other service is on the internal network with no published port.
+#
+#   export HOTOWO_STAGING_SECRETS=/srv/hotowo-staging/secrets   # outside the repository
+#   export HOTOWO_RELEASE=$(git rev-parse --short=12 HEAD)
+#   docker compose -f infrastructure/staging/compose.yaml build
+#   docker compose -f infrastructure/staging/compose.yaml up -d
+name: hotowo-staging
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  logging: *logging
+
+# One image for the API, the worker and beat; read-only root filesystem.
+x-backend: &backend
+  <<: *hardening
+  image: hotowo-staging/backend:${HOTOWO_RELEASE:?set HOTOWO_RELEASE (for example the git commit)}
+  env_file:
+    - ${HOTOWO_STAGING_SECRETS:?set HOTOWO_STAGING_SECRETS to the secrets directory outside the repository}/backend.env
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m,mode=1777
+  cap_drop: [ALL]
+  networks: [private]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:16.11@sha256:468e1f126ca5af849799cda06ac9b03d8090aae9fa5163408b3e8da44fad0702
+    env_file:
+      - ${HOTOWO_STAGING_SECRETS:?set HOTOWO_STAGING_SECRETS}/postgres.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [private]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    <<: *hardening
+    image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    volumes:
+      - redisdata:/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  clamav:
+    <<: *hardening
+    # Signature database bundled in the image; no freshclam (the network is internal).
+    image: clamav/clamav:1.4@sha256:55e069d518bf0306ed598f1b8a3c686ec48dfa58361af2515ecc95df1ae0e9a8
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true"
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 120s
+
+  smtp-sink:
+    <<: *hardening
+    # The CI-pinned Python image running the standard-library sink; no new image.
+    image: python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f
+    command: ["python", "-I", "/sink/smtp_sink.py"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      MAIL_DIR: /mail
+      SMTP_PORT: "1025"
+    volumes:
+      - ./smtp-sink/smtp_sink.py:/sink/smtp_sink.py:ro
+      - maildata:/mail
+    networks: [private]
+    depends_on:
+      smtp-sink-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-I", "/sink/smtp_sink.py", "--check"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Fixes the mail volume's owner for the non-root sink; runs once and exits.
+  smtp-sink-init:
+    image: python:3.13.13-slim-bookworm@sha256:355bfa66770995d7e9a0da4b3473b44d0cb451f6b56f5615ad9c39e3c4eca03f
+    command: ["chown", "10001:10001", "/mail"]
+    volumes:
+      - maildata:/mail
+    network_mode: none
+    restart: "no"
+    logging: *logging
+
+  backend:
+    <<: *backend
+    build:
+      context: ../../backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      clamav: { condition: service_healthy }
+      smtp-sink: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/health', headers={'Host': 'backend'}), timeout=4)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    <<: *backend
+    command:
+      [
+        "celery",
+        "-A",
+        "config",
+        "worker",
+        "--loglevel",
+        "INFO",
+        "--concurrency",
+        "2",
+      ]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "celery -A config inspect ping --destination celery@$$HOSTNAME --timeout 5 >/dev/null",
+        ]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 30s
+
+  beat:
+    <<: *backend
+    command:
+      [
+        "celery",
+        "-A",
+        "config",
+        "beat",
+        "--loglevel",
+        "INFO",
+        "--schedule",
+        "/tmp/celerybeat-schedule",
+      ]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  frontend:
+    <<: *hardening
+    image: hotowo-staging/frontend:${HOTOWO_RELEASE:?set HOTOWO_RELEASE}
+    build:
+      context: ../../frontend
+      args:
+        NEXT_PUBLIC_APP_ENV: staging
+        NEXT_PUBLIC_SITE_URL: https://staging.hotowo.com
+        BACKEND_INTERNAL_URL: http://backend:8000
+    environment:
+      NEXT_PUBLIC_APP_ENV: staging
+      # Server-side session checks call Django directly on the private network.
+      BACKEND_INTERNAL_URL: http://backend:8000
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /app/.next/cache:size=128m,uid=1000,gid=1000
+    cap_drop: [ALL]
+    # Loopback only, for private testing (for example over an SSH tunnel).
+    ports:
+      - "127.0.0.1:${HOTOWO_FRONTEND_PORT:-3100}:3000"
+    networks: [private, edge]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+networks:
+  # No route out: databases, broker, scanner, mail sink and the Django processes.
+  private:
+    internal: true
+  # Only the frontend joins this, so its loopback port can be published.
+  edge: {}
+
+volumes:
+  pgdata:
+  redisdata:
+  maildata:
