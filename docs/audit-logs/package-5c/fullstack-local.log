@@ -1,0 +1,9 @@
+$ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium pnpm exec playwright test -c playwright.fullstack.config.ts pipeline.spec.ts applications.spec.ts jobs.spec.ts --trace off
+(webserver build output omitted)
+Running 3 tests using 1 worker
+
+  ✓  1 [fullstack-chromium] › e2e-fullstack/applications.spec.ts:48:1 › compare, review, apply, snapshot unchanged after a profile edit, withdraw (18.2s)
+  ✓  2 [fullstack-chromium] › e2e-fullstack/jobs.spec.ts:40:1 › draft, verify, publish, visible to candidates, close, no longer visible (21.9s)
+  ✓  3 [fullstack-chromium] › e2e-fullstack/pipeline.spec.ts:49:1 › apply, employer reviews and updates status, candidate sees it and withdraws (16.0s)
+
+  3 passed (1.0m)

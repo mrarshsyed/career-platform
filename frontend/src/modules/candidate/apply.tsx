@@ -28,7 +28,7 @@ import {
 } from "./applications-api";
 import { messageFor } from "./errors";
 import { APPLICATIONS_PATH, Facts, OPPORTUNITIES_PATH } from "./opportunities";
-import { SECTION_LABEL, SharedProfileView } from "./shared-profile";
+import { SECTION_LABEL, SharedProfileView } from "@/components/applications/shared-profile";
 
 export const COVER_NOTE_MAX = 2000;
 

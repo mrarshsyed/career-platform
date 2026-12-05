@@ -3,31 +3,10 @@
  * scoped to the signed-in candidate; another candidate's application is `404`.
  */
 import { api, ApiError } from "@/lib/api/client";
+import type { ApplicationStatus, SharedProfile } from "@/lib/applications/types";
 import type { ApplicationRef, PublicJob } from "./jobs-api";
 
-export interface SharedEntry {
-  readonly [field: string]: string | boolean | null;
-}
-
-/** Exactly what an application shares (`application-snapshot-v1`). */
-export interface SharedProfile {
-  readonly version: number;
-  readonly contact: {
-    readonly full_name: string;
-    readonly email: string;
-    readonly phone: string;
-    readonly city: string;
-    readonly country: string;
-  };
-  readonly headline: string;
-  readonly summary: string;
-  readonly experience: readonly SharedEntry[];
-  readonly education: readonly SharedEntry[];
-  readonly skills: readonly SharedEntry[];
-  readonly languages: readonly SharedEntry[];
-  readonly certifications: readonly SharedEntry[];
-  readonly cover_note: string;
-}
+export type { SharedEntry, SharedProfile } from "@/lib/applications/types";
 
 export interface ApplicationPreview {
   readonly job: PublicJob;
@@ -41,9 +20,11 @@ export interface ApplicationPreview {
 
 export interface ApplicationSummary {
   readonly id: string;
-  readonly status: "submitted" | "withdrawn";
+  readonly status: ApplicationStatus;
   readonly submitted_at: string;
   readonly withdrawn_at: string | null;
+  /** When the status last changed (submission, employer review step or withdrawal). */
+  readonly status_changed_at: string;
   readonly profile_revision: number;
   /** The job as it was when the application was submitted. */
   readonly job: {

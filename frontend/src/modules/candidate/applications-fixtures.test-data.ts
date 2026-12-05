@@ -103,6 +103,7 @@ export const application: Application = {
   status: "submitted",
   submitted_at: "2026-12-05T10:00:00Z",
   withdrawn_at: null,
+  status_changed_at: "2026-12-05T10:00:00Z",
   profile_revision: 7,
   job: {
     id: JOB_ID,

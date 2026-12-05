@@ -4,8 +4,9 @@
  * The candidate's own applications (Package 5B): a list with status, and a detail view
  * that shows exactly what was shared when the application was submitted (the stored
  * snapshot, not the current profile). A submitted application can be withdrawn after
- * a confirmation; a withdrawn one cannot be resubmitted. The employer's side is
- * Package 5C.
+ * a confirmation; a withdrawn one cannot be resubmitted. Package 5C: the status shows
+ * the employer's review step (never their notes or who changed it), and withdrawal is
+ * available from any active status.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -18,22 +19,25 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/loading";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiError } from "@/lib/api/client";
+import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_TONE } from "@/lib/applications/labels";
+import { isActive } from "@/lib/applications/types";
 import { EMPLOYMENT_TYPE_LABEL, formatDate, WORKPLACE_TYPE_LABEL } from "@/lib/jobs/labels";
 import { applicationsApi, type Application, type ApplicationSummary } from "./applications-api";
 import { messageFor } from "./errors";
 import { APPLICATIONS_PATH, OPPORTUNITIES_PATH } from "./opportunities";
-import { SharedProfileView } from "./shared-profile";
+import { SharedProfileView } from "@/components/applications/shared-profile";
 
 const WITHDRAW_MESSAGES: Record<string, string> = {
-  invalid_transition: "This application has already been withdrawn.",
+  invalid_transition:
+    "This application can no longer be withdrawn. Its current status is shown below.",
   throttled: "Too many changes in a short time. Wait a while and try again.",
 };
 
 function StatusBadge({ application }: { readonly application: ApplicationSummary }) {
-  return application.status === "submitted" ? (
-    <Badge tone="info">Submitted</Badge>
-  ) : (
-    <Badge tone="neutral">Withdrawn</Badge>
+  return (
+    <Badge tone={APPLICATION_STATUS_TONE[application.status]}>
+      {APPLICATION_STATUS_LABEL[application.status]}
+    </Badge>
   );
 }
 
@@ -58,6 +62,9 @@ function Dates({ application }: { readonly application: ApplicationSummary }) {
     <p className="text-body-sm text-muted-foreground">
       Submitted {formatDate(application.submitted_at)}
       {application.withdrawn_at && ` · Withdrawn ${formatDate(application.withdrawn_at)}`}
+      {!application.withdrawn_at &&
+        application.status !== "submitted" &&
+        ` · Updated ${formatDate(application.status_changed_at)}`}
       {!application.job_available && " · The job is no longer open"}
     </p>
   );
@@ -198,6 +205,15 @@ export function ApplicationDetail({
               ? (WITHDRAW_MESSAGES[error.code] ?? messageFor(error))
               : messageFor(error),
         });
+        // The status changed elsewhere (for example the employer's decision): show it.
+        if (error instanceof ApiError && error.code === "invalid_transition") {
+          applicationsApi.get(application.id).then(
+            (current) => {
+              setState({ kind: "ready", application: current });
+            },
+            () => undefined,
+          );
+        }
       },
     );
   }
@@ -242,7 +258,7 @@ export function ApplicationDetail({
           <SharedProfileView shared={application.shared} />
         </CardContent>
       </Card>
-      {application.status === "submitted" ? (
+      {isActive(application.status) ? (
         <div className="flex flex-col gap-2">
           <Button
             variant="outline"
@@ -260,7 +276,9 @@ export function ApplicationDetail({
         </div>
       ) : (
         <p className="text-body-sm text-muted-foreground">
-          This application was withdrawn. A job can be applied to once.
+          {application.status === "withdrawn"
+            ? "This application was withdrawn. A job can be applied to once."
+            : "The employer did not select this application. A job can be applied to once."}
         </p>
       )}
       <ConfirmDialog

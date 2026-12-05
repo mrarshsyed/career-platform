@@ -2,7 +2,8 @@
 
 /**
  * One employer job (Package 5A): edit, publish and close, following the transitions
- * in docs/package-5a/README.md. The backend enforces every rule again; this screen
+ * in docs/package-5a/README.md. Owners and admins also get a link to the job's
+ * applicants (Package 5C). The backend enforces every rule again; this screen
  * only shows what the caller's role and the job's state allow.
  */
 import Link from "next/link";
@@ -396,6 +397,14 @@ function Editor({
             >
               {job.status === "draft" ? "Discard draft" : "Close job"}
             </Button>
+          )}
+          {job.status !== "draft" && permissions.view_applicants && (
+            <Link
+              href={`${JOBS_PATH}/${job.id}/applicants`}
+              className="text-primary self-center underline-offset-4 hover:underline"
+            >
+              Applicants
+            </Link>
           )}
           <Link
             href={JOBS_PATH}

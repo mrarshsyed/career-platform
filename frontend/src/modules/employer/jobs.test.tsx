@@ -58,6 +58,7 @@ const OWNER: JobPermissions = {
   edit_published: true,
   publish: true,
   close: true,
+  view_applicants: true,
 };
 const RECRUITER: JobPermissions = {
   create: true,
@@ -65,6 +66,7 @@ const RECRUITER: JobPermissions = {
   edit_published: false,
   publish: false,
   close: false,
+  view_applicants: false,
 };
 
 const draft: EmployerJob = {

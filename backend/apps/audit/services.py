@@ -41,6 +41,9 @@ ALLOWED_METADATA = frozenset(
         "profile_revision",
         # Package 5B: applications (IDs, states and revisions only; never profile values).
         "application_id",
+        # Package 5C: pipeline status changes (never note text).
+        "from_status",
+        "to_status",
     }
 )
 

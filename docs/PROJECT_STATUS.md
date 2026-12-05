@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 5B: Candidate Job Discovery and Applications** |
-| Status | **Three independent review findings fixed (docs/package-5b/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `milestone/package-5b-candidate-applications` from `main` at `c7be8f1` (Package 5A merge, PR #13) |
+| Current task | **Package 5C: Employer Applicant Pipeline** |
+| Status | **Two independent review findings fixed (docs/package-5c/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
+| Branch / base | `milestone/5c-employer-applicant-pipeline` from `main` at `3ff48ed` (Package 5B merge, PR #14) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 5B PR. The owner's answer on the structured requirements contract (IMP-091). The employer applicant pipeline (5C), deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 5C PR. Owner decisions DEC-5C-1 to DEC-5C-6 (job assignments for recruiter and hiring-manager access, IMP-095). Structured requirements (IMP-091), notifications, interviews, offers, deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -18,10 +18,42 @@
 | Staging stack (infrastructure) | ✅ Approved and merged (PR #11, `d53a22b`); not deployed |
 | 4 Career Intelligence | ✅ Approved and merged (PR #12, `8ab0002`) |
 | 5A Employer verification and jobs | ✅ Approved and merged (PR #13, `c7be8f1`) |
-| 5B Candidate job discovery and applications | **Implemented; in review** |
-| 5C Employer applicant pipeline, 6–7 | Not started |
+| 5B Candidate job discovery and applications | ✅ Approved and merged (PR #14, `3ff48ed`) |
+| 5C Employer applicant pipeline | **Implemented; in review** |
+| 6–7 | Not started |
 
-## Package 5B summary
+## Package 5C summary
+
+| Area | Status |
+|---|---|
+| Applicant inbox | **Implemented:** list and detail under `/employer/jobs/<id>/applicants`, showing only the immutable application snapshot |
+| Access | **Implemented:** active organization, active membership, MFA and job scope on every read and write; out of scope `404`; **owners and admins only**, recruiters and hiring managers `403` until job assignments exist (DEC-5C-1) |
+| Pipeline | **Implemented:** submitted → in review → shortlisted; rejection from any active stage; rejection and withdrawal terminal; service, database trigger and UI agree |
+| Withdrawal and concurrency | **Implemented:** candidate withdrawal from any active stage, including on closed jobs; row lock plus application revision; stale updates `409`; a concurrent employer change cannot revive a withdrawn application (real-transaction tests in both orders) |
+| Candidate status | **Implemented:** My Applications shows the current status (rejection reads *Not selected*); no notes, revision or employer identity in candidate responses |
+| Internal notes | **Implemented:** append-only, owners and admins only; never in candidate responses or audit metadata |
+| Audit | `application.status_changed` with actor, application ID, prior and new status; `application.note_added` with IDs only |
+| Migration | `applications.0003_pipeline`; existing submitted and withdrawn records preserved (tested). Rollback is the pre-migration backup and restore; reversing the migration loses all notes (review fix 2) |
+| Simulated | Nothing; synthetic data in tests only |
+| Structured requirements, notifications, interviews, offers, live candidate data, deployment | **Missing (not in scope)** |
+| Design and contracts | `docs/package-5c/` (README with decisions and limitations, API_V1, ACCEPTANCE_TESTS) |
+| Evidence | `audit-logs/package-5c/` |
+
+Register: IMP-095 (owner/admin-only applicant access), IMP-096 (pipeline scope gaps), IMP-097 (review fixes). Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 5C PR, then merge approval.
+2. Decide DEC-5C-1 to DEC-5C-6, in particular the job assignment model that would open applicant access to recruiters and hiring managers (IMP-095).
+3. Separately: structured requirements (IMP-091), notifications, snapshot retention (IMP-093).
+
+---
+
+The following is the earlier status (Package 5B), kept as history, not current authorization:
+
+## Package 5B summary (history)
+
+_Superseded: Package 5B was later approved and merged (PR #14, `3ff48ed`)._
 
 | Area | Status |
 |---|---|

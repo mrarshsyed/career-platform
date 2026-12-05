@@ -1,0 +1,12 @@
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm lint
+> eslint --max-warnings=0 .
+
+$ pnpm typecheck
+Generating route types...
+✓ Types generated successfully
+$ pnpm test
+ Test Files  34 passed (34)
+      Tests  378 passed (378)

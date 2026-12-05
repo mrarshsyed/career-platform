@@ -49,6 +49,8 @@ def permissions_for(membership) -> dict:
         "edit_published": role in PUBLISH_ROLES,
         "publish": role in PUBLISH_ROLES,
         "close": role in PUBLISH_ROLES,
+        # Package 5C (DEC-5C-1): owners and admins until job assignments exist.
+        "view_applicants": role in PUBLISH_ROLES,
     }
 
 

@@ -232,6 +232,7 @@ class RoleTests(JobTestCase):
                 "edit_published": False,
                 "publish": False,
                 "close": False,
+                "view_applicants": False,  # Package 5C, DEC-5C-1
             },
         )
 
