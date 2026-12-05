@@ -37,3 +37,7 @@ axe-core (WCAG 2.2 AA and best practice) passed on `/employer/jobs`, the draft e
 | R1–R5 | `VisibilityTests` (boundary at `expires_at − 1 s`, `expires_at`, `+1 s` with time patched; drafts, closed, expired, revoked and suspended hidden; exact public key set; read permissions; expiry extension), plus pagination |
 
 Negative control: changing the visibility filter from `expires_at > now` to `>=` makes R1 fail (run during development, then reverted).
+
+## CI fix after the first PR run
+
+The required *Staging stack* job failed on `535714b`: `rollback-drill.sh` injected a throwaway migration `tenancy/0002_rollback_drill` that depended on `0001_initial`, so the new real `tenancy/0002_organization_verification` produced two leaf nodes (`CommandError: Conflicting migrations detected`). The drill migration is now `9999_rollback_drill` and depends on the latest tenancy migration read from image A, so it stays the single leaf as migrations are added. Only the drill script and its runbook line changed; the drill's checks are unchanged. Verified by the PR's *Staging stack* job (not run locally).

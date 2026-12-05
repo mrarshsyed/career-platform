@@ -54,7 +54,7 @@ newer_schema_state() { # "<table exists> <column exists> <migration recorded>"
 SELECT to_regclass('public.drill_newer_schema') IS NOT NULL;
 SELECT count(*) > 0 FROM information_schema.columns
  WHERE table_schema = 'public' AND table_name = 'tenancy_organization' AND column_name = 'drill_newer_column';
-SELECT count(*) > 0 FROM django_migrations WHERE app = 'tenancy' AND name = '0002_rollback_drill';
+SELECT count(*) > 0 FROM django_migrations WHERE app = 'tenancy' AND name = '9999_rollback_drill';
 SQL
 }
 
@@ -84,15 +84,21 @@ echo "$dump_report"
 dump="$(echo "$dump_report" | sed -n 's/^dump: //p')"
 [ -s "$dump" ] || die "no dump was written"
 
-step "3. Build revision B = release A + migration tenancy/0002_rollback_drill (outside the checkout)"
+step "3. Build revision B = release A + migration tenancy/9999_rollback_drill (outside the checkout)"
 build_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/hotowo-drill-b.XXXXXX")"
-cat > "$build_dir/0002_rollback_drill.py" <<'PY'
+# Depend on release A's latest tenancy migration, read from image A itself, so the
+# drill migration stays the single leaf as real migrations are added.
+leaf="$(docker run --rm --no-healthcheck --entrypoint python "hotowo-staging/backend:$A" -c \
+  "import os; print(max(f[:-3] for f in os.listdir('apps/tenancy/migrations') if f[:4].isdigit() and f.endswith('.py')))")"
+[ -n "$leaf" ] || die "could not read the latest tenancy migration from release A"
+echo "revision B migration depends on tenancy/$leaf"
+cat > "$build_dir/9999_rollback_drill.py" <<'PY'
 # Throwaway migration used only by infrastructure/staging/rollback-drill.sh.
 from django.db import migrations
 
 
 class Migration(migrations.Migration):
-    dependencies = [("tenancy", "0001_initial")]
+    dependencies = [("tenancy", "LEAF")]
 
     operations = [
         migrations.RunSQL(
@@ -102,9 +108,10 @@ class Migration(migrations.Migration):
         )
     ]
 PY
+sed -i "s/\"LEAF\"/\"$leaf\"/" "$build_dir/9999_rollback_drill.py"
 cat > "$build_dir/Dockerfile" <<DOCKERFILE
 FROM hotowo-staging/backend:$A
-COPY --chown=root:root 0002_rollback_drill.py /app/apps/tenancy/migrations/0002_rollback_drill.py
+COPY --chown=root:root 9999_rollback_drill.py /app/apps/tenancy/migrations/9999_rollback_drill.py
 DOCKERFILE
 docker build -q -t "hotowo-staging/backend:$B" "$build_dir" >/dev/null
 docker tag "hotowo-staging/frontend:$A" "hotowo-staging/frontend:$B"
