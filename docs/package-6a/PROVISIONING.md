@@ -20,7 +20,7 @@ The command refuses an unknown email and an account that is not a platform admin
 
 `python manage.py revoke_platform_permission --email admin@example.test --permission verify_employers`
 
-Takes effect on the admin's next request, including in sessions already open; no sign-out is needed. Removing an account's `platform_admin` role (no command exists today) also makes any grant inert.
+Takes effect on the admin's next request, including in sessions already open; no sign-out is needed. Removal and a verification change are serialized on the admin's account row: if the removal commits first, an attempt already under way is denied and audited (`organization.verification_denied`) and the organization is unchanged; if the verification change started first, the command waits until it has committed, then removes the grant. Removing an account's `platform_admin` role (no command exists today) also makes any grant inert.
 
 ## After deploying Package 6A
 

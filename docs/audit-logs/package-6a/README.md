@@ -13,3 +13,11 @@ Mutation check (not logged as a file): with the organization share lock removed 
 Found and fixed during the local browser run: the paused applicant screen had no level-1 heading (axe `page-has-heading-one`); it now has a page header. `applications.spec.ts` (5B) verified an organization with an admin that lacked the new grant; it now grants it with the operator command. One intermediate local run hit the login rate limit (`429`) from repeated runs against the same backend; the cache was cleared and the final run above is clean.
 
 The local browser run used the sandbox's preinstalled Chromium through the existing `PLAYWRIGHT_CHROMIUM_EXECUTABLE` setting. CI uses its own pinned browser.
+
+## Review fixes (PR #16)
+
+| File | What | Result |
+|---|---|---|
+| `review-fixes-backend-tests.log` | Ruff, `makemigrations --check`, the whole backend suite, the 11 concurrency tests by name (2 new for finding 1, 5 new for finding 2, 4 existing write-path tests), then the two mutation runs: without the user-row lock and grant recheck, and without the share lock on reads | Clean; **526 run, all passed** (6 skipped: Redis and ClamAV not running locally); **11 of 11** concurrency tests passed; mutations: **2 of 2** and **4 of 5** fail as expected (the candidate test is expected to pass either way) |
+
+Frontend unchanged by the review fixes.

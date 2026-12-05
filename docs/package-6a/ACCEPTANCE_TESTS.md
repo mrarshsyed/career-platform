@@ -16,6 +16,8 @@
 | R5 | Candidate during the pause reads list and detail and withdraws an active application (including `in_review`); a rejected one stays `409` |
 | C1 | Concurrency (real transactions): revocation holding the organization lock; an employer status change waits, then gets `403 organization_unverified`; status unchanged |
 | C2 | Concurrency: an employer status change holding the organization share lock; revocation waits, then commits; the change stands |
+| C3 | Review fix 1, both orders (real transactions): grant removal holding the admin's user-row lock, a verification waits, then `403 permission_denied`, organization unchanged, `organization.verification_denied` audited; verification holding the lock, the removal waits, the change stands, the grant is then gone and the next attempt is refused |
+| C4 | Review fix 2, both orders (real transactions): revocation holding the organization lock, a list or detail read waits, then `403 organization_unverified` with no applicant name, email, ID or note text; a list or detail read holding the share lock while building its response (detail including notes), the revocation waits, the read returns `200` with the data, and the next read is `403`; a candidate read is neither blocked nor refused during a revocation |
 | P1 | Audit privacy: verification, denial and grant events hold no snapshot, profile or note text |
 | M1 | Migration creates no grant |
 

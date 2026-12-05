@@ -1,0 +1,83 @@
+$ ruff check . && ruff format --check .
+All checks passed!
+208 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
+$ DJANGO_ENV=test python manage.py test --parallel 1 --noinput (whole backend suite)
+Ran 526 tests in 155.877s
+OK (skipped=6)
+$ DJANGO_ENV=test python manage.py test --verbosity 2 (review-fix concurrency tests)
+  Applying identity.0001_initial... OK
+  Applying tenancy.0001_initial... OK
+  Applying ai.0001_initial... OK
+  Applying ai.0002_gateway_control_row... OK
+  Applying tenancy.0002_organization_verification... OK
+  Applying jobs.0001_initial... OK
+  Applying applications.0001_initial... OK
+  Applying applications.0002_immutable_snapshot_trigger... OK
+  Applying applications.0003_pipeline... OK
+  Applying audit.0001_initial... OK
+  Applying audit.0002_append_only_trigger... OK
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying files.0001_initial... OK
+  Applying files.0002_package3_cv_purposes... OK
+  Applying candidates.0001_initial... OK
+  Applying documents.0001_initial... OK
+  Applying candidates.0002_certification_source_document_and_more... OK
+  Applying core.0001_rate_limit_cache_table... OK
+  Applying documents.0002_cv_versions... OK
+  Applying otp_totp.0001_initial... OK
+  Applying otp_totp.0002_auto_20190420_0723... OK
+  Applying otp_totp.0003_add_timestamps... OK
+  Applying otp_static.0001_initial... OK
+  Applying otp_static.0002_throttling... OK
+  Applying otp_static.0003_add_timestamps... OK
+  Applying identity.0002_one_confirmed_mfa_device_per_user... OK
+  Applying identity.0003_usersession_lineage... OK
+  Applying identity.0004_platformpermissiongrant... OK
+  Applying notifications.0001_initial... OK
+  Applying sessions.0001_initial... OK
+test_removal_first_verification_waits_then_denied_and_audited (apps.administration.tests.test_verification_permission.GrantRemovalConcurrencyTests.test_removal_first_verification_waits_then_denied_and_audited) ... ok
+test_verification_first_removal_waits_and_change_stands (apps.administration.tests.test_verification_permission.GrantRemovalConcurrencyTests.test_verification_first_removal_waits_and_change_stands) ... ok
+Candidate routes take no organization lock: not blocked, not refused. ... ok
+test_detail_first_revocation_waits_for_snapshot_and_notes (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_detail_first_revocation_waits_for_snapshot_and_notes) ... ok
+test_list_first_revocation_waits_for_the_response (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_list_first_revocation_waits_for_the_response) ... ok
+test_revocation_first_detail_waits_then_refused_without_data (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_revocation_first_detail_waits_then_refused_without_data) ... ok
+test_revocation_first_list_waits_then_refused_without_data (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_revocation_first_list_waits_then_refused_without_data) ... ok
+test_c1_revocation_first_note_waits_then_refused (apps.applications.tests.test_review_pause.RevocationConcurrencyTests.test_c1_revocation_first_note_waits_then_refused) ... ok
+test_c1_revocation_first_status_change_waits_then_refused (apps.applications.tests.test_review_pause.RevocationConcurrencyTests.test_c1_revocation_first_status_change_waits_then_refused) ... ok
+test_c2_status_change_first_revocation_waits_and_change_stands (apps.applications.tests.test_review_pause.RevocationConcurrencyTests.test_c2_status_change_first_revocation_waits_and_change_stands) ... ok
+Candidate withdrawal does not touch the organization row, so a revocation in ... ok
+Ran 11 tests in 23.972s
+OK
+
+## Mutation 1: no user-row lock and no grant recheck in the verification transaction
+ERROR: test_removal_first_verification_waits_then_denied_and_audited (apps.administration.tests.test_verification_permission.GrantRemovalConcurrencyTests.test_removal_first_verification_waits_then_denied_and_audited)
+FAIL: test_verification_first_removal_waits_and_change_stands (apps.administration.tests.test_verification_permission.GrantRemovalConcurrencyTests.test_verification_first_removal_waits_and_change_stands)
+AssertionError: False is not true : the grant removal must wait for the verification
+Ran 2 tests in 12.730s
+FAILED (failures=1, errors=1)
+## Mutation 2: applicant reads without the organization share lock
+FAIL: test_detail_first_revocation_waits_for_snapshot_and_notes (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_detail_first_revocation_waits_for_snapshot_and_notes)
+AssertionError: False is not true : the revocation must wait for the read
+FAIL: test_list_first_revocation_waits_for_the_response (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_list_first_revocation_waits_for_the_response)
+AssertionError: False is not true : the revocation must wait for the read
+FAIL: test_revocation_first_detail_waits_then_refused_without_data (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_revocation_first_detail_waits_then_refused_without_data)
+AssertionError: False is not true : the read must wait for the revocation
+FAIL: test_revocation_first_list_waits_then_refused_without_data (apps.applications.tests.test_review_pause.RevocationReadConcurrencyTests.test_revocation_first_list_waits_then_refused_without_data)
+AssertionError: False is not true : the read must wait for the revocation
+Ran 5 tests in 42.066s
+FAILED (failures=4)
