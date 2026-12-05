@@ -6,7 +6,7 @@ Written and committed **before implementation**. Base: `main` at `c92e984` (Pack
 |---|---|
 | [API_V1.md](API_V1.md) | Admin catalogue routes, errors and the approved read interface |
 | [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
-| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `manage_catalogue` (written with the implementation) |
+| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `manage_catalogue` |
 
 ## Scope (as approved)
 
@@ -56,8 +56,35 @@ Actor: the admin. No organization, no target user. New allow-listed metadata key
 
 `/admin/master-data` (navigation item becomes available): occupations and skills lists with a status filter; create form (name, aliases, description); detail with edit, approve and retire (confirmation), links with basis, approve and retire, and the audit history. Admins without the grant see a notice that the screen needs the catalogue-management permission and no data.
 
-## Migration notes (planned)
+## Implementation status
 
-- `identity.0005`: extends the grant's permission choices and check constraint. No row created.
-- `catalogue.0001_initial`: new tables only, empty.
-- After deploying, **nobody can use the catalogue** until an operator grants `manage_catalogue`.
+| Area | Status |
+|---|---|
+| Occupations and skills | **Implemented:** `apps.catalogue` (`Occupation`, `Skill`, term tables); create, edit, approve, retire through `/admin/catalogue/<kind>`; UUIDs kept across renames; optimistic revisions |
+| Duplicates and aliases | **Implemented:** normalized terms (NFKC, case-fold, whitespace) unique per kind among draft and approved entries by a partial unique index; `409 duplicate_name` names the conflicting entry; concurrent creation tested on real transactions |
+| Links | **Implemented:** `OccupationSkillLink` with basis; approval needs a basis (service and database check) and approved ends; retiring an entry retires its open links |
+| Read interface | **Implemented:** `apps.catalogue.published` (approved entries, approved links with approved ends, term resolution). **Not connected** to any consumer |
+| Permission | **Implemented:** `manage_catalogue` grant (`identity.0005`) via the 6A operator commands; every route needs platform admin + MFA + grant, re-read per request; writes recheck the grant under the admin's user-row lock (race tested in both orders and shown to fail without the lock); refused writes audited |
+| Audit | **Implemented:** created, updated (with before and after values), approved, retired for entries and links; history shown per record |
+| Screen | **Implemented:** `/admin/master-data` (navigation item now available) |
+| Candidate data | **Unchanged and tested:** no relation to profiles; candidate-entered titles and skills untouched by catalogue operations |
+| Career Intelligence and job form | **Unchanged:** production career-path gate (IMP-086) still in place; no connection |
+| Simulated | Nothing. Synthetic records in tests only; no catalogue content shipped |
+
+## Migration notes
+
+- `identity.0005_platformpermissiongrant_manage_catalogue`: extends the permission choices and the check constraint. Grants nobody. Reversing it fails while any `manage_catalogue` grant exists: remove those grants first (`revoke_platform_permission`).
+- `catalogue.0001_initial`: creates empty tables. Reversing drops them and all catalogue data; the audit events stay. Take a backup before reversing in any environment holding catalogue data.
+- Both are additive and safe to apply with the application running.
+- **After deploying, nobody can use the catalogue** until an operator grants `manage_catalogue` (PROVISIONING.md).
+
+## Limitations
+
+- **One person can create and approve the same entry**; there is no separate reviewer (four-eyes) rule. Who did what is in the audit history.
+- Approved entries and links stay approved when edited (DEC-6B-7); there is no re-review of edits.
+- Retirement is terminal; there is no merge, un-retire, import, export, bulk edit, versioned snapshot or impact analysis (D-052 later work).
+- Normalization does not catch plurals, abbreviations or spelling variants; those need aliases. Terms are not localized (English only; Arabic names later).
+- Lists return the 500 most recently updated rows without pagination; search is a substring match on normalized names and aliases. History shows the newest 100 events per record and is looked up through audit metadata (no dedicated index).
+- Free-text fields (description, basis) and their audit `changes` are catalogue text; nothing technically stops an admin from typing personal data there. Curators must not.
+- The read interface is Python only; no consumer and no HTTP read route exist yet.
+- Grants are managed only by operator commands (no listing screen), as in 6A. Writes by one admin are serialized on that admin's row.

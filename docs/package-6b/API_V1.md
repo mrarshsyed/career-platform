@@ -14,6 +14,7 @@ All routes under `/api/v1`, session plus CSRF as elsewhere. Every route: `401 no
 | `POST /admin/catalogue/<kind>/<id>/retire` | `{revision}` | entry |
 | `GET /admin/catalogue/links?occupation_id=&skill_id=&status=` | | `{items: [link]}` |
 | `POST /admin/catalogue/links` | `{occupation_id, skill_id, basis?}` | `201` link (draft) |
+| `GET /admin/catalogue/links/<id>` | | link with `history` |
 | `PATCH /admin/catalogue/links/<id>` | `{revision, basis}` | link |
 | `POST /admin/catalogue/links/<id>/approve` | `{revision}` | link |
 | `POST /admin/catalogue/links/<id>/retire` | `{revision}` | link |
@@ -36,7 +37,7 @@ History item: `{event, at, actor, from_status, to_status, changes, reason}`.
 | `entry_retired` | 409 | linking a retired entry |
 | `invalid_transition` | 409 | approving a non-draft, retiring a retired record, editing a retired record |
 | `stale_revision` | 409 | `revision` differs from the stored one |
-| `not_found` | 404 | unknown ID |
+| `not_found` | 404 | unknown ID, unknown kind or action (after the permission checks, so nothing is revealed to callers without the grant) |
 
 ## Read interface (`apps.catalogue.published`, Python)
 

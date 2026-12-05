@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 6A: Admin Permissions and Employer Verification** |
-| Status | **Two independent review findings fixed (docs/package-6a/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `milestone/6a-admin-permissions` from `main` at `ae39d70` (Package 5C merge, PR #15) |
+| Current task | **Package 6B: Occupation and Skills Master Data** |
+| Status | **Implemented; awaiting independent review.** Not merged, not deployed. |
+| Branch / base | `claude/package-6b-master-data-j7m7p9` from `main` at `c92e984` (Package 6A merge, PR #16) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 6A PR. After merge, an operator must grant `verify_employers` before anyone can verify employers (`docs/package-6a/PROVISIONING.md`). Broader admin roles, master data, notifications, deployment: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 6B PR. After merge, an operator must grant `manage_catalogue` before anyone can use the catalogue (`docs/package-6b/PROVISIONING.md`). Connecting the catalogue to Career Intelligence or the employer job form, and production catalogue content: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -20,10 +20,43 @@
 | 5A Employer verification and jobs | ✅ Approved and merged (PR #13, `c7be8f1`) |
 | 5B Candidate job discovery and applications | ✅ Approved and merged (PR #14, `3ff48ed`) |
 | 5C Employer applicant pipeline | ✅ Merged (PR #15, `ae39d70`) |
-| 6A Admin permissions and employer verification | **Implemented; in review** |
+| 6A Admin permissions and employer verification | ✅ Merged (PR #16, `c92e984`) |
+| 6B Occupation and skills master data | **Implemented; in review** |
 | 6 (rest), 7 | Not started |
 
-## Package 6A summary
+## Package 6B summary
+
+| Area | Status |
+|---|---|
+| Occupations and skills | **Implemented:** `/admin/master-data` and `/admin/catalogue/*`: create, edit, approve, retire; stable UUIDs across renames; aliases |
+| Duplicates | **Implemented:** normalized names and aliases unique per kind among draft and approved entries (database partial unique index); `409 duplicate_name` names the conflict; ambiguous aliases impossible |
+| Links | **Implemented:** occupation-to-skill links with a basis, required (and database-checked) before approval; both ends must be approved; retiring an entry retires its open links |
+| Read interface | **Implemented:** `apps.catalogue.published` returns approved data only; **not connected** to Career Intelligence or the job form |
+| Permission | **Implemented:** explicit `manage_catalogue` grant + MFA on every route (6A pattern, operator commands); existing admins get nothing; write/removal race serialized on the admin's row |
+| Audit | **Implemented:** create, edit (before and after), approve, retire; refused writes; no candidate data |
+| Candidate data | **Unchanged:** titles and skills as entered; no relation to the catalogue |
+| Migrations | `identity.0005` (permission choice), `catalogue.0001_initial` (empty tables); grant nothing |
+| Simulated | Nothing; synthetic data in tests only; no catalogue content shipped |
+| Career-path production gate (IMP-086) | **Unchanged, still in place** |
+| Design and contracts | `docs/package-6b/` (README with decisions, migration notes, limitations; API_V1; ACCEPTANCE_TESTS; PROVISIONING) |
+| Evidence | `audit-logs/package-6b/` |
+
+Register: IMP-100. Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 6B PR, then merge approval.
+2. Decide DEC-6B-1 to DEC-6B-11, in particular editing approved entries without re-approval (DEC-6B-7), the Python-only read interface (DEC-6B-9) and whether approval needs a second curator (IMP-100).
+3. After merge on any provisioned environment: grant `manage_catalogue` to designated curators.
+4. Separately: production catalogue content and reference-data licensing (D-052); connecting the catalogue to Career Intelligence and the job form.
+
+---
+
+The following is the earlier status (Package 6A), kept as history, not current authorization:
+
+## Package 6A summary (history)
+
+_Superseded: Package 6A was later merged (PR #16, `c92e984`)._
 
 | Area | Status |
 |---|---|

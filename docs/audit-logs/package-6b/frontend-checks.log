@@ -1,0 +1,21 @@
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm lint
+eslint: 0 problems
+$ pnpm typecheck
+Generating route types...
+✓ Types generated successfully
+$ pnpm test
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ Test Files  35 passed (35)
+      Tests  391 passed (391)
+$ NEXT_PUBLIC_APP_ENV=production pnpm build (route list excerpt)
+✓ Compiled successfully in 142ms
+├ ƒ /admin
+├ ƒ /admin/[section]
+├ ƒ /admin/master-data
+├ ƒ /admin/organizations
+$ NEXT_PUBLIC_APP_ENV=production pnpm verify:studio-excluded
+OK: no Design System Studio or shell previews in the production build (779 output files scanned, /design-system absent); protected routes /career, /employer, /admin present.

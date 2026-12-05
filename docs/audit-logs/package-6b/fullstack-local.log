@@ -1,0 +1,10 @@
+$ pnpm exec playwright test -c playwright.fullstack.config.ts catalogue.spec.ts privileged.spec.ts jobs.spec.ts --trace off
+
+Running 4 tests using 1 worker
+
+  ✓  1 [fullstack-chromium] › e2e-fullstack/catalogue.spec.ts:31:1 › create an occupation and a skill, link them with a basis, approve all three (8.6s)
+  ✓  2 [fullstack-chromium] › e2e-fullstack/jobs.spec.ts:41:1 › draft, verify, publish, visible to candidates, close, no longer visible (22.6s)
+  ✓  3 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:14:1 › an employer owner cannot enter the employer area until MFA succeeds (9.6s)
+  ✓  4 [fullstack-chromium] › e2e-fullstack/privileged.spec.ts:110:1 › a platform administrator needs the explicit role and MFA (4.5s)
+
+  4 passed (56.1s)
