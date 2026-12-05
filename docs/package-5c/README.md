@@ -118,4 +118,27 @@ No background task, AI call, notification or new dependency.
 
 ## Implementation status
 
-_Filled in at the end of the package._
+| Area | Status |
+|---|---|
+| Applicant inbox | **Implemented:** `apps/applications/pipeline.py` and `employer_views.py`; `/employer/jobs/<jobId>/applicants` and `/employer/jobs/<jobId>/applicants/<applicationId>`; *Applicants* link in the job editor for owners and admins |
+| Scope and permissions | **Implemented** as DEC-5C-1: employer membership, MFA, active organization, job in that organization (`404`), owner or admin (`403`), application within that job (`404`) on every read and write |
+| Pipeline | **Implemented:** submitted → in review → shortlisted, rejection from any active stage, terminal rejection and withdrawal; enforced in the service, the database trigger and the UI (only allowed actions shown; rejection behind a confirmation) |
+| Serialization | **Implemented:** `FOR UPDATE` on the application row for employer changes and candidate withdrawal; employer revision check (`409 stale_revision`); tested with real concurrent transactions in both orders, and shown to fail without the row lock |
+| Candidate status | **Implemented:** My Applications shows Submitted, In review, Shortlisted, Not selected or Withdrawn, with the last change date; withdrawal from any active stage; a refused withdrawal reloads the status |
+| Notes | **Implemented:** append-only internal notes; never in candidate responses or audit metadata (tested on every candidate route and every audit row) |
+| Audit | **Implemented:** `application.status_changed` (actor, `application_id`, `job_id`, `from_status`, `to_status`), `application.note_added` (IDs only), `application.withdrawn` gains `from_status` |
+| Migration | `applications.0003_pipeline`; existing submitted and withdrawn rows preserved (test M1); reversible while no row has a 5C status |
+| Simulated | Nothing. Synthetic data in tests only |
+| Recruiter and hiring-manager access, job assignments, notifications, interviews, offers, structured requirements, deployment | **Missing (not in scope)** |
+
+Shared frontend code: the snapshot view moved from `modules/candidate` to `components/applications/shared-profile.tsx` and the application types to `lib/applications/`, because modules may not import from each other (`src/modules/README.md`). No behaviour change for the candidate screens.
+
+## Limitations
+
+- Recruiters and hiring managers cannot see applicants at all until job assignments exist (DEC-5C-1, IMP-095).
+- No notification to the candidate on a status change, or to the employer on withdrawal; the candidate sees the change on their next visit.
+- No reason is recorded for a rejection; the candidate sees *Not selected* (DEC-5C-6).
+- Notes cannot be edited or deleted, and the detail returns at most 200 notes; the applicant list returns the newest 200 applications without pagination, search or filters.
+- No bulk actions, no stage beyond shortlisted (interviews and offers are later packages).
+- Withdrawn and rejected applications keep their snapshot visible to owners and admins; retention and erasure remain open (IMP-093).
+- Applicant contact details in the snapshot (email, phone) are visible to owners and admins as the candidate agreed at submission; no masking.
