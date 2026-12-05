@@ -212,7 +212,7 @@ Any restore error is fatal. The transaction rolls back, the script exits non-zer
 **Drill.** `infrastructure/staging/rollback-drill.sh` rehearses this path end to end on **disposable data only**, because it drops and restores the database. CI runs it on every pull request after the smoke test. It:
 1. seeds synthetic data at release A and checks that `backup-db.sh` refuses while writers run;
 2. stops the writers, fingerprints every table and takes the dump;
-3. builds a throwaway revision B: image A plus migration `tenancy/0002_rollback_drill`, which adds the table `drill_newer_schema` and the column `tenancy_organization.drill_newer_column`;
+3. builds a throwaway revision B: image A plus migration `tenancy/9999_rollback_drill` (depending on the latest tenancy migration in image A, read from the image), which adds the table `drill_newer_schema` and the column `tenancy_organization.drill_newer_column`;
 4. migrates to B, starts and smoke-tests B, and writes data with B (a new organisation, a row in the new table, and renamed A organisations);
 5. checks that `restore-db.sh` refuses while writers run or another session is connected;
 6. checks that a plain `pg_restore` into the non-empty database fails and changes nothing;

@@ -1,0 +1,192 @@
+"use client";
+
+/**
+ * Organizations (Package 5A): manual employer verification by platform
+ * administrators (DEC-5A-1, DEC-5A-2). Verifying records who and when; revoking
+ * hides the organization's published jobs at once. Both are audited by the backend.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { EmptyState } from "@/components/states/status-state";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { LoadingState } from "@/components/ui/loading";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui/table";
+import { api, ApiError } from "@/lib/api/client";
+import { formatDate } from "@/lib/jobs/labels";
+
+export interface AdminOrganization {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly status: "active" | "suspended";
+  readonly member_count: number;
+  readonly verification_status: "unverified" | "verified";
+  readonly verified_at: string | null;
+  readonly verified_by: { readonly id: string; readonly full_name: string } | null;
+  readonly created_at: string;
+}
+
+export const adminApi = {
+  organizations: () => api.get<{ organizations: AdminOrganization[] }>("/admin/organizations"),
+  setVerification: (id: string, action: "verify" | "revoke") =>
+    api.post<AdminOrganization>(`/admin/organizations/${id}/verification`, { action }),
+};
+
+function message(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "invalid_transition") return `${error.message} The list was refreshed.`;
+    return error.message;
+  }
+  return "Something went wrong. Try again later.";
+}
+
+type Pending = { org: AdminOrganization; action: "verify" | "revoke" } | null;
+
+export function OrganizationVerification() {
+  const [rows, setRows] = useState<AdminOrganization[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string } | null>(
+    null,
+  );
+  const [pending, setPending] = useState<Pending>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    adminApi.organizations().then(
+      (body) => {
+        setRows(body.organizations);
+      },
+      (error: unknown) => {
+        setLoadError(message(error));
+      },
+    );
+  }, []);
+  useEffect(load, [load]);
+
+  const apply = (org: AdminOrganization, action: "verify" | "revoke") => {
+    setBusy(org.id);
+    setFeedback(null);
+    adminApi.setVerification(org.id, action).then(
+      (updated) => {
+        setBusy(null);
+        setRows((current) => current?.map((r) => (r.id === updated.id ? updated : r)) ?? null);
+        setFeedback({
+          tone: "success",
+          text:
+            action === "verify"
+              ? `${updated.name} is verified and can publish jobs.`
+              : `Verification revoked for ${updated.name}. Its jobs are no longer visible.`,
+        });
+      },
+      (error: unknown) => {
+        setBusy(null);
+        setFeedback({ tone: "error", text: message(error) });
+        load();
+      },
+    );
+  };
+
+  if (loadError)
+    return (
+      <Alert tone="error" title="Organizations could not be loaded">
+        {loadError}
+      </Alert>
+    );
+  if (!rows) return <LoadingState label="Loading organizations" />;
+  if (rows.length === 0)
+    return <EmptyState title="No organizations" description="No employer is provisioned yet." />;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {feedback && (
+        <Alert tone={feedback.tone} live={feedback.tone === "error" ? "alert" : "status"}>
+          {feedback.text}
+        </Alert>
+      )}
+      <Table caption="Employer organizations">
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Organization</TableHeaderCell>
+            <TableHeaderCell>Account status</TableHeaderCell>
+            <TableHeaderCell>Members</TableHeaderCell>
+            <TableHeaderCell>Verification</TableHeaderCell>
+            <TableHeaderCell>Verified by</TableHeaderCell>
+            <TableHeaderCell>Action</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((org) => {
+            const verified = org.verification_status === "verified";
+            return (
+              <TableRow key={org.id}>
+                <TableCell>
+                  <span className="font-medium">{org.name}</span>
+                  <span className="text-muted-foreground block">{org.slug}</span>
+                </TableCell>
+                <TableCell>
+                  <Badge tone={org.status === "active" ? "neutral" : "warning"}>
+                    {org.status === "active" ? "Active" : "Suspended"}
+                  </Badge>
+                </TableCell>
+                <TableCell>{org.member_count}</TableCell>
+                <TableCell>
+                  <Badge tone={verified ? "success" : "warning"}>
+                    {verified ? "Verified" : "Not verified"}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {org.verified_by
+                    ? `${org.verified_by.full_name}, ${formatDate(org.verified_at)}`
+                    : "—"}
+                </TableCell>
+                <TableCell>
+                  <Button
+                    size="sm"
+                    variant={verified ? "outline" : "primary"}
+                    disabled={busy === org.id}
+                    aria-label={`${verified ? "Revoke verification for" : "Verify"} ${org.name}`}
+                    onClick={() => {
+                      setPending({ org, action: verified ? "revoke" : "verify" });
+                    }}
+                  >
+                    {verified ? "Revoke" : "Verify"}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+        tone={pending?.action === "revoke" ? "destructive" : "default"}
+        title={
+          pending?.action === "revoke"
+            ? `Revoke verification for ${pending.org.name}?`
+            : `Verify ${pending?.org.name ?? ""}?`
+        }
+        description={
+          pending?.action === "revoke"
+            ? "Its published jobs stop being visible immediately. Drafts are kept."
+            : "Confirm that you have checked this organization manually. Its owners and admins will be able to publish jobs. Your name and the time are recorded."
+        }
+        confirmLabel={pending?.action === "revoke" ? "Revoke verification" : "Verify organization"}
+        onConfirm={() => {
+          if (pending) apply(pending.org, pending.action);
+        }}
+      />
+    </div>
+  );
+}

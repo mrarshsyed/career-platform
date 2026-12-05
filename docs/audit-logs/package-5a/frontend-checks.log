@@ -1,0 +1,14 @@
+$ pnpm typecheck
+
+Generating route types...
+✓ Types generated successfully
+$ pnpm lint
+> career-platform-frontend@0.1.0 lint frontend
+> eslint --max-warnings=0 .
+
+$ pnpm format:check
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm test
+ Test Files  31 passed (31)
+      Tests  351 passed (351)

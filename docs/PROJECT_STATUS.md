@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Current task | **Package 4: Career Intelligence** |
-| Status | **Three independent review findings fixed (docs/package-4/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `milestone/package-4-career-intelligence` from `main` at `d53a22b` (staging stack, PR #11; includes Package 3, PR #10) |
+| Current task | **Package 5A: Employer Verification and Jobs** |
+| Status | **Two independent review findings fixed (docs/package-5a/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
+| Branch / base | `milestone/package-5a-employer-jobs` from `main` at `8ab0002` (Package 4 merge, PR #12) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 4 PR. Job matching, applications, employer features, deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
+| Next | Independent review of the Package 5A PR. Matching, applications and the applicant pipeline (later Package 5 checkpoints), deployment, live SES, S3 and Kimi: **not started; each requires explicit approval.** |
 
 | Package | Status |
 |---|---|
@@ -16,10 +16,38 @@
 | 2B Background jobs, private storage, AI gateway | ✅ Approved and merged (PR #9, `322bafe`) |
 | 3 Candidate onboarding, CV and Digital Twin | ✅ Approved and merged (PR #10, `4a25747`) |
 | Staging stack (infrastructure) | ✅ Approved and merged (PR #11, `d53a22b`); not deployed |
-| 4 Career Intelligence | **Implemented; in review** |
-| 5–7 | Not started |
+| 4 Career Intelligence | ✅ Approved and merged (PR #12, `8ab0002`) |
+| 5A Employer verification and jobs | **Implemented; in review** |
+| 5 (matching, applications, pipeline), 6–7 | Not started |
 
-## Package 4 summary
+## Package 5A summary
+
+| Area | Status |
+|---|---|
+| Employer verification | **Implemented:** manual verify and revoke by a platform admin with MFA; who and when recorded; audited; `/admin/organizations` |
+| Job management | **Implemented:** draft → published → closed for the active organization; owners and admins publish, edit published jobs and close; recruiters draft; hiring managers read; MFA, CSRF, revisions, audit; `/employer/jobs` |
+| Job visibility | **Implemented:** `/jobs` list and detail for candidates return only published, unexpired jobs of verified, active organizations, evaluated on every read; `/career/opportunities` (listing only, no matching) |
+| Migrations | `tenancy.0002_organization_verification` (existing organizations start unverified), `jobs.0001_initial` |
+| Simulated | Nothing; synthetic data in tests only |
+| Matching, applications, pipeline, moderation, public job pages, deployment | **Missing (not in scope)** |
+| Design and contracts | `docs/package-5a/` (README with transitions and limitations, API_V1, PERMISSIONS, ACCEPTANCE_TESTS) |
+| Evidence | `audit-logs/package-5a/` |
+
+Register: IMP-089 (provisional role grants) and IMP-090 (scope gaps). Public registration stays closed (D-062).
+
+### Next owner actions
+
+1. Independent review of the Package 5A PR, then merge approval.
+2. Decide the role grants (DEC-5A-1, DEC-5A-3; IMP-089) and whether to open anonymous job pages (DEC-5A-4).
+3. After merge on any provisioned environment: verify existing organizations before they can publish.
+
+---
+
+The following is the earlier status (Package 4), kept as history, not current authorization:
+
+## Package 4 summary (history)
+
+_Superseded: Package 4 was later approved and merged (PR #12, `8ab0002`)._
 
 | Area | Status |
 |---|---|

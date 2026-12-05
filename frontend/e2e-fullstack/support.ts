@@ -27,9 +27,13 @@ function messagesFor(email: string): string[] {
   const files = readdirSync(MAIL_DIR)
     .map((name) => join(MAIL_DIR, name))
     .sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
+  // Django's file backend can write several messages into one file (one per worker
+  // connection), each followed by a line of 79 dashes. Split them, so a link is only
+  // ever taken from a message addressed to this recipient (IMP-087).
+  const header = new RegExp(`^To: ${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\r?$`, "m");
   return files
-    .map((file) => readFileSync(file, "utf8"))
-    .filter((body) => body.includes(`To: ${email}`));
+    .flatMap((file) => readFileSync(file, "utf8").split(/^-{79}$/m))
+    .filter((message) => header.test(message));
 }
 
 /** Newest link to `path` in mail sent to `email`, polling until it arrives. */

@@ -91,7 +91,8 @@ export const candidateNavigation: AreaNavigation = {
           "Opportunities",
           "briefcase",
           5,
-          "Genuine published jobs matched to your profile, with explanations.",
+          "Open jobs from verified employers. Matching to your profile comes later.",
+          "available", // Package 5A: listing only
         ),
         item(
           "applications",
@@ -154,7 +155,14 @@ export const employerNavigation: AreaNavigation = {
       id: "recruitment",
       label: "Recruitment",
       items: [
-        item("jobs", "Jobs", "briefcase", 5, "Create, publish and manage job postings."),
+        item(
+          "jobs",
+          "Jobs",
+          "briefcase",
+          5,
+          "Create, publish and manage job postings.",
+          "available", // Package 5A
+        ),
         item(
           "candidates",
           "Candidates",
@@ -235,8 +243,9 @@ export const adminNavigation: AreaNavigation = {
           "organizations",
           "Organizations",
           "building",
-          6,
-          "Employer organizations, verification and moderation.",
+          5,
+          "Employer organizations and manual verification.",
+          "available", // Package 5A: verification only
         ),
         item("users", "Users", "users", 6, "Platform user accounts."),
         item("candidates", "Candidates", "user", 6, "Candidate account administration."),

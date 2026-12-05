@@ -80,9 +80,18 @@ describe("navigation configuration", () => {
         .map((item) => `${nav.area}:${item.id}`),
     );
     // Package 3: the Career Profile (Digital Twin). Package 4: Career Home, Grow
-    // (paths, gaps and plan) and the read-only Career Agent.
+    // (paths, gaps and plan) and the read-only Career Agent. Package 5A: employer Jobs,
+    // admin Organizations (verification) and candidate Opportunities (listing only).
     expect(available.sort()).toEqual(
-      ["candidate:agent", "candidate:grow", "candidate:home", "candidate:profile"].sort(),
+      [
+        "admin:organizations",
+        "candidate:agent",
+        "candidate:grow",
+        "candidate:home",
+        "candidate:opportunities",
+        "candidate:profile",
+        "employer:jobs",
+      ].sort(),
     );
   });
 

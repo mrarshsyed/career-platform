@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.candidates",
     "apps.documents",
     "apps.careers",
+    "apps.jobs",
 ]
 
 MIDDLEWARE = [
@@ -183,6 +184,8 @@ REST_FRAMEWORK = {
         "cv_version": "30/day",
         # Package 4: Career Agent questions (DEC-4-4).
         "career_agent": "20/hour",
+        # Package 5A: candidate job reads (anti-harvesting).
+        "jobs_read": "600/hour",
     },
 }
 

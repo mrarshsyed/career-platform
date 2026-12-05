@@ -1,0 +1,142 @@
+$ python manage.py test apps.jobs apps.administration apps.tenancy apps.audit --parallel 1 -v 2
+Found 80 test(s).
+Creating test database for alias 'default' ('test_cp_dev')...
+Operations to perform:
+  Synchronize unmigrated apps: careers, django_otp, rest_framework
+  Apply all migrations: ai, audit, auth, candidates, contenttypes, core, documents, files, identity, jobs, notifications, otp_static, otp_totp, sessions, tenancy
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying identity.0001_initial... OK
+  Applying tenancy.0001_initial... OK
+  Applying ai.0001_initial... OK
+  Applying ai.0002_gateway_control_row... OK
+  Applying audit.0001_initial... OK
+  Applying audit.0002_append_only_trigger... OK
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying files.0001_initial... OK
+  Applying files.0002_package3_cv_purposes... OK
+  Applying candidates.0001_initial... OK
+  Applying documents.0001_initial... OK
+  Applying candidates.0002_certification_source_document_and_more... OK
+  Applying core.0001_rate_limit_cache_table... OK
+  Applying documents.0002_cv_versions... OK
+  Applying otp_totp.0001_initial... OK
+  Applying otp_totp.0002_auto_20190420_0723... OK
+  Applying otp_totp.0003_add_timestamps... OK
+  Applying otp_static.0001_initial... OK
+  Applying otp_static.0002_throttling... OK
+  Applying otp_static.0003_add_timestamps... OK
+  Applying identity.0002_one_confirmed_mfa_device_per_user... OK
+  Applying identity.0003_usersession_lineage... OK
+  Applying tenancy.0002_organization_verification... OK
+  Applying jobs.0001_initial... OK
+  Applying notifications.0001_initial... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_options_for_members_only (apps.jobs.tests.test_jobs.OptionsTests.test_options_for_members_only) ... ok
+test_expiry_beyond_90_days_rejected (apps.jobs.tests.test_jobs.PublishRequirementTests.test_expiry_beyond_90_days_rejected) ... ok
+test_expiry_in_past_rejected_at_publish (apps.jobs.tests.test_jobs.PublishRequirementTests.test_expiry_in_past_rejected_at_publish) ... ok
+test_j3_missing_fields_listed (apps.jobs.tests.test_jobs.PublishRequirementTests.test_j3_missing_fields_listed) ... ok
+test_published_job_must_stay_complete (apps.jobs.tests.test_jobs.PublishRequirementTests.test_published_job_must_stay_complete) ... ok
+test_salary_rules (apps.jobs.tests.test_jobs.PublishRequirementTests.test_salary_rules) ... ok
+test_title_required_on_create (apps.jobs.tests.test_jobs.PublishRequirementTests.test_title_required_on_create) ... ok
+test_unknown_fields_rejected (apps.jobs.tests.test_jobs.PublishRequirementTests.test_unknown_fields_rejected) ... ok
+test_failed_audit_write_leaves_no_draft (apps.jobs.tests.test_jobs.ReviewFixTests.test_failed_audit_write_leaves_no_draft) ... 2026-12-05 12:47:58,024 ERROR django.request Internal Server Error: /api/v1/organization/jobs
+ok
+test_page_parameter_is_parsed_safely (apps.jobs.tests.test_jobs.ReviewFixTests.test_page_parameter_is_parsed_safely) ... ok
+test_anonymous_and_non_members (apps.jobs.tests.test_jobs.RoleTests.test_anonymous_and_non_members) ... ok
+test_csrf_required (apps.jobs.tests.test_jobs.RoleTests.test_csrf_required) ... ok
+test_j4_hiring_manager_reads_only (apps.jobs.tests.test_jobs.RoleTests.test_j4_hiring_manager_reads_only) ... ok
+test_j4_recruiter_drafts_only (apps.jobs.tests.test_jobs.RoleTests.test_j4_recruiter_drafts_only) ... ok
+test_j5_mfa_required_on_every_employer_route (apps.jobs.tests.test_jobs.RoleTests.test_j5_mfa_required_on_every_employer_route) ... ok
+test_j6_cross_tenant_reads_and_writes_are_not_found (apps.jobs.tests.test_jobs.TenantIsolationTests.test_j6_cross_tenant_reads_and_writes_are_not_found) ... ok
+test_membership_removed_loses_access (apps.jobs.tests.test_jobs.TenantIsolationTests.test_membership_removed_loses_access) ... ok
+test_draft_can_be_discarded (apps.jobs.tests.test_jobs.TransitionTests.test_draft_can_be_discarded) ... ok
+test_j7_invalid_transitions (apps.jobs.tests.test_jobs.TransitionTests.test_j7_invalid_transitions) ... ok
+test_j7_stale_revision (apps.jobs.tests.test_jobs.TransitionTests.test_j7_stale_revision) ... ok
+test_j8_close_hides_job_everywhere (apps.jobs.tests.test_jobs.TransitionTests.test_j8_close_hides_job_everywhere) ... ok
+test_updates_are_audited_with_field_names_only (apps.jobs.tests.test_jobs.TransitionTests.test_updates_are_audited_with_field_names_only) ... ok
+test_admin_member_can_publish (apps.jobs.tests.test_jobs.VerificationRuleTests.test_admin_member_can_publish) ... ok
+test_j1_unverified_can_draft_but_not_publish (apps.jobs.tests.test_jobs.VerificationRuleTests.test_j1_unverified_can_draft_but_not_publish) ... ok
+test_j2_verified_owner_publishes_and_job_is_visible (apps.jobs.tests.test_jobs.VerificationRuleTests.test_j2_verified_owner_publishes_and_job_is_visible) ... ok
+test_suspended_organization_cannot_publish (apps.jobs.tests.test_jobs.VerificationRuleTests.test_suspended_organization_cannot_publish) ... ok
+test_pagination (apps.jobs.tests.test_jobs.VisibilityTests.test_pagination) ... ok
+test_r1_expiry_boundary (apps.jobs.tests.test_jobs.VisibilityTests.test_r1_expiry_boundary) ... ok
+test_r2_only_visible_jobs_listed (apps.jobs.tests.test_jobs.VisibilityTests.test_r2_only_visible_jobs_listed) ... ok
+test_r3_no_private_fields (apps.jobs.tests.test_jobs.VisibilityTests.test_r3_no_private_fields) ... ok
+test_r4_read_permissions (apps.jobs.tests.test_jobs.VisibilityTests.test_r4_read_permissions) ... ok
+test_r4_writes_not_allowed_on_read_endpoints (apps.jobs.tests.test_jobs.VisibilityTests.test_r4_writes_not_allowed_on_read_endpoints) ... ok
+test_r5_extending_expiry_makes_expired_job_visible_again (apps.jobs.tests.test_jobs.VisibilityTests.test_r5_extending_expiry_makes_expired_job_visible_again) ... ok
+test_anonymous (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_anonymous) ... ok
+test_candidate_denied (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_candidate_denied) ... ok
+test_employer_owner_with_mfa_denied (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_employer_owner_with_mfa_denied) ... ok
+test_platform_admin_needs_mfa (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_platform_admin_needs_mfa) ... ok
+test_platform_admin_with_mfa_allowed (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_platform_admin_with_mfa_allowed) ... ok
+test_revoked_platform_role_denied_next_request (apps.administration.tests.test_admin_access.PlatformAdminAccessTests.test_revoked_platform_role_denied_next_request) ... ok
+test_database_requires_verifier_and_time (apps.administration.tests.test_verification.VerificationTests.test_database_requires_verifier_and_time) ... ok
+test_v1_verify_records_who_and_when (apps.administration.tests.test_verification.VerificationTests.test_v1_verify_records_who_and_when) ... ok
+test_v2_revoke_hides_published_jobs (apps.administration.tests.test_verification.VerificationTests.test_v2_revoke_hides_published_jobs) ... ok
+test_v3_invalid_transitions (apps.administration.tests.test_verification.VerificationTests.test_v3_invalid_transitions) ... ok
+test_v4_only_platform_admins_with_mfa (apps.administration.tests.test_verification.VerificationTests.test_v4_only_platform_admins_with_mfa) ... ok
+test_both_tenants_isolated_symmetrically (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_both_tenants_isolated_symmetrically) ... ok
+test_cannot_modify_other_tenant_record (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_cannot_modify_other_tenant_record) ... ok
+test_cannot_read_other_tenant_record (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_cannot_read_other_tenant_record) ... ok
+test_cannot_select_other_tenant_as_active_organization (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_cannot_select_other_tenant_as_active_organization) ... ok
+test_list_contains_only_own_tenant (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_list_contains_only_own_tenant) ... ok
+test_no_audit_or_change_on_rejected_cross_tenant_writes (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_no_audit_or_change_on_rejected_cross_tenant_writes) ... ok
+test_organization_id_in_body_is_rejected (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_organization_id_in_body_is_rejected) ... ok
+test_query_parameters_cannot_switch_tenant (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_query_parameters_cannot_switch_tenant) ... ok
+test_tampered_session_value_does_not_grant_access (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_tampered_session_value_does_not_grant_access) ... ok
+test_user_in_two_orgs_sees_only_the_active_one (apps.tenancy.tests.test_isolation.TwoTenantIsolationTests.test_user_in_two_orgs_sees_only_the_active_one) ... ok
+test_candidate_private_data_not_reachable_by_employer (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_candidate_private_data_not_reachable_by_employer) ... ok
+test_invalid_values_rejected (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_invalid_values_rejected) ... ok
+test_last_owner_guard_invariant (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_last_owner_guard_invariant) ... ok
+test_owner_rules_and_last_owner_guard (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_owner_rules_and_last_owner_guard) ... ok
+test_removed_membership_loses_access_on_next_request (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_removed_membership_loses_access_on_next_request) ... ok
+test_role_rules (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_role_rules) ... ok
+test_stale_selection_cleared_when_other_membership_remains (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_stale_selection_cleared_when_other_membership_remains) ... ok
+test_suspended_membership_loses_access_on_next_request (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_suspended_membership_loses_access_on_next_request) ... ok
+test_suspended_organization_loses_access (apps.tenancy.tests.test_membership_access.MembershipAccessTests.test_suspended_organization_loses_access) ... ok
+test_provision_member (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provision_member) ... ok
+test_provision_organization_owner (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provision_organization_owner) ... ok
+test_provision_platform_admin (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provision_platform_admin) ... ok
+test_provisioning_revokes_existing_sessions_of_unverified_accounts (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_provisioning_revokes_existing_sessions_of_unverified_accounts) ... ok
+test_resend_invitation_refuses_unprovisioned_accounts (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_resend_invitation_refuses_unprovisioned_accounts) ... ok
+test_resend_invitation_replaces_the_previous_link (apps.tenancy.tests.test_provisioning.ExistingUnverifiedAccountTests.test_resend_invitation_replaces_the_previous_link) ... ok
+test_existing_verified_account_gets_no_invitation_and_still_needs_mfa (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_existing_verified_account_gets_no_invitation_and_still_needs_mfa) ... ok
+test_failed_command_leaves_nothing (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_failed_command_leaves_nothing) ... ok
+test_provision_member_and_one_membership_per_org (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_provision_member_and_one_membership_per_org) ... ok
+test_provision_organization_then_owner_onboards_with_mfa (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_provision_organization_then_owner_onboards_with_mfa) ... ok
+test_provision_platform_admin (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_provision_platform_admin) ... ok
+test_public_registration_never_upgrades_or_creates_member (apps.tenancy.tests.test_provisioning.ProvisioningTests.test_public_registration_never_upgrades_or_creates_member) ... ok
+test_database_trigger_refuses_update_delete_truncate (apps.audit.tests.test_audit.AuditTests.test_database_trigger_refuses_update_delete_truncate) ... ok
+test_log_redaction (apps.audit.tests.test_audit.AuditTests.test_log_redaction) ... ok
+test_metadata_is_allow_listed (apps.audit.tests.test_audit.AuditTests.test_metadata_is_allow_listed) ... ok
+test_model_refuses_update_and_delete (apps.audit.tests.test_audit.AuditTests.test_model_refuses_update_and_delete) ... ok
+test_no_secrets_in_any_audit_event_after_full_flow (apps.audit.tests.test_audit.AuditTests.test_no_secrets_in_any_audit_event_after_full_flow) ... ok
+
+----------------------------------------------------------------------
+Ran 80 tests in 7.743s
+
+OK
+Destroying test database for alias 'default' ('test_cp_dev')...
+$ ruff check . && ruff format --check .
+All checks passed!
+189 files already formatted
+$ DJANGO_ENV=development python manage.py makemigrations --check --dry-run
+No changes detected
