@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Current package | **Package 2B: Background Jobs, Private Storage, and AI Gateway** |
-| Status | **Implemented; awaiting independent review and owner approval.** Not merged, not deployed. |
+| Status | **Independent review findings addressed (IMP-071–IMP-073). Awaiting independent re-review and owner approval.** Not merged, not deployed. |
 | Branch / base | `milestone/package-2b-jobs-storage-ai` from `main` at `053786d` (Package 2A, PR #8) |
-| Date | 2026-12-04 |
+| Date | 2026-12-05 |
 | Next | Package 3. **Not started; requires explicit approval.** |
 
 | Package | Status |
@@ -21,18 +21,18 @@
 | Area | Status |
 |---|---|
 | Background jobs | **Implemented:** Celery 5.7 with a Redis broker; worker and beat processes; JSON tasks, late acknowledgement, no result backend |
-| Transactional email | **Implemented:** a durable PostgreSQL outbox. Verification, recovery and invitation emails are queued in the request transaction and delivered by the worker, with bounded retry, leases, claim tokens and operator commands. 2A recipient rules, expiries, single use and generic responses are preserved (`package-2b/EMAIL_OUTBOX.md`) |
-| Private storage | **Implemented:** private S3 adapter (SSE, presigned GET for `clean/` only, 60 s), server-side ownership and tenant checks, quarantine, ClamAV scanning workflow with retries, operator commands (`package-2b/PRIVATE_STORAGE.md`) |
-| AI gateway | **Implemented:** provider interface, test provider, configurable Kimi adapter, emergency switches, atomic token budgets, timeouts, strict output validation, content-free ledger (`package-2b/AI_GATEWAY.md`) |
+| Transactional email | **Implemented:** a durable PostgreSQL outbox. Verification, recovery and invitation emails are queued in the request transaction (no broker call on the request path) and delivered by a separate dispatcher (beat every 5 seconds, run by a worker), with bounded retry, leases, claim tokens and operator commands. 2A recipient rules, expiries, single use and generic responses are preserved (`package-2b/EMAIL_OUTBOX.md`) |
+| Private storage | **Implemented:** private S3 adapter (SSE, presigned GET for `clean/` only, 60 s), server-side ownership and tenant checks, quarantine, ClamAV scanning workflow with retries, promotion bound to the scanned object (conditional copy plus digest check), operator commands (`package-2b/PRIVATE_STORAGE.md`) |
+| AI gateway | **Implemented:** provider interface, test provider, configurable Kimi adapter (one attempt per call, no automatic retries), emergency switches, atomic token budgets, timeouts, strict output validation, content-free ledger (`package-2b/AI_GATEWAY.md`) |
 | Upload and AI endpoints | **Missing (not authorized):** candidate CV upload and parsing need separate approval (IMP-069) |
 | Live SES, S3 and Kimi | **Missing (not authorized):** verified only against local test infrastructure (IMP-068) |
 | Deployment | **Missing:** Package 7 |
 
-Design record (committed before coding): `package-2b/`. Evidence: `audit-logs/package-2b/README.md`. Register: IMP-050 resolved; new entries IMP-063–IMP-070.
+Design record (committed before coding): `package-2b/`. Evidence: `audit-logs/package-2b/README.md`. Register: new entries IMP-063–IMP-073 (IMP-071–IMP-073 are the independent review findings, resolved pending re-review). IMP-050 stays open until CI and the re-review accept its checks.
 
 ### Next owner actions
 
-1. Independent review of the Package 2B PR, then merge approval.
+1. Independent re-review of PR #9, then merge approval.
 2. Separately: live SES, S3 and Kimi configuration, retention policy (IMP-063), ClamAV hosting (IMP-066), AI cost units (IMP-067), Package 3.
 
 ---
@@ -115,7 +115,7 @@ Milestone 1.3 approved and merged in PR #5, merge SHA `0e07f6296f2a652b223eadccb
 | Current milestone | **1.3: Design Tokens and Brand Foundations** |
 | Status | **Implemented. Awaiting independent review and owner approval.** |
 | Branch / PR | `milestone/1.3-design-foundations` / PR (see below) |
-| Date | 2026-12-04 |
+| Date | 2026-12-05 |
 | Next milestone | 1.4 Shared UI component library. **Not started; requires explicit approval.** |
 
 ## Approved roadmap (D-011)

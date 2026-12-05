@@ -3,24 +3,32 @@ E11, E13, E14). Synthetic accounts and addresses only."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import time
 from datetime import datetime, timedelta
 from unittest import mock
 
+from django.conf import settings
 from django.core import mail
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 from django.utils import timezone
 
-from apps.core.testing import DEFAULT_PASSWORD, ApiClient, ApiTestCase, link_params
+from apps.core.testing import (
+    DEFAULT_PASSWORD,
+    ApiClient,
+    ApiTestCase,
+    dispatcher_stopped,
+    link_params,
+)
 from apps.identity import emails
 from apps.identity.models import User
 from apps.identity.tokens import email_verification_tokens, password_reset_tokens
 from apps.notifications import outbox
 from apps.notifications.models import EmailMessage
-from apps.notifications.testing import RecordingBackend, celery_broker, unpublished
+from apps.notifications.testing import RecordingBackend, celery_broker
 
 State = EmailMessage.State
 NEW_PASSWORD = "another-strong-passphrase-19"
@@ -55,7 +63,7 @@ class OutboxTestCase(ApiTestCase):
         self.client_ = ApiClient()
 
     def queue_reset(self, user) -> EmailMessage:
-        with unpublished():
+        with dispatcher_stopped():
             emails.send_password_reset(user)
         return EmailMessage.objects.latest("created_at")
 
@@ -68,7 +76,7 @@ class OutboxTestCase(ApiTestCase):
 class RequestPathTests(OutboxTestCase):
     def test_request_writes_the_outbox_and_does_no_smtp(self):  # E1
         user = make_candidate()
-        with unpublished():
+        with dispatcher_stopped():
             response = self.client_.post("/auth/password-reset/request", {"email": user.email})
         self.assertEqual(response.status_code, 202)
         self.assertEqual(response.json(), {"status": "reset_requested"})
@@ -87,7 +95,7 @@ class RequestPathTests(OutboxTestCase):
         self.assertError(self.reset_with(params, "yet-another-passphrase-27"), 400, "invalid_token")
 
     def test_each_public_flow_queues_its_message(self):  # E1
-        with unpublished():
+        with dispatcher_stopped():
             self.client_.post("/auth/register", {"email": "new@example.test", "full_name": "N"})
             self.client_.post("/auth/verify-email/resend", {"email": "new@example.test"})
             make_candidate("known@example.test")
@@ -103,7 +111,7 @@ class RequestPathTests(OutboxTestCase):
 
     def test_known_and_unknown_addresses_get_identical_responses(self):  # E2
         make_candidate()
-        with unpublished():
+        with dispatcher_stopped():
             known = self.client_.post(
                 "/auth/password-reset/request", {"email": "grace@example.test"}
             )
@@ -222,7 +230,7 @@ class LinkSafetyTests(OutboxTestCase):
 
     def test_verification_is_not_sent_once_the_account_is_verified(self):  # E7
         user = make_candidate(verified=False)
-        with unpublished():
+        with dispatcher_stopped():
             emails.send_verification(user)
         user.email_verified_at = timezone.now()
         user.save()
@@ -250,7 +258,7 @@ class LinkSafetyTests(OutboxTestCase):
 
     def test_outbox_stores_a_digest_never_the_token_or_body(self):  # E13
         user = make_candidate(verified=False)
-        with unpublished():
+        with dispatcher_stopped():
             emails.send_verification(user)
         outbox.dispatch_due()
         message = EmailMessage.objects.get()
@@ -336,25 +344,61 @@ class AbandonedFinalAttemptTests(OutboxTestCase):
 
 
 class BrokerOutageTests(OutboxTestCase):
-    def test_request_succeeds_quickly_when_the_broker_is_down(self):  # E11
-        user = make_candidate()
-        # Nothing listens on port 1.
-        with (
-            celery_broker("redis://127.0.0.1:1/0"),
-            self.assertLogs("apps.notifications", "WARNING") as logs,
-        ):
-            started = time.monotonic()
-            response = self.client_.post("/auth/password-reset/request", {"email": user.email})
-            elapsed = time.monotonic() - started
-        self.assertEqual(response.status_code, 202)
-        self.assertLess(elapsed, 10)
-        self.assertIn("publish_failed", "\n".join(logs.output))
-        message = EmailMessage.objects.get()
+    """Review finding 2: the public request path never touches the broker."""
+
+    @staticmethod
+    def broker_spies():
+        from celery import Celery
+        from celery.app.task import Task
+        from kombu import Connection
+        from kombu.messaging import Producer
+
+        return [
+            mock.patch.object(Task, "apply_async", autospec=True),
+            mock.patch.object(Celery, "send_task", autospec=True),
+            mock.patch.object(Producer, "publish", autospec=True),
+            mock.patch.object(Connection, "connect", autospec=True),
+        ]
+
+    def test_recovery_during_redis_outage_is_identical_and_makes_no_broker_call(self):  # E11
+        known = make_candidate()
+        client = ApiClient(dispatch=False)
+        spies = self.broker_spies()
+        # Nothing listens on port 1: any broker use would fail or hang.
+        with celery_broker("redis://127.0.0.1:1/0"), contextlib.ExitStack() as stack:
+            mocks = [stack.enter_context(spy) for spy in spies]
+            responses, callbacks = [], []
+            for email in (known.email, "nobody@example.test"):
+                with self.captureOnCommitCallbacks(execute=False) as hooks:
+                    started = time.monotonic()
+                    responses.append(client.post("/auth/password-reset/request", {"email": email}))
+                    elapsed = time.monotonic() - started
+                callbacks.extend(hooks)
+                self.assertLess(elapsed, 2)
+        for spy in mocks:
+            self.assertEqual(spy.call_count, 0, spy)  # no broker call from either request
+        self.assertEqual(callbacks, [])  # nothing deferred to run after the commit
+        known_response, unknown_response = responses
+        self.assertEqual(known_response.status_code, 202)
+        self.assertEqual(
+            (known_response.status_code, known_response.content),
+            (unknown_response.status_code, unknown_response.content),
+        )
+        message = EmailMessage.objects.get()  # only the known address has a message
         self.assertEqual((message.state, message.attempts), (State.PENDING, 0))
         self.assertEqual(mail.outbox, [])
-        # The periodic sweep delivers it.
+        # Once the dispatcher is available it delivers the committed row, once.
         self.assertEqual(outbox.dispatch_due(), 1)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(outbox.dispatch_due(), 0)
+        self.assertEqual([m.to for m in mail.outbox], [[known.email]])
+        params = link_params(mail.outbox[0])
+        confirm = {**params, "new_password": "a-new-synthetic-passphrase-77"}
+        self.assertEqual(client.post("/auth/password-reset/confirm", confirm).status_code, 200)
+
+    def test_the_dispatcher_runs_every_few_seconds(self):
+        entry = settings.CELERY_BEAT_SCHEDULE["dispatch-due-emails"]
+        self.assertEqual(entry["task"], "notifications.dispatch_due_emails")
+        self.assertLessEqual(entry["schedule"], 5)
 
 
 class OperatorCommandTests(OutboxTestCase):
@@ -381,7 +425,7 @@ class OperatorCommandTests(OutboxTestCase):
 
         with self.assertRaises(CommandError):
             self.run_command("retry", str(sent.pk))  # only failed messages
-        with unpublished():
+        with dispatcher_stopped():
             self.assertIn("Re-queued", self.run_command("retry", str(message.pk)))
         message.refresh_from_db()
         self.assertEqual((message.state, message.attempts), (State.PENDING, 0))

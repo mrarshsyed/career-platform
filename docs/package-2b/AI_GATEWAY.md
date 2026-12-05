@@ -25,8 +25,8 @@ Errors (all subclasses of `GatewayError`, each with a stable `code`):
 | `TaskDisabled` / `UnknownTask` | `ai_task_disabled` / `ai_unknown_task` | **No** |
 | `InvalidInput` | `ai_invalid_input` | **No** |
 | `BudgetExceeded` | `ai_budget_exceeded` | **No** |
-| `ProviderTimeout` | `ai_timeout` | Yes; bounded by the task timeout |
-| `ProviderUnavailable` | `ai_provider_unavailable` | Yes; after bounded retries |
+| `ProviderTimeout` | `ai_timeout` | Only by the caller, as a new gateway call with its own reservation; never automatically |
+| `ProviderUnavailable` | `ai_provider_unavailable` | Only by the caller, as a new gateway call with its own reservation; never automatically |
 | `InvalidOutput` | `ai_invalid_output` | Yes; the output was rejected and is never returned |
 
 ## Order of checks (every call)
@@ -37,7 +37,7 @@ Errors (all subclasses of `GatewayError`, each with a stable `code`):
    - **Emergency switch:** the database row `ai.GatewayControl` is enabled. Operators flip it at runtime with `python manage.py ai_gateway disable --reason "…"`; the change is audited and takes effect on the next call in every process (read from the database on each call, not cached).
 3. **Inputs:** validated by the task's input serializer (unknown fields rejected, sizes capped).
 4. **Budget reservation:** atomic, in PostgreSQL (below).
-5. **Provider call:** with the task's timeout and the bounded retry policy.
+5. **Provider call:** exactly one attempt, with the task's timeout. The reservation funds that one attempt.
 6. **Output:**
    - parsed as JSON: one object, size-capped;
    - validated by the task's output serializer, with unknown fields **rejected**.
@@ -107,7 +107,7 @@ class Provider(Protocol):
 | `kimi` | Configurable; **not configured anywhere** in this package | Calls `{AI_KIMI_BASE_URL}/chat/completions` (OpenAI-compatible) with `model = AI_KIMI_MODEL`, `response_format = {"type": "json_object"}`, `max_tokens` and `temperature = 0` |
 
 **Kimi adapter details:**
-- **Retries:** at most 2 attempts, for timeouts, connection errors, `429` and `5xx`, within the task's overall deadline. `4xx` other than `429` is not retried.
+- **No automatic retries** (review finding 3 on PR #9). After a timeout, `429` or `5xx` the provider may already have processed, and billed, the request, and a hidden second attempt would be unfunded. Every failed attempt is settled at the full reservation, because no usage was reported. A caller that wants to retry makes a new gateway call, which passes every check, including a new budget reservation, before the provider is contacted. urllib3's own retries and redirects are also disabled.
 - **Response parsing:** reads `choices[0].message.content` and `usage.prompt_tokens` / `usage.completion_tokens`. Anything else in the response shape is `ProviderError`.
 - **Model:** the default base URL is `https://api.moonshot.ai/v1`. No default model name; the model is chosen after the benchmark that D-027 requires.
 - **Tests:** run against a local fake HTTP server in CI, never against the real API.

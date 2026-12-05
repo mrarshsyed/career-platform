@@ -25,8 +25,8 @@ All tests:
 | E8 | Concurrent workers (PostgreSQL, threads) | Each of N due messages is sent **exactly once** by M concurrent workers |
 | E9 | Failure after dispatch | The worker dies after SMTP accepted the message, before `sent` is recorded. While the lease is valid, no other worker resends. After the lease expires, the sweep resends and records `sent` (documented duplicate) |
 | E10 | Stale worker | A worker whose lease expired and whose message was re-claimed cannot overwrite the outcome (claim token) |
-| E11 | Broker unavailable at enqueue | The request succeeds quickly. The row is `pending`, and the sweep delivers it later |
-| E12 | Real Celery worker over Redis | Register through the API; a Celery worker connected to Redis delivers the email |
+| E11 | Redis unavailable during password recovery (revised after review finding 2) | Known and unknown addresses get identical responses; neither request makes a broker call or registers an on-commit callback; the row is `pending`; the dispatcher delivers it once, after Redis returns (in-process, and with a real beat and worker) |
+| E12 | Real Celery worker over Redis | Register through the API; Celery beat and a worker connected to Redis (the dispatcher) deliver the email |
 | E13 | Logs and storage contain no secrets | The rendered body, token and address are absent from log records and from the outbox row (only the digest is stored) |
 | E14 | Operator commands | `email_outbox list --state failed` shows the failed message, masked; `retry` re-queues only a failed message |
 
@@ -61,10 +61,18 @@ All tests:
 | A6 | Settlement | Reported usage replaces the reservation; missing usage or a timeout charges the full reservation |
 | A7 | Malformed outputs | Non-JSON, a JSON array, unknown fields, missing fields, wrong types or oversized output give `InvalidOutput`. The output is never returned, the ledger says `invalid_output`, and tokens are charged |
 | A8 | Timeout | `ProviderTimeout` within the task timeout plus a small margin (fake slow server) |
-| A9 | Kimi adapter (local fake server) | Correct URL, model, JSON mode, `max_tokens` and `Authorization` header; usage parsed. 429/5xx are retried at most once more; 400 is not retried |
+| A9 | Kimi adapter (local fake server) | Correct URL, model, JSON mode, `max_tokens` and `Authorization` header; usage parsed. Exactly one attempt per call: timeouts, 429, 5xx and 400 are not retried (revised after review finding 3) |
 | A10 | Credentials server-side | The key never appears in the ledger, logs, exception messages, the provider `repr` or the returned result; startup refuses `kimi` without a key, and refuses `http://` in staging and production |
 | A11 | `test` provider in staging or production | Startup validation refuses it |
 | A12 | Input validation | Unknown or oversized inputs are refused before reservation; zero provider calls |
+
+## Review findings on PR #9 (added after implementation)
+
+| # | Test | Expected |
+|---|---|---|
+| R1 | The quarantined object is replaced between the scan and promotion | Stays `quarantined` (`source_changed`); no clean object; no download URL; the retry never reaches `clean`. A refused copy condition (412) has the same result, and the copy request carries `CopySourceIfMatch` with the scanned ETag |
+| R2 | Password recovery during a Redis outage | As E11 |
+| R3 | A budget for exactly one call; the first attempt times out, is rate limited or gets a 5xx | One request reaches the provider; the reservation is charged in full; the next call is refused before the provider |
 
 ## Regression
 

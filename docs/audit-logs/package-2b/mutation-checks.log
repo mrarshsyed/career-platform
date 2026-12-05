@@ -1,0 +1,37 @@
+Mutation checks, 2026-12-05: each regression test is run against a deliberately reintroduced defect, then the fix is restored.
+
+== 1. Finding 2: enqueue publishes the dispatcher task from transaction.on_commit (the reviewed defect) ==
+FAIL: test_recovery_during_redis_outage_is_identical_and_makes_no_broker_call (apps.notifications.tests.test_outbox.BrokerOutageTests.test_recovery_during_redis_outage_is_identical_and_makes_no_broker_call)
+AssertionError: Lists differ: [<function enqueue.<locals>.<lambda> at 0x7f7ed3ae0860>] != []
+Ran 2 tests in 0.047s
+FAILED (failures=1)
+
+== 2. Finding 3: the Kimi adapter from bb0a694 (retries 429/5xx within the deadline) ==
+FAIL: test_rate_limits_and_server_errors_are_not_retried (status=429)
+AssertionError: ProviderUnavailable not raised
+FAIL: test_rate_limits_and_server_errors_are_not_retried (status=500)
+AssertionError: ProviderUnavailable not raised
+FAIL: test_rate_limits_and_server_errors_are_not_retried (status=502)
+AssertionError: ProviderUnavailable not raised
+FAIL: test_rate_limits_and_server_errors_are_not_retried (status=503)
+AssertionError: ProviderUnavailable not raised
+FAIL: test_an_unfunded_retry_never_reaches_the_provider [server error]
+AssertionError: GatewayError not raised
+FAIL: test_an_unfunded_retry_never_reaches_the_provider [rate limited]
+AssertionError: GatewayError not raised
+Ran 12 tests in 12.161s
+FAILED (failures=6)
+
+== 3. Finding 1: promotion from bb0a694 (unconditional copy, no post-copy digest check) ==
+ERROR: test_copy_is_conditional_on_the_etag_of_the_scanned_read
+ERROR: test_refused_copy_condition_keeps_the_file_quarantined
+FAIL: test_object_replaced_between_scan_and_promotion_stays_quarantined
+AssertionError: StoredFile.State.CLEAN != StoredFile.State.QUARANTINED
+FAIL: test_promoted_copy_is_verified_even_if_the_store_ignores_the_condition
+AssertionError: Tuples differ: ('clean', '') != (StoredFile.State.QUARANTINED, 'source_changed')
+Ran 4 tests in 2.485s
+FAILED (failures=2, errors=2)
+
+== Restored: ==
+Ran 18 tests in 14.734s
+OK

@@ -2,7 +2,7 @@
 
 ## What changes for the web request
 
-In 2A the verification, account-exists, password-reset and invitation emails were sent over SMTP inside the request (IMP-050: a timing side channel, and an SMTP outage failed the request). Now the request only writes an outbox row in PostgreSQL and asks Celery to deliver it **after the transaction commits**. The response is unchanged:
+In 2A the verification, account-exists, password-reset and invitation emails were sent over SMTP inside the request (IMP-050: a timing side channel, and an SMTP outage failed the request). Now the request only writes an outbox row in PostgreSQL, inside its transaction. It makes **no broker call** and registers **no on-commit callback**, so Redis is not on the request path at all. A separate dispatcher picks up committed rows (below). The response is unchanged:
 - `202 verification_sent`, `202 reset_requested` and the other generic public responses stay identical for known and unknown emails;
 - the response no longer depends on SMTP at all.
 
@@ -58,20 +58,16 @@ In 2A the verification, account-exists, password-reset and invitation emails wer
 
 ## Delivery mechanics
 
-1. **Enqueue:** `notifications.outbox.enqueue(...)` inserts the row (state `pending`, due now) inside the caller's transaction and registers `transaction.on_commit` to publish `deliver_email(id)` to Celery.
-   - If publishing fails (Redis down), the failure is logged with the message ID only and the request still succeeds.
-   - Publishing uses a short, bounded retry policy, so the request cannot hang on the broker.
-2. **Claim:** a worker locks the row with `SELECT … FOR UPDATE SKIP LOCKED`, but only if it is `pending` and due, or `sending` with an expired lease. In the same transaction it sets `sending`, increments `attempts`, sets a new random `claim_token` and a lease (default 5 minutes), then commits. Two workers can never hold the same message at once.
-3. **Send:** outside any transaction, the worker:
+1. **Enqueue:** `notifications.outbox.enqueue(...)` inserts the row (state `pending`, due now) inside the caller's transaction. Nothing else: no publish, no on-commit hook. A Redis outage therefore cannot slow, fail or change a public response. (Review finding 2 on PR #9: the first version published to Celery from an on-commit callback, which Django runs before the response is returned.)
+2. **Dispatch:** the scheduler (`celery beat`, a separate process) publishes `notifications.dispatch_due_emails` every 5 seconds (`EMAIL_DISPATCH_INTERVAL_SECONDS`). A worker runs it: it claims and delivers due rows from PostgreSQL in batches. A sweep that has not started within one interval expires, so a backlog of sweeps cannot build up while Redis or the worker is down. Typical delivery latency is therefore up to about 5 seconds plus sending time. While Redis is down nothing is dispatched; rows stay `pending` and are delivered on the first sweep after it returns.
+3. **Claim:** a worker locks the row with `SELECT … FOR UPDATE SKIP LOCKED`, but only if it is `pending` and due, or `sending` with an expired lease. In the same transaction it sets `sending`, increments `attempts`, sets a new random `claim_token` and a lease (default 5 minutes), then commits. Two workers can never hold the same message at once.
+4. **Send:** outside any transaction, the worker:
    - loads the account and re-checks the recipient rule, the address and the token digest;
    - renders the message and sends it through Django's email backend (SMTP with a 10-second timeout when deployed).
-4. **Finish:** a conditional update keyed on `id` **and** `claim_token` records the outcome, so a slow worker whose lease expired cannot overwrite the result of the worker that re-claimed the message.
-5. **Sweep:** the scheduler runs `dispatch_due_emails` every 30 seconds. It claims and delivers due messages in batches, which covers:
-   - lost publishes;
-   - retries whose backoff has elapsed;
-   - attempts abandoned by a dead worker (expired lease).
+5. **Finish:** a conditional update keyed on `id` **and** `claim_token` records the outcome, so a slow worker whose lease expired cannot overwrite the result of the worker that re-claimed the message.
+The same sweep also covers retries whose backoff has elapsed and attempts abandoned by a dead worker (expired lease). Two sweeps running at once are safe: claims use `SKIP LOCKED`.
 
-Celery is configured with `acks_late`, `reject_on_worker_lost`, prefetch 1 and no result backend. Task arguments contain only the message UUID.
+Celery is configured with `acks_late`, `reject_on_worker_lost`, prefetch 1 and no result backend. The sweep task takes no arguments, so no message data passes through Redis.
 
 ## Delivery guarantees
 

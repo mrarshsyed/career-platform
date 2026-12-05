@@ -54,8 +54,8 @@ Background and administrative code can store files as the system (no writer), fo
            clamd: OK              clamd: FOUND         scanner unavailable / error /     digest mismatch
            digest matches                              timeout, attempts < max           (object altered)
                  │                      │                      │                              │
-   copy to clean/<id> (SSE),     delete quarantine      back to quarantined with             infected
-   delete quarantine/<id>         object; record        backoff (next_scan_at)              (kept for
+   conditional copy to clean/,   delete quarantine      back to quarantined with             infected
+   verify copy, delete quarantine object; record        backoff (next_scan_at)              (kept for
                  ▼                detection                    │                           investigation,
                clean                    ▼               attempts = max                     never served)
                                     infected                   ▼
@@ -66,6 +66,11 @@ Background and administrative code can store files as the system (no writer), fo
 - **Infected files:** the object is deleted, and the row stays as the record of the detection (audited).
 - **Digest mismatch:** the object changed in quarantine. It is treated as infected (`detection = "digest_mismatch"`) and the object is kept in quarantine for investigation.
 - **Scanner unavailable, error or timeout:** the file stays quarantined. Retries back off at 1, 2, 4, 8, 16 and then 30 minutes; after `max_attempts` (default 6) the file becomes `scan_failed`. It remains quarantined and unretrievable until an operator re-queues it.
+- **Promotion is bound to the scanned object** (review finding 1 on PR #9):
+  - The scanner's bytes come from one `GetObject`; the worker keeps that response's `ETag`.
+  - The copy to `clean/` is a `CopyObject` with `CopySourceIfMatch` set to that ETag, so S3 refuses it (`412 PreconditionFailed`) if the quarantined object was replaced after it was read. Nothing is written.
+  - The promoted copy is then read back and its SHA-256 compared with the digest recorded at upload, which the scan already verified. This catches a store that ignores copy conditions (moto, the local test S3, does) and an ETag collision (with SSE-S3 the ETag is an MD5). A mismatch deletes the copy.
+  - Either failure is `source_changed`: the row returns to `quarantined` with backoff, no download URL is issued, and the next attempt reads the replaced bytes, which fail the upload digest (`infected`, `digest_mismatch`) and are never served.
 - **Clean transition:** the copy to `clean/` succeeds before the quarantine object is deleted and before the row becomes `clean`. A crash between the steps leaves the row `scanning` with an expiring lease. The next attempt rescans the quarantine object if it still exists, or finishes the transition if only the clean copy remains and its digest matches. No partially scanned file is ever served.
 
 ## Scanner

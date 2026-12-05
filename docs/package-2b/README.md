@@ -35,9 +35,9 @@ This folder is the design record. It was written and committed **before** the im
 
 | Process | Command | Role |
 |---|---|---|
-| Web | Django (Package 7 chooses the production server) | API; writes outbox rows and quarantined files and enqueues jobs after commit |
+| Web | Django (Package 7 chooses the production server) | API; writes outbox rows (no broker call on the request path) |
 | Worker | `celery -A config worker` | Delivers emails, scans files |
-| Scheduler | `celery -A config beat` | Periodic sweeps: due emails, due scans and expired leases. They cover a lost or failed enqueue |
+| Scheduler | `celery -A config beat` | The email dispatcher (every 5 seconds) and the scan sweep (every 60 seconds), covering due retries and expired leases. Email depends on it |
 
 No Docker, Compose or deployment files are added. Process supervision and hosting are Package 7.
 

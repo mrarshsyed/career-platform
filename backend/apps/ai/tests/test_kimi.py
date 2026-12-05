@@ -64,21 +64,16 @@ class KimiAdapterTests(ApiTestCase):
         response = provider.complete(request())
         self.assertEqual((response.input_tokens, response.output_tokens), (None, None))
 
-    def test_retries_once_on_rate_limit_or_server_error(self):  # A9
-        for status in (429, 500, 503):
+    def test_rate_limits_and_server_errors_are_not_retried(self):  # A9, review finding 3
+        for status in (429, 500, 502, 503):
             with self.subTest(status=status):
                 server, provider = self.fake(
                     (status, {"error": "busy"}, 0), (200, completion("{}"), 0)
                 )
-                self.assertEqual(provider.complete(request()).text, "{}")
-                self.assertEqual(len(server.requests), 2)
-
-    def test_gives_up_after_two_attempts(self):  # A9
-        server, provider = self.fake((503, {"error": "down"}, 0))
-        with self.assertRaises(ProviderUnavailable) as ctx:
-            provider.complete(request())
-        self.assertEqual(str(ctx.exception), "http_503")
-        self.assertEqual(len(server.requests), 2)
+                with self.assertRaises(ProviderUnavailable) as ctx:
+                    provider.complete(request())
+                self.assertEqual(str(ctx.exception), f"http_{status}")
+                self.assertEqual(len(server.requests), 1)
 
     def test_client_errors_are_not_retried(self):  # A9
         server, provider = self.fake((400, {"error": {"message": f"bad key {KEY}"}}, 0))
@@ -108,7 +103,7 @@ class KimiAdapterTests(ApiTestCase):
         server, provider = self.fake((200, completion("{}"), 3))
         with self.assertRaises(ProviderTimeout):
             provider.complete(request(timeout=1.0))
-        self.assertEqual(len(server.requests), 1)  # no retry without time left
+        self.assertEqual(len(server.requests), 1)  # a timeout is never retried
 
     def test_unreachable_provider_is_unavailable(self):
         provider = KimiProvider("http://127.0.0.1:9/v1", "synthetic-model", KEY)
@@ -160,6 +155,37 @@ class KimiThroughGatewayTests(ApiTestCase):
         row = GatewayRequest.objects.get(pk=ctx.exception.request_id)
         self.assertEqual((row.state, row.error_code), (State.TIMEOUT, "ai_timeout"))
         self.assertLess(row.latency_ms, 2500)
+
+    def test_an_unfunded_retry_never_reaches_the_provider(self):  # review finding 3
+        """A budget for exactly one call: a failed or timed-out attempt is charged in
+        full, the adapter makes no second attempt, and a new call is refused before
+        the provider."""
+        estimate = gateway.estimate_tokens(echo_task().build_messages({"text": "synthetic"}), 100)
+        # (first response, task timeout): the 429 and 5xx cases leave most of the
+        # deadline unused, so an adapter that retried within it would send a second
+        # request here.
+        for label, (first, timeout) in {
+            "timeout": ((200, completion('{"answer": "late"}'), 3), 1),
+            "server error": ((503, {"error": "busy"}, 0), 5),
+            "rate limited": ((429, {"error": "slow down"}, 0), 5),
+        }.items():
+            with self.subTest(label):
+                registry.register(echo_task(timeout_seconds=timeout))
+                GatewayRequest.objects.all().delete()
+                budget = set_budget("user", estimate, user=self.user)
+                server = FakeKimi([first, (200, completion('{"answer": "retry"}'), 0)])
+                self.addCleanup(server.close)
+                with self.gateway_settings(server):
+                    with self.assertRaises(gateway.GatewayError) as ctx:
+                        gateway.run("synthetic.echo", {"text": "synthetic"}, actor=self.user)
+                    self.assertEqual(len(server.requests), 1)  # no automatic retry
+                    row = GatewayRequest.objects.get(pk=ctx.exception.request_id)
+                    self.assertEqual(row.charged_tokens, estimate)  # ambiguous: charged in full
+                    budget.refresh_from_db()
+                    self.assertEqual((budget.used_tokens, budget.reserved_tokens), (estimate, 0))
+                    with self.assertRaises(gateway.BudgetExceeded):
+                        gateway.run("synthetic.echo", {"text": "synthetic"}, actor=self.user)
+                self.assertEqual(len(server.requests), 1)  # the retry was never sent
 
     def test_key_never_reaches_ledger_logs_errors_or_results(self):  # A10
         outcomes = [

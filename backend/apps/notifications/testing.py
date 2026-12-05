@@ -5,11 +5,8 @@ from __future__ import annotations
 import smtplib
 import threading
 from contextlib import contextmanager
-from unittest import mock
 
 from django.core.mail.backends.base import BaseEmailBackend
-
-from . import outbox
 
 
 class RecordingBackend(BaseEmailBackend):
@@ -74,10 +71,3 @@ def celery_broker(url: str | None = None, *, eager: bool = False):
     finally:
         conf.task_always_eager, conf.broker_url = saved
         reset()
-
-
-@contextmanager
-def unpublished():
-    """Queue messages without asking a worker to deliver them."""
-    with mock.patch.object(outbox, "publish"):
-        yield

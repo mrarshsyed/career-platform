@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import unittest
+from contextlib import contextmanager
 
 from django.core import mail
 from django.core.cache import cache
@@ -18,11 +19,42 @@ API = "/api/v1"
 DEFAULT_PASSWORD = "correct-horse-battery-staple-42"
 
 
+# The separate email dispatcher, modelled in tests: one pass after each test request
+# has returned its response (in production, the beat sweep run by a worker). Tests of
+# the request path itself stop it with ``dispatcher_stopped()`` or ``dispatch=False``.
+_DISPATCHER = {"running": True}
+
+
+def run_email_dispatcher() -> int:
+    from apps.notifications import outbox
+
+    return outbox.dispatch_due() if _DISPATCHER["running"] else 0
+
+
+@contextmanager
+def dispatcher_stopped():
+    """Leave queued emails in the outbox: no dispatcher pass after requests."""
+    previous = _DISPATCHER["running"]
+    _DISPATCHER["running"] = False
+    try:
+        yield
+    finally:
+        _DISPATCHER["running"] = previous
+
+
+@contextmanager
+def then_dispatched():
+    """Run the block (for example an operator command), then one dispatcher pass."""
+    yield
+    run_email_dispatcher()
+
+
 class ApiClient:
     """Behaves like the browser frontend: session cookie plus the CSRF header."""
 
-    def __init__(self):
+    def __init__(self, *, dispatch: bool = True):
         self.http = Client(enforce_csrf_checks=True)
+        self.dispatch = dispatch
 
     def csrf(self) -> str:
         self.http.get(f"{API}/auth/csrf")
@@ -40,10 +72,10 @@ class ApiClient:
             # Like fetch() without a body: empty body (the test client would otherwise
             # send an empty multipart form).
             kwargs = {"data": b"", "content_type": "application/json"}
-        # Run on-commit hooks after the request, as a worker would after the response:
-        # with eager Celery in tests, queued emails are delivered at this point.
-        with TestCase.captureOnCommitCallbacks(execute=True):
-            return getattr(self.http, method)(f"{API}{path}", **kwargs, **headers)
+        response = getattr(self.http, method)(f"{API}{path}", **kwargs, **headers)
+        if self.dispatch:
+            run_email_dispatcher()  # after the response, never inside the request
+        return response
 
     def get(self, path, **extra):
         return self.request("get", path, **extra)
@@ -67,9 +99,9 @@ class ApiClient:
 
 
 def delivered(send, *args):
-    """Queue an email with ``send`` and deliver it as the worker would after commit."""
-    with TestCase.captureOnCommitCallbacks(execute=True):
-        send(*args)
+    """Queue an email with ``send``, then let the dispatcher deliver it."""
+    send(*args)
+    run_email_dispatcher()
 
 
 def link_params(message) -> dict:

@@ -9,6 +9,7 @@ chain and are never read into settings.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from urllib.parse import quote
 
 import boto3
@@ -25,6 +26,19 @@ class StorageUnavailable(Exception):
 
 class ObjectMissing(Exception):
     pass
+
+
+class SourceChanged(Exception):
+    """A conditional copy was refused: the source is no longer the object that was read."""
+
+
+@dataclass
+class ObjectRead:
+    """One GET of an object: its ETag and its bytes, from the same response, so the
+    ETag identifies exactly the bytes that were read."""
+
+    etag: str
+    chunks: Iterator[bytes]
 
 
 def _wrap(exc: Exception) -> StorageUnavailable:
@@ -75,15 +89,22 @@ class S3Storage:
             raise _wrap(exc) from exc
         return True
 
-    def iter_chunks(self, key: str, chunk_size: int) -> Iterator[bytes]:
+    def read(self, key: str, chunk_size: int) -> ObjectRead:
         try:
-            body = self.client.get_object(Bucket=self.bucket, Key=key)["Body"]
+            response = self.client.get_object(Bucket=self.bucket, Key=key)
         except ClientError as exc:
             if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey"):
                 raise ObjectMissing(key) from exc
             raise _wrap(exc) from exc
         except BotoCoreError as exc:
             raise _wrap(exc) from exc
+        return ObjectRead(
+            etag=response["ETag"],
+            chunks=self._stream(response["Body"], chunk_size),
+        )
+
+    @staticmethod
+    def _stream(body, chunk_size: int) -> Iterator[bytes]:
         try:
             yield from body.iter_chunks(chunk_size)
         except (BotoCoreError, ClientError) as exc:
@@ -91,17 +112,33 @@ class S3Storage:
         finally:
             body.close()
 
-    def copy(self, source: str, destination: str) -> None:
+    def iter_chunks(self, key: str, chunk_size: int) -> Iterator[bytes]:
+        yield from self.read(key, chunk_size).chunks
+
+    def copy(self, source: str, destination: str, *, etag: str) -> None:
+        """Copy the source only while it is still the object that was read: S3 checks
+        ``CopySourceIfMatch`` against the source's current ETag and refuses the copy
+        (412) if it changed. A refused condition raises ``SourceChanged``; nothing is
+        written."""
         try:
             self.client.copy_object(
                 Bucket=self.bucket,
                 Key=destination,
                 CopySource={"Bucket": self.bucket, "Key": source},
+                CopySourceIfMatch=etag,
                 ContentType="application/octet-stream",
                 MetadataDirective="REPLACE",
                 **self._sse,
             )
-        except (BotoCoreError, ClientError) as exc:
+        except ClientError as exc:
+            error = exc.response.get("Error", {}).get("Code")
+            status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            if error in ("PreconditionFailed", "412") or status == 412:
+                raise SourceChanged(source) from exc
+            if error in ("NoSuchKey", "404"):
+                raise SourceChanged(source) from exc
+            raise _wrap(exc) from exc
+        except BotoCoreError as exc:
             raise _wrap(exc) from exc
 
     def delete(self, key: str) -> None:

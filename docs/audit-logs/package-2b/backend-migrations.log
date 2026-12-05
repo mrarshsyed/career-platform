@@ -1,4 +1,4 @@
-$ python manage.py makemigrations --check --dry-run
+$ python manage.py makemigrations --check --dry-run   (review round: no new migrations)
 No changes detected
 
 $ python manage.py migrate --noinput   (on a fresh, empty database; Package 2B migrations shown)

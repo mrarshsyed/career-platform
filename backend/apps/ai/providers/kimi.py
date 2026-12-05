@@ -1,5 +1,11 @@
 """Kimi adapter: the OpenAI-compatible chat completions endpoint over urllib3.
 
+One provider attempt per call, never an automatic retry: after a timeout, 429 or 5xx
+the provider may already have processed (and billed) the request, and the gateway's
+budget reservation funds exactly one attempt. The gateway charges the full
+reservation for every failed attempt. Retrying is the caller's decision, through a new
+gateway call with its own reservation.
+
 The API key is used only in the Authorization header of requests to the configured
 base URL. It never appears in exceptions, logs, ``repr`` or return values; error
 bodies from the provider are discarded, and only HTTP status codes are reported.
@@ -22,9 +28,6 @@ from . import (
     ProviderTimeout,
     ProviderUnavailable,
 )
-
-MAX_ATTEMPTS = 2
-MIN_RETRY_BUDGET = 1.0  # seconds left in the deadline needed to try again
 
 
 class KimiProvider:
@@ -50,18 +53,10 @@ class KimiProvider:
         if request.json_mode:
             body["response_format"] = {"type": "json_object"}
         payload = json.dumps(body).encode()
-        last: Exception | None = None
-        for _attempt in range(MAX_ATTEMPTS):
-            remaining = deadline - time.monotonic()
-            if remaining <= 0 or (last is not None and remaining < MIN_RETRY_BUDGET):
-                break
-            try:
-                return self._attempt(payload, remaining)
-            except (ProviderTimeout, ProviderUnavailable) as exc:
-                last = exc
-        if isinstance(last, ProviderUnavailable):
-            raise last
-        raise ProviderTimeout("timeout")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProviderTimeout("timeout")
+        return self._attempt(payload, remaining)
 
     def _attempt(self, payload: bytes, remaining: float) -> ProviderResponse:
         try:

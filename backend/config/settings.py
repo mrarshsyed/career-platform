@@ -212,18 +212,23 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TIMEZONE = "UTC"
 CELERY_BROKER_CONNECTION_TIMEOUT = 2
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
-# Publishing happens after a request's transaction commits; it must never hang the
-# request when Redis is down. The periodic sweep delivers anything not published.
+# Publishing must never hang its caller when Redis is down. Web requests publish
+# nothing for email (the beat sweep below is the outbox dispatcher); the file-scan
+# publish after storing a file uses this policy, and the scan sweep is its backstop.
 CELERY_TASK_PUBLISH_RETRY_POLICY = {
     "max_retries": 2,
     "interval_start": 0,
     "interval_step": 0.2,
     "interval_max": 0.5,
 }
+EMAIL_DISPATCH_INTERVAL_SECONDS = 5.0
 CELERY_BEAT_SCHEDULE = {
+    # The email outbox dispatcher: picks up committed outbox rows from PostgreSQL.
+    # A sweep not started within its interval is dropped; the next one replaces it.
     "dispatch-due-emails": {
         "task": "notifications.dispatch_due_emails",
-        "schedule": 30.0,
+        "schedule": EMAIL_DISPATCH_INTERVAL_SECONDS,
+        "options": {"expires": EMAIL_DISPATCH_INTERVAL_SECONDS},
     },
     "dispatch-due-scans": {
         "task": "files.dispatch_due_scans",

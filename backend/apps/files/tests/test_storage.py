@@ -17,8 +17,9 @@ from apps.audit.models import AuditEvent
 from apps.core.testing import ApiClient, ApiTestCase
 from apps.files import scanning, services
 from apps.files.models import StoredFile
+from apps.files.scanner import default_scanner
 from apps.files.services import FileRejected, NotAllowed
-from apps.files.storage import StorageUnavailable
+from apps.files.storage import S3Storage, StorageUnavailable
 from apps.files.testing import PDF, PNG, FakeClamd, S3TestMixin, eicar, request_for
 from apps.tenancy.models import Membership
 from apps.tenancy.testing import add_member, make_org, make_user, mfa_client, signed_in
@@ -274,6 +275,108 @@ class ScanTests(StorageTestCase):
         self.assertEqual(scanning.dispatch_due(), 0)
         stored.refresh_from_db()
         self.assertEqual((stored.state, stored.last_error), (State.SCAN_FAILED, "lease_expired"))
+
+
+class SwappingScanner:
+    """Answers with the real (fake clamd) verdict, then replaces the quarantined
+    object before the worker promotes it: the race between scan and promotion."""
+
+    def __init__(self, s3, bucket, key, replacement):
+        self.s3, self.bucket, self.key, self.replacement = s3, bucket, key, replacement
+
+    def scan(self, chunks):
+        result = default_scanner().scan(chunks)
+        self.s3.put_object(Bucket=self.bucket, Key=self.key, Body=self.replacement)
+        return result
+
+
+class PromotionBindingTests(StorageTestCase):
+    """Review finding 1: promotion is bound to the object that was scanned."""
+
+    def scan_with_swap(self, stored, replacement):
+        claimed = scanning.claim(stored.pk)
+        scanner = SwappingScanner(self.s3, self.bucket, stored.quarantine_key, replacement)
+        return scanning.scan(claimed, scanner=scanner)
+
+    def assert_quarantined_and_unservable(self, stored):
+        stored.refresh_from_db()
+        self.assertEqual((stored.state, stored.last_error), (State.QUARANTINED, "source_changed"))
+        self.assertNotIn(stored.clean_key, self.keys())
+        self.assertIn(stored.quarantine_key, self.keys())
+        self.assertFalse(AuditEvent.objects.filter(event_type="file.scan_clean").exists())
+        self.assertError(self.download(signed_in(self.candidate), stored), 409, "file_unavailable")
+
+    def test_object_replaced_between_scan_and_promotion_stays_quarantined(self):
+        stored = self.store_candidate()
+        replacement = PDF + b"\nreplaced after the scan"
+        self.assertEqual(self.scan_with_swap(stored, replacement), State.QUARANTINED)
+        self.assert_quarantined_and_unservable(stored)
+        # The retry reads the replaced bytes: they never match the upload, never clean.
+        self.make_due(stored)
+        scanning.dispatch_due()
+        stored.refresh_from_db()
+        self.assertEqual((stored.state, stored.detection), (State.INFECTED, "digest_mismatch"))
+        self.assertError(self.download(signed_in(self.candidate), stored), 409, "file_unavailable")
+
+    def test_copy_is_conditional_on_the_etag_of_the_scanned_read(self):
+        stored = self.store_candidate()
+        uploaded = self.s3.head_object(Bucket=self.bucket, Key=stored.quarantine_key)["ETag"]
+        sent = []
+        real_copy = S3Storage.copy
+
+        def spy(storage, source, destination, *, etag):
+            storage.client.meta.events.register(
+                "before-call.s3.CopyObject", lambda params, **kw: sent.append(params)
+            )
+            return real_copy(storage, source, destination, etag=etag)
+
+        with mock.patch.object(S3Storage, "copy", spy):
+            scanning.dispatch_due()
+        stored.refresh_from_db()
+        self.assertEqual(stored.state, State.CLEAN)
+        (params,) = sent
+        self.assertEqual(params["headers"]["x-amz-copy-source-if-match"], uploaded)
+
+    def test_refused_copy_condition_keeps_the_file_quarantined(self):
+        from botocore.exceptions import ClientError
+
+        stored = self.store_candidate()
+        refused = ClientError(
+            {
+                "Error": {"Code": "PreconditionFailed", "Message": "synthetic"},
+                "ResponseMetadata": {"HTTPStatusCode": 412},
+            },
+            "CopyObject",
+        )
+        real_get = scanning.get_storage
+
+        def storage_refusing_copies():
+            storage = real_get()
+            storage.client.copy_object = mock.Mock(side_effect=refused)
+            return storage
+
+        with mock.patch.object(scanning, "get_storage", storage_refusing_copies):
+            self.assertEqual(scanning.dispatch_due(), 1)
+        self.assert_quarantined_and_unservable(stored)
+
+    def test_promoted_copy_is_verified_even_if_the_store_ignores_the_condition(self):
+        # moto, like any store that ignores CopySourceIfMatch, copies the replacement;
+        # the post-copy digest check removes it.
+        stored = self.store_candidate()
+        replacement = b"%PDF-1.4 a different synthetic document"
+        real_copy = S3Storage.copy
+
+        def drop_condition(params, **kwargs):
+            del params["headers"]["x-amz-copy-source-if-match"]
+
+        def copy_after_swap(storage, source, destination, *, etag):
+            self.s3.put_object(Bucket=self.bucket, Key=source, Body=replacement)
+            storage.client.meta.events.register("before-call.s3.CopyObject", drop_condition)
+            return real_copy(storage, source, destination, etag=etag)
+
+        with mock.patch.object(S3Storage, "copy", copy_after_swap):
+            scanning.dispatch_due()
+        self.assert_quarantined_and_unservable(stored)
 
 
 class RetrievalTests(StorageTestCase):

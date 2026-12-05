@@ -1,9 +1,11 @@
 """Claim and scan quarantined files (docs/package-2b/PRIVATE_STORAGE.md).
 
 Fail closed: a file becomes ``clean`` only after clamd answered OK for exactly the
-bytes recorded at upload (SHA-256 re-verified while streaming) and the copy to
-``clean/`` succeeded. Every error leaves it quarantined; repeated errors end in
-``scan_failed``, which is still quarantined and never served.
+bytes recorded at upload (SHA-256 re-verified while streaming), the copy to
+``clean/`` was conditional on the ETag returned by the read that supplied the scanned
+bytes, and the promoted copy's SHA-256 was verified again. Every error leaves it
+quarantined; repeated errors end in ``scan_failed``, which is still quarantined and
+never served.
 """
 
 from __future__ import annotations
@@ -24,11 +26,11 @@ from apps.audit.services import record
 
 from .models import StoredFile
 from .scanner import ScannerError, ScannerUnavailable, default_scanner
-from .storage import ObjectMissing, StorageUnavailable, get_storage
+from .storage import ObjectMissing, SourceChanged, StorageUnavailable, get_storage
 
 logger = logging.getLogger("apps.files")
 State = StoredFile.State
-RETRYABLE = (ScannerUnavailable, ScannerError, StorageUnavailable, ObjectMissing)
+RETRYABLE = (ScannerUnavailable, ScannerError, StorageUnavailable, ObjectMissing, SourceChanged)
 
 
 def claim(pk=None) -> StoredFile | None:
@@ -97,7 +99,8 @@ def scan(stored: StoredFile, scanner=None) -> str:
             ):
                 return _finish(stored, State.CLEAN)
             raise ObjectMissing(stored.quarantine_key)
-        stream = _Digesting(storage.iter_chunks(stored.quarantine_key, settings.CLAMAV_CHUNK_BYTES))
+        scanned = storage.read(stored.quarantine_key, settings.CLAMAV_CHUNK_BYTES)
+        stream = _Digesting(scanned.chunks)
         result = scanner.scan(stream)
         if stream.hasher.hexdigest() != stored.sha256:
             # The object changed in quarantine: never clean; kept for investigation.
@@ -108,11 +111,26 @@ def scan(stored: StoredFile, scanner=None) -> str:
             except StorageUnavailable:
                 logger.warning("file_scan delete_failed file_id=%s", stored.pk)
             return _finish(stored, State.INFECTED, detection=result.signature)
-        storage.copy(stored.quarantine_key, stored.clean_key)
+        _promote(storage, stored, scanned.etag)
         storage.delete(stored.quarantine_key)
         return _finish(stored, State.CLEAN)
     except RETRYABLE as exc:
         return _retry_or_fail(stored, exc)
+
+
+def _promote(storage, stored: StoredFile, etag: str) -> None:
+    """Copy the scanned object into clean storage, or leave the file quarantined.
+
+    The copy is conditional on the ETag from the scan read, so S3 refuses it if the
+    quarantined object changed after it was read (``SourceChanged``). The promoted
+    copy is then hashed again and compared with the scanned digest. That catches a
+    store that does not enforce copy conditions and an ETag collision (with SSE-S3
+    the ETag is an MD5); a mismatch deletes the copy and keeps the file quarantined.
+    """
+    storage.copy(stored.quarantine_key, stored.clean_key, etag=etag)
+    if _digest_of(storage, stored.clean_key) != stored.sha256:
+        storage.delete(stored.clean_key)
+        raise SourceChanged(stored.quarantine_key)
 
 
 def dispatch_due(limit: int | None = None) -> int:
@@ -158,6 +176,8 @@ def backoff(attempts: int) -> timedelta:
 
 
 def _describe(exc: Exception) -> str:
+    if isinstance(exc, SourceChanged):
+        return "source_changed"
     detail = str(exc) if isinstance(exc, ScannerUnavailable | ScannerError) else ""
     return f"{type(exc).__name__} {detail}".strip()[:120]
 

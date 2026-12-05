@@ -1,6 +1,9 @@
 """Enqueue, claim and deliver outbox emails (docs/package-2b/EMAIL_OUTBOX.md).
 
-Guarantees: a message is durable once the enqueuing transaction commits; it is
+Guarantees: a message is durable once the enqueuing transaction commits. The request
+that enqueues it does nothing else: no broker call, no on-commit callback. A separate
+dispatcher (Celery beat publishing ``notifications.dispatch_due_emails`` every few
+seconds, run by a worker) picks up committed rows from PostgreSQL. Each message is
 delivered at least once within its attempt limit; two workers never hold the same
 message at once (row lock with SKIP LOCKED plus a lease); a worker that lost its
 lease cannot overwrite the outcome (claim token). Logs carry the message ID, kind,
@@ -38,7 +41,8 @@ def enqueue(
     token_digest: str = "",
     token_timestamp: int | None = None,
 ) -> EmailMessage:
-    """Write the message in the caller's transaction; publish it after commit."""
+    """Write the message in the caller's transaction. Nothing else happens in the
+    request: the dispatcher delivers it once the transaction has committed."""
     message = EmailMessage.objects.create(
         kind=kind,
         user=user,
@@ -48,22 +52,7 @@ def enqueue(
         token_timestamp=token_timestamp,
         max_attempts=settings.EMAIL_OUTBOX_MAX_ATTEMPTS,
     )
-    pk = message.pk
-    transaction.on_commit(lambda: publish(pk))
     return message
-
-
-def publish(pk) -> None:
-    """Ask a worker to deliver now. Failure is harmless: the periodic sweep delivers
-    every due message, so a broker outage only delays delivery."""
-    from .tasks import deliver_email
-
-    try:
-        deliver_email.apply_async(args=[str(pk)], retry=True)
-    except Exception as exc:  # broker down or misconfigured
-        logger.warning(
-            "email_outbox publish_failed message_id=%s error_class=%s", pk, type(exc).__name__
-        )
 
 
 def _due(now: datetime) -> Q:
@@ -146,7 +135,8 @@ def dispatch_due(limit: int | None = None) -> int:
 
 
 def retry_failed(pk) -> bool:
-    """Operator action: re-queue a failed message with a fresh attempt budget."""
+    """Operator action: re-queue a failed message with a fresh attempt budget. The
+    dispatcher picks it up on its next pass."""
     updated = EmailMessage.objects.filter(pk=pk, state=State.FAILED).update(
         state=State.PENDING,
         attempts=0,
@@ -155,8 +145,6 @@ def retry_failed(pk) -> bool:
         claim_token=None,
         lease_expires_at=None,
     )
-    if updated:
-        publish(pk)
     return bool(updated)
 
 
