@@ -53,8 +53,14 @@ class VersionTestCase(PipelineMixin, ApiTestCase):
         )
         self.client_.post("/me/profile/skills", {"name": "Excel", "proficiency": "advanced"})
 
-    def generate(self, fmt="pdf", client=None):
-        return (client or self.client_).post("/me/cv-versions", {"format": fmt})
+    def preview_revision(self, client=None):
+        """The revision of the preview the candidate looks at, as the UI reads it."""
+        return (client or self.client_).get("/me/cv-versions/preview").json()["profile_revision"]
+
+    def generate(self, fmt="pdf", client=None, revision=None):
+        client = client or self.client_
+        revision = self.preview_revision(client) if revision is None else revision
+        return client.post("/me/cv-versions", {"format": fmt, "profile_revision": revision})
 
     def object_bytes(self, stored: StoredFile) -> bytes:
         return self.s3.get_object(Bucket=self.bucket, Key=stored.clean_key)["Body"].read()
@@ -229,10 +235,12 @@ class OriginalCvTests(VersionTestCase):
         data = synthetic_pdf()
         document_id = upload(self.client_, data).json()["id"]
         run_pipeline()
-        draft = self.client_.get(f"/me/documents/{document_id}/draft").json()["data"]
+        reviewed = self.client_.get(f"/me/documents/{document_id}/draft").json()
+        draft = reviewed["data"]
         confirmed = self.client_.post(
             f"/me/documents/{document_id}/draft/confirm",
             {
+                "profile_revision": reviewed["profile_revision"],
                 "personal": {"full_name": draft["personal"]["full_name"]},
                 "experience": draft["experience"][:1],
                 "skills": draft["skills"],
@@ -318,3 +326,47 @@ class EmployerDenialTests(VersionTestCase):  # T9
         for method, path in self.routes():
             with self.subTest(path=path):
                 self.assertError(getattr(ApiClient(), method)(path), 401, "not_authenticated")
+
+
+class ReviewedPreviewTests(VersionTestCase):  # review finding 1
+    def setUp(self):
+        super().setUp()
+        self.fill_manually()
+
+    def test_a_change_on_another_device_refuses_generation(self):
+        seen = self.client_.get("/me/cv-versions/preview").json()
+        other = signed_in(self.user)
+        other.patch(
+            "/me/profile", {"revision": seen["profile_revision"], "headline": "Set on my phone"}
+        )
+
+        response = self.generate("pdf", revision=seen["profile_revision"])
+        error = self.assertError(response, 409, "stale_revision")
+        fresh = error["preview"]
+        self.assertEqual(fresh["profile_revision"], seen["profile_revision"] + 1)
+        self.assertEqual(fresh["snapshot"]["headline"], "Set on my phone")
+        self.assertFalse(CvVersion.objects.exists())
+        self.assertFalse(StoredFile.objects.filter(purpose="candidate_generated_cv").exists())
+        self.assertEqual(self.profile()["headline"], "Set on my phone")  # newer data kept
+
+        # Generating from the refreshed preview uses exactly what was shown.
+        again = self.generate("pdf", revision=fresh["profile_revision"])
+        self.assertEqual(again.status_code, 201, again.content)
+        self.assertEqual(again.json()["snapshot"], fresh["snapshot"])
+
+    def test_an_existing_version_is_not_returned_for_a_stale_preview(self):
+        first = self.generate("pdf")
+        self.assertEqual(first.status_code, 201)
+        old = first.json()["profile_revision"]
+        self.client_.patch("/me/profile", {"revision": old, "headline": "Changed"})
+        self.assertError(self.generate("pdf", revision=old), 409, "stale_revision")
+        self.assertEqual(CvVersion.objects.count(), 1)
+
+    def test_the_preview_revision_is_required(self):
+        for body in ({"format": "pdf"}, {"format": "pdf", "profile_revision": 0}):
+            with self.subTest(body=body):
+                error = self.assertError(
+                    self.client_.post("/me/cv-versions", body), 400, "invalid_request"
+                )
+                self.assertIn("profile_revision", error["error"]["fields"])
+        self.assertFalse(CvVersion.objects.exists())

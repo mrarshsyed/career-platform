@@ -32,7 +32,7 @@
    - then the profile, sections, documents, jobs, drafts and versions;
    - the `PROTECT` foreign keys from documents and versions to `StoredFile` make a plain row cascade fail instead of orphaning S3 objects;
    - AI ledger and audit rows keep only IDs.
-5. **Unreferenced objects:** a periodic sweep lists `clean/` and `quarantine/` keys older than a day that have no `StoredFile` row, and deletes them. These can come from a generation or upload whose transaction rolled back after the S3 write (CV_VERSIONS.md). The sweep is proposed here and not implemented; it is tracked in the improvement register.
+5. **Unreferenced objects (implemented, review finding 2):** an object can be left without a row when a generation or upload transaction fails after the S3 write. The caller deletes it at once. If that delete fails, the hourly `files.reconcile_orphans` sweep deletes `clean/` and `quarantine/` objects older than one hour that have no `StoredFile` row ([CV_PIPELINE.md](CV_PIPELINE.md#storage-cleanup-and-orphan-reconciliation)). This is cleanup of objects that never had a committed record, not a retention period. Retention periods for real records remain a separate decision (IMP-063).
 6. **Backups:** deleted data expires from encrypted backups on the backup rotation (Package 7). Restores re-apply recorded deletions.
 7. **Applications (Package 5):** submitted CV snapshots belong to the application record under the employer's lawful retention, separate from the candidate's own versions.
 

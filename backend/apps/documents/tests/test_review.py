@@ -20,7 +20,14 @@ class ReviewTestCase(PipelineMixin, ApiTestCase):
         self.draft = self.client_.get(f"/me/documents/{self.document_id}/draft").json()
         self.data = self.draft["data"]
 
+    def reviewed_revision(self, client=None):
+        """The revision the candidate reviews: from the draft, as the UI reads it."""
+        client = client or self.client_
+        return client.get(f"/me/documents/{self.document_id}/draft").json()["profile_revision"]
+
     def confirm(self, body, client=None):
+        if "profile_revision" not in body:
+            body = {**body, "profile_revision": self.reviewed_revision(client)}
         return (client or self.client_).post(
             f"/me/documents/{self.document_id}/draft/confirm", body
         )
@@ -166,3 +173,57 @@ class DecisionOnceTests(ReviewTestCase):
         other_device = signed_in(self.user)
         self.assertError(self.confirm(body, other_device), 409, "draft_already_decided")
         self.assertEqual(Skill.objects.count(), 1)
+
+
+class ReviewedRevisionTests(ReviewTestCase):  # review finding 1
+    def test_a_change_on_another_device_refuses_the_confirmation(self):
+        reviewed = self.reviewed_revision()
+        body = {
+            "profile_revision": reviewed,
+            "personal": {"headline": "Data Analyst", "city": "Dubai"},
+            "skills": [self.item("skills", 0)],
+        }
+        # Another device changes the profile after the review was loaded.
+        other = signed_in(self.user)
+        other.patch("/me/profile", {"revision": reviewed, "headline": "Set on my phone"})
+        other.post("/me/profile/skills", {"name": "Tableau"})
+
+        response = self.confirm(body)
+        error = self.assertError(response, 409, "stale_revision")
+        # The newer data comes back, with a refreshed review to compare against.
+        self.assertEqual(error["profile"]["headline"], "Set on my phone")
+        self.assertEqual(error["profile"]["revision"], reviewed + 2)
+        self.assertEqual(error["draft"]["profile_revision"], reviewed + 2)
+        self.assertIn("headline", [c["field"] for c in error["draft"]["conflicts"]])
+        self.assertEqual(error["draft"]["state"], "pending_review")
+        # Nothing was applied, and the newer data is preserved.
+        profile = self.profile()
+        self.assertEqual((profile["headline"], profile["city"]), ("Set on my phone", ""))
+        self.assertEqual([s["name"] for s in profile["skills"]], ["Tableau"])
+        self.assertEqual(ExtractionDraft.objects.get().state, "pending_review")
+
+        # The candidate reviews again against the new revision and confirms.
+        retry = self.confirm({**body, "profile_revision": reviewed + 2, "replace": ["headline"]})
+        self.assertEqual(retry.status_code, 200, retry.content)
+        profile = retry.json()["profile"]
+        self.assertEqual(profile["headline"], "Data Analyst")
+        self.assertEqual(sorted(s["name"] for s in profile["skills"]), ["SQL", "Tableau"])
+
+    def test_without_the_reviewed_revision_nothing_is_applied(self):
+        body = {"skills": [self.item("skills", 0)]}
+        for value in (None, 0, "one"):
+            with self.subTest(value=value):
+                payload = body if value is None else {**body, "profile_revision": value}
+                response = self.client_.post(
+                    f"/me/documents/{self.document_id}/draft/confirm", payload
+                )
+                error = self.assertError(response, 400, "invalid_request")
+                self.assertIn("profile_revision", error["error"]["fields"])
+        self.assertEqual(Skill.objects.count(), 0)
+
+    def test_a_revision_ahead_of_the_profile_is_also_refused(self):
+        response = self.confirm(
+            {"profile_revision": self.reviewed_revision() + 5, "skills": [self.item("skills", 0)]}
+        )
+        self.assertError(response, 409, "stale_revision")
+        self.assertEqual(Skill.objects.count(), 0)

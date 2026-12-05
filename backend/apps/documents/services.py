@@ -58,6 +58,14 @@ class LimitReached(Exception):
     pass
 
 
+class StaleRevision(Exception):
+    """The profile changed after the candidate reviewed it (another device)."""
+
+    def __init__(self, profile):
+        super().__init__("stale")
+        self.profile = profile
+
+
 # Upload ----------------------------------------------------------------------------
 
 
@@ -90,16 +98,21 @@ def upload_cv(request, upload) -> tuple[CandidateDocument, bool]:
         raise UploadRefused("file_too_large")
     data = upload.read(settings.FILES_MAX_BYTES + 1)
     user = request.user
-    existing = CandidateDocument.objects.filter(
-        owner=user, sha256=hashlib.sha256(data).hexdigest()
-    ).first()
-    if existing is not None:
-        return existing, False
-    if CandidateDocument.objects.filter(owner=user).count() >= settings.CV_MAX_DOCUMENTS:
-        raise LimitReached
+    sha256 = hashlib.sha256(data).hexdigest()
     get_profile(user)
+    written: list[str] = []
     try:
         with transaction.atomic():
+            # Review finding 2: the profile row lock serializes this candidate's uploads,
+            # so the duplicate check and the document limit below see every earlier
+            # upload. Concurrent copies of one file return one document and one job;
+            # concurrent distinct files cannot pass the limit together.
+            lock_profile(user)
+            existing = CandidateDocument.objects.filter(owner=user, sha256=sha256).first()
+            if existing is not None:
+                return existing, False
+            if CandidateDocument.objects.filter(owner=user).count() >= settings.CV_MAX_DOCUMENTS:
+                raise LimitReached
             stored = files.store(
                 data=data,
                 name=upload.name or "cv",
@@ -108,6 +121,7 @@ def upload_cv(request, upload) -> tuple[CandidateDocument, bool]:
                 request=request,
                 purpose=StoredFile.Purpose.CANDIDATE_CV,
             )
+            written.append(stored.quarantine_key)
             document = CandidateDocument.objects.create(
                 owner=user,
                 stored_file=stored,
@@ -126,15 +140,19 @@ def upload_cv(request, upload) -> tuple[CandidateDocument, bool]:
                 target_user=user,
                 metadata={"document_id": str(document.pk), "file_id": str(stored.pk)},
             )
-    except files.FileRejected as rejected:
-        code = {"empty": "file_empty", "too_large": "file_too_large"}.get(
-            rejected.code, "unsupported_type"
-        )
-        raise UploadRefused(code) from None
-    except IntegrityError:  # the same file uploaded concurrently
-        return CandidateDocument.objects.get(
-            owner=user, sha256=hashlib.sha256(data).hexdigest()
-        ), False
+    except BaseException as exc:
+        # Nothing committed: the object written to quarantine has no row. Delete it now;
+        # the orphan sweep (apps/files/reconcile.py) catches a delete that fails here.
+        for key in written:
+            files.discard_object(key)
+        if isinstance(exc, files.FileRejected):
+            code = {"empty": "file_empty", "too_large": "file_too_large"}.get(
+                exc.code, "unsupported_type"
+            )
+            raise UploadRefused(code) from None
+        if isinstance(exc, IntegrityError):  # backstop: the unique (owner, sha256)
+            return CandidateDocument.objects.get(owner=user, sha256=sha256), False
+        raise
     return document, True
 
 
@@ -190,6 +208,9 @@ def draft_data(draft: ExtractionDraft) -> dict:
         "provider": draft.provider,
         "synthetic": draft.provider == "test",
         "data": draft.data,
+        # The confirmed profile revision the conflicts were computed against; the
+        # candidate's confirmation must name it (review finding 1).
+        "profile_revision": profile.revision,
         "conflicts": conflicts_of(profile, draft.data) if draft.state == "pending_review" else [],
         "decision": draft.decision,
         "created_at": draft.created_at.isoformat(),
@@ -201,6 +222,8 @@ def draft_data(draft: ExtractionDraft) -> dict:
 
 
 class ConfirmSerializer(cs.StrictSerializer):
+    # The profile revision the candidate reviewed (from GET .../draft). Required.
+    profile_revision = serializers.IntegerField(min_value=1)
     personal = serializers.DictField(required=False)
     replace = serializers.ListField(
         child=serializers.ChoiceField(choices=PERSONAL_FIELDS), required=False, max_length=6
@@ -288,6 +311,10 @@ def confirm_draft(user, document_id, body: dict):
             return None
         if draft.state != ExtractionDraft.State.PENDING_REVIEW:
             raise DraftDecided
+        # Checked under the profile lock: the conflicts the candidate saw are only
+        # valid for the revision they reviewed. Nothing is applied on a mismatch.
+        if profile.revision != body["profile_revision"]:
+            raise StaleRevision(profile)
         personal, sections = _validate_selection(draft, body)
 
         conflicts = sorted(

@@ -220,11 +220,13 @@ export function CvVersionsPanel({
   }, [profileRevision]);
 
   async function generate(format: CvFormat) {
+    if (!preview) return;
     setPending(format);
     setError(null);
     setNotice(null);
     try {
-      const version = await versionsApi.generate(format);
+      // The revision of the preview shown: a newer profile is refused, not used unseen.
+      const version = await versionsApi.generate(format, preview.profile_revision);
       const list = await versionsApi.list();
       setVersions(list.versions);
       setNotice(
@@ -234,6 +236,14 @@ export function CvVersionsPanel({
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "unsupported_characters") {
         setPdfRefused(profileRevision);
+      }
+      if (caught instanceof ApiError && caught.code === "stale_revision") {
+        // Another device changed the profile: show the newer preview to check first.
+        const fresh = (caught.payload as { preview?: Preview } | null)?.preview;
+        if (fresh) {
+          setPreview(fresh);
+          setShowPreview(true);
+        }
       }
       setError(messageFor(caught));
     } finally {

@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 from apps.candidates.services import profile_data
 from apps.candidates.views import CandidateView, not_found
-from apps.core.errors import ApiError
+from apps.core.errors import ApiError, error_body
 from apps.core.throttles import UserThrottle, scoped
 from apps.files import services as files
 from apps.files.models import StoredFile
@@ -138,6 +138,17 @@ def _draft(user, document_id) -> ExtractionDraft:
     return draft
 
 
+def _stale(extra: dict) -> Response:
+    """``409 stale_revision`` with the current data beside the error envelope, as
+    ``PATCH /me/profile`` does, so the client can refresh without losing its choices."""
+    body = error_body(
+        "stale_revision",
+        "Your profile changed on another device. Check the latest details and try again.",
+    )
+    body.update(extra)
+    return Response(body, status.HTTP_409_CONFLICT)
+
+
 def _decided() -> ApiError:
     return ApiError(
         "draft_already_decided",
@@ -153,11 +164,19 @@ class DraftView(CandidateView):
 
 class DraftConfirmView(CandidateView):
     def post(self, request, document_id):
+        _draft(request.user, document_id)  # ownership first: 404 before body validation
         body = dict(validated(services.ConfirmSerializer, request))
         try:
             result = services.confirm_draft(request.user, document_id, body)
         except services.DraftDecided:
             raise _decided() from None
+        except services.StaleRevision as exc:
+            return _stale(
+                {
+                    "profile": profile_data(exc.profile),
+                    "draft": services.draft_data(_draft(request.user, document_id)),
+                }
+            )
         except services.ConfirmationRequired as exc:
             raise ApiError(
                 "confirmation_required",
@@ -200,6 +219,8 @@ class DraftRejectView(CandidateView):
 
 class GenerateSerializer(StrictSerializer):
     format = serializers.ChoiceField(choices=["pdf", "docx"])
+    # The profile revision of the preview the candidate looked at. Required.
+    profile_revision = serializers.IntegerField(min_value=1)
 
 
 def _version(user, version_id):
@@ -226,9 +247,13 @@ class VersionListView(CandidateView):
         )
 
     def post(self, request):
-        fmt = validated(GenerateSerializer, request)["format"]
+        body = validated(GenerateSerializer, request)
         try:
-            version, created = versions.generate(request.user, fmt)
+            version, created = versions.generate(
+                request.user, body["format"], body["profile_revision"]
+            )
+        except versions.StaleRevision:
+            return _stale({"preview": versions.preview(request.user)})
         except versions.ProfileInsufficient as exc:
             raise ApiError(
                 "profile_insufficient",

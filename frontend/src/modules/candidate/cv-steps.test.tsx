@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/client";
 import type { CvDocument, Draft } from "./documents-api";
 
 const server = vi.hoisted(() => ({
@@ -7,6 +8,7 @@ const server = vi.hoisted(() => ({
   retries: 0,
   confirms: [] as unknown[],
   draft: null as Draft | null,
+  confirmErrors: [] as Error[],
 }));
 
 vi.mock("./documents-api", async (importOriginal) => {
@@ -23,6 +25,8 @@ vi.mock("./documents-api", async (importOriginal) => {
       draft: () => Promise.resolve(server.draft),
       confirm: (_id: string, body: unknown) => {
         server.confirms.push(body);
+        const failure = server.confirmErrors.shift();
+        if (failure) return Promise.reject(failure);
         return Promise.resolve({ profile: {}, decision: {} });
       },
     },
@@ -63,6 +67,7 @@ beforeEach(() => {
   server.documents = [];
   server.retries = 0;
   server.confirms = [];
+  server.confirmErrors = [];
 });
 
 afterEach(() => {
@@ -165,6 +170,7 @@ describe("DraftReview", () => {
       state: "pending_review",
       provider: "test",
       synthetic: true,
+      profile_revision: 4,
       data: {
         personal: { headline: "Data Analyst" },
         experience: [],
@@ -192,7 +198,82 @@ describe("DraftReview", () => {
       expect(onDone).toHaveBeenCalledWith("confirmed");
     });
     expect(server.confirms).toEqual([
-      { skills: [{ item_id: "s1", name: "SQL", proficiency: "" }] },
+      { profile_revision: 4, skills: [{ item_id: "s1", name: "SQL", proficiency: "" }] },
+    ]);
+  });
+
+  it("keeps the review choices when another device changed the profile", async () => {
+    const draft: Draft = {
+      id: "dr1",
+      document_id: "d1",
+      state: "pending_review",
+      provider: "test",
+      synthetic: true,
+      profile_revision: 4,
+      data: {
+        personal: { headline: "Data Analyst" },
+        experience: [],
+        education: [],
+        skills: [
+          { item_id: "s1", name: "SQL", proficiency: "" },
+          { item_id: "s2", name: "Python", proficiency: "" },
+        ],
+        languages: [],
+        certifications: [],
+      },
+      conflicts: [],
+    };
+    // The phone set a headline after this review loaded: the server refuses with the
+    // refreshed draft, where the headline now conflicts with the newer value.
+    const fresh: Draft = {
+      ...draft,
+      profile_revision: 6,
+      conflicts: [{ field: "headline", current: "Set on my phone", extracted: "Data Analyst" }],
+    };
+    server.draft = draft;
+    server.confirmErrors = [
+      new ApiError(
+        409,
+        {
+          code: "stale_revision",
+          message:
+            "Your profile changed on another device. Check the latest details and try again.",
+        },
+        { error: { code: "stale_revision" }, profile: {}, draft: fresh },
+      ),
+    ];
+    const onDone = vi.fn();
+    render(<DraftReview documentId="d1" onDone={onDone} />);
+    expect(await screen.findByText("Synthetic test output")).toBeInTheDocument();
+    const pythonBox = () => {
+      const box = screen
+        .getAllByRole("checkbox")
+        .find((b) => b.closest("li, fieldset, div")?.textContent.includes("Python"));
+      if (!box) throw new Error("Python checkbox not found");
+      return box;
+    };
+    fireEvent.click(pythonBox());
+    fireEvent.click(screen.getByRole("button", { name: /Add .* to my profile|Confirm/ }));
+
+    expect(await screen.findByText(/changed on another device/)).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+    // The rejected item stays rejected; the newer headline is kept unless chosen again.
+    expect(pythonBox()).not.toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: /Keep my current value: Set on my phone/ }),
+    ).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add .* to my profile|Confirm/ }));
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith("confirmed");
+    });
+    expect(server.confirms).toEqual([
+      {
+        profile_revision: 4,
+        personal: { headline: "Data Analyst" },
+        skills: [{ item_id: "s1", name: "SQL", proficiency: "" }],
+      },
+      { profile_revision: 6, skills: [{ item_id: "s1", name: "SQL", proficiency: "" }] },
     ]);
   });
 });

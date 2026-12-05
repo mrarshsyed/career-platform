@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import quote
 
 import boto3
@@ -18,6 +19,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from django.conf import settings
 
 CLEAN_PREFIX = "clean/"
+QUARANTINE_PREFIX = "quarantine/"
 
 
 class StorageUnavailable(Exception):
@@ -146,6 +148,24 @@ class S3Storage:
             self.client.delete_object(Bucket=self.bucket, Key=key)
         except (BotoCoreError, ClientError) as exc:
             raise _wrap(exc) from exc
+
+    def list_objects(self, prefix: str) -> Iterator[tuple[str, datetime]]:
+        """Yield ``(key, last_modified)`` for every object under ``prefix``, page by page.
+        Used only by the orphan reconciliation sweep."""
+        token = None
+        while True:
+            params = {"Bucket": self.bucket, "Prefix": prefix, "MaxKeys": 1000}
+            if token:
+                params["ContinuationToken"] = token
+            try:
+                page = self.client.list_objects_v2(**params)
+            except (BotoCoreError, ClientError) as exc:
+                raise _wrap(exc) from exc
+            for item in page.get("Contents", []):
+                yield item["Key"], item["LastModified"]
+            if not page.get("IsTruncated"):
+                return
+            token = page.get("NextContinuationToken")
 
     def presign_clean(self, key: str, filename: str, content_type: str, seconds: int) -> str:
         if not key.startswith(CLEAN_PREFIX):

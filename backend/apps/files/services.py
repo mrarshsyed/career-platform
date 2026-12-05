@@ -27,6 +27,19 @@ SIGNATURES = {
 }
 
 
+def discard_object(key: str) -> None:
+    """Best-effort delete of an object whose database row was never committed (review
+    finding 2). A failure is logged by key only; the orphan sweep removes it later."""
+    import logging
+
+    try:
+        get_storage().delete(key)
+    except Exception as exc:
+        logging.getLogger("apps.files").warning(
+            "file_orphan discard_failed key=%s error_class=%s", key, type(exc).__name__
+        )
+
+
 class FileRejected(Exception):
     def __init__(self, code: str):
         super().__init__(code)
@@ -142,16 +155,22 @@ def store(
         created_by=request.user if request is not None else None,
     )
     storage.put(stored.quarantine_key, data)
-    with transaction.atomic():
-        stored.save(force_insert=True)
-        record(
-            "file.stored",
-            "success",
-            actor=stored.created_by,
-            target_user=owner_user,
-            organization=organization,
-            metadata={"file_id": str(stored.pk), "purpose": stored.purpose},
-        )
+    try:
+        with transaction.atomic():
+            stored.save(force_insert=True)
+            record(
+                "file.stored",
+                "success",
+                actor=stored.created_by,
+                target_user=owner_user,
+                organization=organization,
+                metadata={"file_id": str(stored.pk), "purpose": stored.purpose},
+            )
+    except BaseException:
+        # The row was not written: remove the object now. A caller whose own
+        # transaction later rolls back removes it too (``discard_object``).
+        discard_object(stored.quarantine_key)
+        raise
     # No publish, no on-commit callback (IMP-069): the scan sweep runs every few
     # seconds in the worker, so the request path never touches the broker.
     return stored
@@ -164,7 +183,8 @@ def store_generated(*, data: bytes, name: str, content_type: str, owner_user) ->
     platform's own template, never from an upload. The purpose is fixed and a
     database constraint enforces that only this purpose may be clean unscanned.
     Must be called inside the caller's transaction; the object is written first, so
-    a failed write leaves no row."""
+    a failed write leaves no row. If the row is not written the object is deleted; a
+    caller whose transaction rolls back later deletes it with ``discard_object``."""
     if not data:
         raise FileRejected("empty")
     if content_type not in SIGNATURES or not _matches_signature(content_type, data):
@@ -182,14 +202,19 @@ def store_generated(*, data: bytes, name: str, content_type: str, owner_user) ->
         created_by=owner_user,
     )
     get_storage().put(stored.clean_key, data)
-    stored.save(force_insert=True)
-    record(
-        "file.generated",
-        "success",
-        actor=owner_user,
-        target_user=owner_user,
-        metadata={"file_id": str(stored.pk), "purpose": stored.purpose},
-    )
+    try:
+        with transaction.atomic():
+            stored.save(force_insert=True)
+            record(
+                "file.generated",
+                "success",
+                actor=owner_user,
+                target_user=owner_user,
+                metadata={"file_id": str(stored.pk), "purpose": stored.purpose},
+            )
+    except BaseException:
+        discard_object(stored.clean_key)
+        raise
     return stored
 
 

@@ -61,20 +61,23 @@
 - `409 limit_reached` (at most 20 uploaded CVs);
 - `503 storage_unavailable`.
 
+**Concurrent uploads (review finding 2):** each upload takes the candidate's profile row lock before the duplicate check and the limit count, so one candidate's uploads are serialized. Concurrent copies of the same file return one document (`202` once, `200` for the others) and create one extraction job. Concurrent distinct files never pass the 20-document limit. If the database write fails after the file was written to S3, the object is deleted at once. If that delete also fails, the hourly orphan sweep removes it ([CV_PIPELINE.md](CV_PIPELINE.md#storage-cleanup-and-orphan-reconciliation)).
+
 **No broker call:** the upload request makes no broker call. The scan and the extraction are picked up by the worker sweeps.
 
 ## Extraction draft
 
 | Method and path | Purpose | Success |
 |---|---|---|
-| `GET /me/documents/{id}/draft` | The draft: `{id, state, provider, synthetic, data, conflicts}`. `conflicts` lists scalar fields where the profile already holds a different confirmed value | `200`; `404` if there is no draft yet |
-| `POST /me/documents/{id}/draft/confirm` | Apply the candidate's reviewed selection (below) | `200 {profile, decision}`; `409 draft_already_decided`; `409 confirmation_required` with `fields.conflicts` |
+| `GET /me/documents/{id}/draft` | The draft: `{id, state, provider, synthetic, data, conflicts, profile_revision}`. `conflicts` lists scalar fields where the profile already holds a different confirmed value. `profile_revision` is the revision those conflicts were computed against | `200`; `404` if there is no draft yet |
+| `POST /me/documents/{id}/draft/confirm` | Apply the candidate's reviewed selection (below) | `200 {profile, decision}`; `409 draft_already_decided`; `409 stale_revision` with `profile` and a refreshed `draft`; `409 confirmation_required` with `fields.conflicts` |
 | `POST /me/documents/{id}/draft/reject` | Discard the draft; nothing changes in the profile | `200`; `409 draft_already_decided` |
 
 **Confirm body:** only what the candidate accepted, after their edits:
 
 ```json
 {
+  "profile_revision": 7,
   "personal": {"full_name": "…", "headline": "…", "city": "…", "country": "AE", "summary": "…"},
   "replace": ["headline"],
   "experience": [{"item_id": "…", "title": "…", "company": "…", "start_month": "2021-03", "end_month": null, "is_current": true, "description": "…"}],
@@ -85,6 +88,7 @@
 }
 ```
 
+- **`profile_revision` is required** (review finding 1). It is the `profile_revision` of the draft the candidate reviewed. It is checked under the profile row lock. If another device changed the profile since then, the request fails with `409 stale_revision` and applies nothing. The draft stays `pending_review`, and the newer profile data is kept. The response body adds `profile` (the current profile) and `draft` (the draft with conflicts recomputed against it and its new `profile_revision`). The client keeps the candidate's choices, shows the refreshed comparison, and the candidate confirms again with the new revision. A missing or non-positive value is `400 invalid_request`. The ownership check comes first: another candidate's document is `404` whatever the body.
 - Every accepted value passes the **same validation as manual entry**.
 - `item_id` must belong to this draft, and each item can be applied once.
 - **Personal fields:**
@@ -99,7 +103,7 @@
 | Method and path | Purpose | Success |
 |---|---|---|
 | `GET /me/cv-versions/preview` | The confirmed facts that would be rendered: `{profile_revision, template_version, snapshot, ready, missing}`. `missing` lists `full_name` and/or `experience_education_or_skills` | `200` |
-| `POST /me/cv-versions` | Body `{"format": "pdf"\|"docx"}`. Generates from the current confirmed profile | `201` with the new version; `200` with the existing one if the same revision, format and template were already generated; `409 profile_insufficient` (needs a full name and at least one experience, education or skill entry; `fields.missing` as in the preview); `409 limit_reached` (100 versions per candidate, `CV_MAX_VERSIONS`); `409 unsupported_characters` (PDF only; `fields.field` names the snapshot path, for example `headline` or `experience.0`); `429 throttled` (30 per day) |
+| `POST /me/cv-versions` | Body `{"format": "pdf"\|"docx", "profile_revision": n}`. `profile_revision` is the revision of the preview the candidate saw (required). Generates from the confirmed profile at that revision | `201` with the new version; `409 stale_revision` with `preview` (the current preview) when the profile changed since that preview, with nothing generated; `200` with the existing one if the same revision, format and template were already generated; `409 profile_insufficient` (needs a full name and at least one experience, education or skill entry; `fields.missing` as in the preview); `409 limit_reached` (100 versions per candidate, `CV_MAX_VERSIONS`); `409 unsupported_characters` (PDF only; `fields.field` names the snapshot path, for example `headline` or `experience.0`); `429 throttled` (30 per day) |
 | `GET /me/cv-versions` | `{versions: [...]}`, newest first: `id, number, format, template_version, profile_revision, size, sha256, created_at` | `200` |
 | `GET /me/cv-versions/{id}` | One version including its immutable `snapshot` (used for preview) | `200` |
 | `POST /me/cv-versions/{id}/download-url` | Short-lived URL for the generated file | `200 {url, expires_in}` |
@@ -111,7 +115,7 @@ Only `POST /me/cv-versions` counts towards the `cv_version` throttle; reads are 
 | Code | Status | Meaning |
 |---|---|---|
 | `not_candidate` | 403 | The account is not a candidate |
-| `stale_revision` | 409 | The profile changed since the client loaded it |
+| `stale_revision` | 409 | The profile changed since the client loaded it. Returned by `PATCH /me/profile` (with `profile`), draft confirm (with `profile` and `draft`) and CV generation (with `preview`) |
 | `limit_reached` | 409 | Too many entries, uploads or versions |
 | `invalid_step` | 400 | The onboarding step does not exist for the path |
 | `profile_incomplete` | 409 | Required fields missing at completion |

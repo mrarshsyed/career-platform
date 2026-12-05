@@ -20,6 +20,7 @@ import json
 import logging
 import subprocess
 import sys
+import tempfile
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -44,6 +45,16 @@ State = ExtractionJob.State
 FileState = StoredFile.State
 SCRIPT = Path(__file__).resolve().parent / "textextract.py"
 WALL_SECONDS = 30
+# Review finding 3: the parser starts with this environment and nothing else, so no
+# database, Redis, S3, email or AI credential from the worker reaches it. It runs in an
+# empty temporary working directory with no inherited file descriptors. Filesystem and
+# network restriction is a deployment gate (docs/package-3/CV_PIPELINE.md).
+PARSER_ENV = {
+    "PATH": "/usr/bin:/bin",
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1",
+}
 # Errors a candidate may retry (the cause may be temporary). Everything else is final
 # for that file; manual entry stays available.
 RETRYABLE = frozenset(
@@ -145,16 +156,29 @@ def claim(pk=None) -> ExtractionJob | None:
 # Run -------------------------------------------------------------------------------
 
 
-def run_text_extractor(kind: str, data: bytes) -> str:
-    """The isolated parser subprocess. Returns text or raises ExtractionFailed."""
-    try:
-        completed = subprocess.run(  # noqa: S603 (fixed argv; input on stdin)
+def parser_env() -> dict[str, str]:
+    """The complete environment of the parser process: an explicit allowlist."""
+    return dict(PARSER_ENV)
+
+
+def _launch_parser(kind: str, data: bytes) -> subprocess.CompletedProcess:
+    with tempfile.TemporaryDirectory(prefix="cp-parser-") as workdir:
+        return subprocess.run(  # noqa: S603 (fixed argv; input on stdin)
             [sys.executable, "-I", str(SCRIPT), kind],
             input=data,
             capture_output=True,
             timeout=WALL_SECONDS,
             check=False,
+            env=parser_env(),
+            cwd=workdir,
+            close_fds=True,
         )
+
+
+def run_text_extractor(kind: str, data: bytes) -> str:
+    """The isolated parser subprocess. Returns text or raises ExtractionFailed."""
+    try:
+        completed = _launch_parser(kind, data)
     except subprocess.TimeoutExpired:
         raise ExtractionFailed("parser_limit") from None
     if completed.returncode != 0:

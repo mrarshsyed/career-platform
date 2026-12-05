@@ -17,3 +17,10 @@ def scan_file(file_id: str) -> None:
 @shared_task(name="files.dispatch_due_scans", ignore_result=True)
 def dispatch_due_scans() -> int:
     return scanning.dispatch_due()
+
+
+@shared_task(name="files.reconcile_orphans", ignore_result=True)
+def reconcile_orphans() -> int:
+    from .reconcile import reconcile_orphans as run
+
+    return run().deleted

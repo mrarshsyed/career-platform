@@ -52,10 +52,14 @@ export interface Draft {
   readonly provider: string;
   readonly synthetic: boolean;
   readonly data: DraftData;
+  /** The profile revision this review was computed against; sent back on confirm. */
+  readonly profile_revision: number;
   readonly conflicts: readonly { field: PersonalField; current: string; extracted: string }[];
 }
 
 export interface ConfirmBody {
+  /** The profile revision the candidate reviewed (refused with `stale_revision` if it moved). */
+  profile_revision: number;
   personal?: Partial<Record<PersonalField, string>>;
   replace?: PersonalField[];
   experience?: Record<string, unknown>[];
@@ -276,7 +280,9 @@ export const versionsApi = {
   preview: () => api.get<CvPreview>("/me/cv-versions/preview"),
   list: () => api.get<{ versions: CvVersion[] }>("/me/cv-versions"),
   get: (id: string) => api.get<CvVersion>(`/me/cv-versions/${id}`),
-  generate: (format: CvFormat) => api.post<CvVersion>("/me/cv-versions", { format }),
+  /** `profileRevision` is the revision of the preview the candidate saw. */
+  generate: (format: CvFormat, profileRevision: number) =>
+    api.post<CvVersion>("/me/cv-versions", { format, profile_revision: profileRevision }),
   downloadUrl: (id: string) =>
     api.post<{ url: string; expires_in: number }>(`/me/cv-versions/${id}/download-url`),
 };

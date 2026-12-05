@@ -71,14 +71,49 @@ export function initialReview(draft: Draft): Review {
   return { personal, sections };
 }
 
+/**
+ * After a `stale_revision` refusal: the review of the refreshed draft, keeping the
+ * candidate's choices. Accept/reject and edits carry over by item and field. A choice to
+ * replace a confirmed value carries over only if that value did not change; a value that
+ * now conflicts with newer profile data is kept as it is until the candidate chooses again.
+ */
+export function mergeReview(previous: Review, fresh: Draft): Review {
+  const next = initialReview(fresh);
+  const personal: Review["personal"] = {};
+  for (const field of PERSONAL_FIELDS) {
+    const base = next.personal[field];
+    if (!base) continue;
+    const old = previous.personal[field];
+    if (!old) {
+      personal[field] = base;
+      continue;
+    }
+    const chosen = old.current === null ? old.accept : old.replace;
+    personal[field] = {
+      ...base,
+      value: old.value,
+      accept: base.current === null ? chosen : false,
+      replace: base.current !== null && old.current === base.current && old.replace,
+    };
+  }
+  const sections = {} as Review["sections"];
+  for (const section of DRAFT_SECTIONS) {
+    sections[section] = {};
+    for (const [itemId, choice] of Object.entries(next.sections[section])) {
+      sections[section][itemId] = previous.sections[section][itemId] ?? choice;
+    }
+  }
+  return { personal, sections };
+}
+
 function bodyValue(kind: string, value: unknown): unknown {
   if (kind === "checkbox") return value === true;
   const text = typeof value === "string" ? value.trim() : "";
   return kind === "month" && !text ? null : text;
 }
 
-export function buildConfirmBody(review: Review): ConfirmBody {
-  const body: ConfirmBody = {};
+export function buildConfirmBody(review: Review, profileRevision: number): ConfirmBody {
+  const body: ConfirmBody = { profile_revision: profileRevision };
   const personal: Partial<Record<PersonalField, string>> = {};
   const replace: PersonalField[] = [];
   for (const field of PERSONAL_FIELDS) {

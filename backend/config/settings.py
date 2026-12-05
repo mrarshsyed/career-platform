@@ -230,6 +230,7 @@ CELERY_TASK_PUBLISH_RETRY_POLICY = {
 EMAIL_DISPATCH_INTERVAL_SECONDS = 5.0
 FILES_SCAN_INTERVAL_SECONDS = 5.0
 CV_EXTRACTION_INTERVAL_SECONDS = 5.0
+FILES_ORPHAN_SWEEP_SECONDS = 3600.0
 CELERY_BEAT_SCHEDULE = {
     # The email outbox dispatcher: picks up committed outbox rows from PostgreSQL.
     # A sweep not started within its interval is dropped; the next one replaces it.
@@ -250,6 +251,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": CV_EXTRACTION_INTERVAL_SECONDS,
         "options": {"expires": CV_EXTRACTION_INTERVAL_SECONDS},
     },
+    # Deletes S3 objects whose row never committed (apps/files/reconcile.py).
+    "reconcile-file-orphans": {
+        "task": "files.reconcile_orphans",
+        "schedule": FILES_ORPHAN_SWEEP_SECONDS,
+        "options": {"expires": FILES_ORPHAN_SWEEP_SECONDS},
+    },
 }
 
 # Email outbox (apps/notifications/outbox.py).
@@ -268,6 +275,9 @@ FILES_MAX_BYTES = 10 * 1024 * 1024
 FILES_SCAN_MAX_ATTEMPTS = 6
 FILES_SCAN_LEASE_SECONDS = 600
 FILES_SCAN_BATCH_SIZE = 20
+# An object with no row is deleted only once older than this: far longer than any
+# upload or generation transaction (apps/files/reconcile.py).
+FILES_ORPHAN_GRACE_SECONDS = 3600
 CLAMAV_HOST = ENV.clamav_host
 CLAMAV_PORT = ENV.clamav_port
 CLAMAV_CONNECT_TIMEOUT = 5

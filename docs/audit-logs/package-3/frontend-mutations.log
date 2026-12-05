@@ -1,0 +1,14 @@
+== FM1 stale refresh discards review choices
+<           setReview(mergeReview(review, fresh));
+>           setReview(initialReview(fresh));
+     × keeps the review choices when another device changed the profile 48ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/modules/candidate/cv-steps.test.tsx > DraftReview > keeps the review choices when another device changed the profile
+      Tests  1 failed | 39 passed (40)
+== FM2 generation ignores the newer preview
+<           setPreview(fresh);
+>           void fresh;
+     × shows the newer preview when another device changed the profile 32ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/modules/candidate/cv-versions.test.tsx > CvVersionsPanel > shows the newer preview when another device changed the profile
+      Tests  1 failed | 39 passed (40)

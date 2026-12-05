@@ -72,6 +72,7 @@ Three independent checks:
 ## Text extraction (untrusted input)
 
 - The script `apps/documents/textextract.py` imports no Django code. It runs as `python -I` in a subprocess, with the file bytes on stdin and JSON on stdout. The worker discards anything on stderr.
+- **Explicit, minimal environment (review finding 3):** the subprocess gets only `PATH=/usr/bin:/bin`, `LANG` and `LC_ALL` (`C.UTF-8`) and `PYTHONDONTWRITEBYTECODE=1` (`extraction.PARSER_ENV`). It does not inherit the worker's environment. No database, Redis, S3, email, Django or AI credential reaches it. It starts in an empty temporary working directory, with no inherited file descriptors besides stdin, stdout and stderr. A test sets synthetic secrets in the worker environment and runs a probe through the same launch path. The probe confirms that no secret name or value is visible, and that only the allowlisted variables are set.
 - **Limits:**
   - CPU 20 s;
   - address space 768 MiB;
@@ -115,6 +116,17 @@ Three independent checks:
 - The result is a **draft**. Nothing reaches the profile until the candidate confirms it.
 - **CI and development:** the `test` provider answers `cv.extract` with a deterministic, rule-based reading of the synthetic CV fixtures. The draft records `provider = test`, and the UI labels it as synthetic test output. Staging and production refuse the `test` provider (Package 2B).
 
+## Deployment gate: parser filesystem and network isolation
+
+The minimal environment keeps credentials out of the parser, but the parser still runs as the worker's operating-system user. In this package it can read files that user can read and open network connections. **Before the platform processes real candidate files, the parser must run with restricted filesystem and network access.** This is a launch blocker (IMP-081), checked at the deployment review. The requirements are:
+
+- **No network:** a separate network namespace with no interfaces except loopback, or an equivalent seccomp or container policy.
+- **Filesystem:** read-only access to the Python runtime and the parser's libraries only. No access to the application's configuration, secrets files, environment files or other users' data. A private, size-limited writable temporary directory.
+- **Process limits:** a separate unprivileged user, no new privileges, and the resource limits above kept.
+- **Evidence:** the hosting implementation is recorded (for example a sandbox tool such as bubblewrap or nsjail, or a separate container), plus a test on the deployed worker showing that the parser cannot open a network connection or read a worker secret file.
+
+The choice of mechanism depends on the hosting decision for the worker and is not made in Package 3.
+
 ## Review and confirmation
 
 **The draft** groups the extracted values by section. Each list item has an `item_id`. For every personal field that conflicts with an existing confirmed value, the draft shows both values.
@@ -132,6 +144,8 @@ Three independent checks:
 - it increments the profile revision;
 - it marks the draft `confirmed`.
 
+**The reviewed revision is checked (review finding 1).** The draft returns the `profile_revision` its conflicts were computed against, and the confirmation must send it back. Under the profile row lock, a mismatch means another device changed the profile while the candidate was reviewing. The request fails with `409 stale_revision` and applies nothing: the draft stays `pending_review` and the newer data is kept. The response includes the current profile and the draft recomputed against it. The review screen keeps the candidate's choices: accepted or rejected items, edits and personal values. A choice to replace a confirmed value is kept only if that value did not change. A field that now conflicts with newer data defaults to keeping the newer value. The candidate sees the message, checks the refreshed comparison and confirms again.
+
 **Confirmation works whether or not the candidate is onboarding.** A CV uploaded from the Career Profile page follows the same draft flow.
 
 ## Retries and duplicates cannot overwrite confirmed data
@@ -142,9 +156,19 @@ Three independent checks:
 | A duplicate or late worker finishes after a draft exists | The draft is one-to-one with the job (unique). It is created only by the conditional `running → succeeded` update holding the current claim token. A second draft cannot be created, and an existing one is never modified by a worker |
 | The candidate retries after a draft exists | `409 retry_not_allowed` |
 | The same file is uploaded again | The existing document (unique `owner, sha256`) is returned; no second job |
+| The same file, or several files, uploaded concurrently | The profile row lock serializes the candidate's uploads around the duplicate check and the limit count (review finding 2). Copies of one file return one document and one job; distinct files cannot pass `CV_MAX_DOCUMENTS` |
+| Confirm sent after another device changed the profile | `409 stale_revision` under the profile lock; nothing applied (review finding 1) |
 | Confirm is sent twice, or from two devices | A row lock plus the `pending_review → confirmed` conditional transition: the second request gets `409 draft_already_decided` and applies nothing |
 | One item is submitted twice in a confirmation | `400 invalid_request` (duplicate `item_id`) |
 | A new CV extracts different values later | A new draft. Confirming it adds entries and replaces personal fields only with explicit approval |
+
+## Storage cleanup and orphan reconciliation
+
+An object is written to S3 before its database row commits, so that a row never points at a missing object. Review finding 2 covers the opposite case: an object with no row.
+
+- **Immediate cleanup:** `files.store` and `files.store_generated` delete the object if their row is not saved. `upload_cv` and CV generation also delete it if their own transaction fails after the object was written, for example when creating the document, job or version fails, or the commit fails.
+- **Durable reconciliation:** the immediate delete is best-effort. A crash, a lost connection or an S3 error can leave the object behind. The beat task `files.reconcile_orphans` runs hourly (`FILES_ORPHAN_SWEEP_SECONDS`). It lists `quarantine/` and `clean/` and deletes objects older than `FILES_ORPHAN_GRACE_SECONDS` (1 hour) whose ID has no `StoredFile` row. The grace period is far longer than any upload or generation transaction, so an object whose row is about to commit is never touched. Keys that are not file IDs are left alone. It logs counts only. Operators can run `manage.py files_reconcile_orphans [--dry-run]`.
+- **Locking cost:** an upload holds the candidate's profile row lock while it writes up to 10 MB to S3. Only that candidate's profile writes wait. Other candidates are unaffected.
 
 ## UI states (onboarding upload step and Career Profile)
 

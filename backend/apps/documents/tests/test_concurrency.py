@@ -1,5 +1,6 @@
 """Checkpoint 2 with real transactions (PostgreSQL row locks): duplicate
-confirmations (U14) and duplicated or retried jobs (U15). Synthetic CVs only."""
+confirmations (U14), duplicated or retried jobs (U15) and concurrent uploads (review
+finding 2). Synthetic CVs only."""
 
 from __future__ import annotations
 
@@ -8,13 +9,14 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.db import connections
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.ai.providers.testing import test_provider
 from apps.candidates.models import CandidateProfile, Skill
 from apps.core.testing import TruncatingTestCase
 from apps.documents import extraction
-from apps.documents.models import CvVersion, ExtractionDraft, ExtractionJob
+from apps.documents.models import CandidateDocument, CvVersion, ExtractionDraft, ExtractionJob
 from apps.documents.testing import PipelineMixin, run_pipeline, synthetic_pdf, upload
 from apps.files import scanning
 from apps.files.models import StoredFile
@@ -54,8 +56,10 @@ class ConcurrencyTestCase(PipelineMixin, TruncatingTestCase):
 class DuplicateConfirmationTests(ConcurrencyTestCase):
     def test_concurrent_confirmations_apply_exactly_once(self):  # U14
         run_pipeline()
-        data = self.client_.get(f"/me/documents/{self.document_id}/draft").json()["data"]
+        draft = self.client_.get(f"/me/documents/{self.document_id}/draft").json()
+        data = draft["data"]
         body = {
+            "profile_revision": draft["profile_revision"],
             "personal": {"city": "Dubai"},
             "skills": data["skills"],
             "experience": data["experience"],
@@ -125,10 +129,12 @@ class DuplicatedJobTests(ConcurrencyTestCase):
 
     def test_retry_after_success_or_confirmation_changes_nothing(self):  # U15
         run_pipeline()
-        data = self.client_.get(f"/me/documents/{self.document_id}/draft").json()["data"]
-        self.client_.post(
-            f"/me/documents/{self.document_id}/draft/confirm", {"skills": data["skills"][:1]}
+        draft = self.client_.get(f"/me/documents/{self.document_id}/draft").json()
+        confirmed = self.client_.post(
+            f"/me/documents/{self.document_id}/draft/confirm",
+            {"skills": draft["data"]["skills"][:1], "profile_revision": draft["profile_revision"]},
         )
+        self.assertEqual(confirmed.status_code, 200, confirmed.content)
         profile = CandidateProfile.objects.get()
         retry = self.client_.post(f"/me/documents/{self.document_id}/extraction/retry")
         self.assertEqual(retry.status_code, 409)
@@ -151,8 +157,12 @@ class ConcurrentGenerationTests(PipelineMixin, TruncatingTestCase):
         client.post("/me/profile/skills", {"name": "Excel"})
         clients = [signed_in(user) for _ in range(THREADS)]
 
+        revision = client.get("/me/cv-versions/preview").json()["profile_revision"]
+
         def generate(index):
-            response = clients[index].post("/me/cv-versions", {"format": "pdf"})
+            response = clients[index].post(
+                "/me/cv-versions", {"format": "pdf", "profile_revision": revision}
+            )
             return response.status_code, response.json().get("id")
 
         results = race(generate)
@@ -161,3 +171,43 @@ class ConcurrentGenerationTests(PipelineMixin, TruncatingTestCase):
         self.assertEqual(len({version_id for _, version_id in results}), 1)
         self.assertEqual(CvVersion.objects.count(), 1)
         self.assertEqual(StoredFile.objects.filter(purpose="candidate_generated_cv").count(), 1)
+
+
+class ConcurrentUploadTests(PipelineMixin, TruncatingTestCase):  # review finding 2
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.user = make_user("layla@example.test", candidate=True)
+        self.clients = [signed_in(self.user) for _ in range(THREADS)]  # several devices
+
+    def test_concurrent_copies_of_one_cv_return_one_document_and_one_job(self):
+        data = synthetic_pdf()
+
+        def send(index):
+            response = upload(self.clients[index], data)
+            return response.status_code, response.json().get("id")
+
+        results = race(send)
+        self.assertEqual(sorted(code for code, _ in results), [200] * (THREADS - 1) + [202])
+        self.assertEqual(len({document_id for _, document_id in results}), 1, results)
+        self.assertEqual(CandidateDocument.objects.count(), 1)
+        self.assertEqual(ExtractionJob.objects.count(), 1)
+        self.assertEqual(StoredFile.objects.count(), 1)
+        self.assertEqual(len(self.keys()), 1)  # one object: no orphaned duplicates
+
+    @override_settings(CV_MAX_DOCUMENTS=3)
+    def test_concurrent_distinct_cvs_stay_within_the_limit(self):
+        files = [synthetic_pdf(name=f"Person{index} Example") for index in range(THREADS)]
+        self.assertEqual(len(set(files)), THREADS)
+
+        def send(index):
+            response = upload(self.clients[index], files[index])
+            return response.status_code, response.json().get("error", {}).get("code")
+
+        results = race(send)
+        self.assertEqual(results.count((202, None)), 3, results)
+        self.assertEqual(results.count((409, "limit_reached")), THREADS - 3, results)
+        self.assertEqual(CandidateDocument.objects.count(), 3)
+        self.assertEqual(ExtractionJob.objects.count(), 3)
+        self.assertEqual(StoredFile.objects.count(), 3)
+        self.assertEqual(len(self.keys()), 3)  # refused uploads wrote nothing

@@ -29,6 +29,10 @@ class LimitReached(Exception):
     pass
 
 
+class StaleRevision(Exception):
+    """The profile changed after the candidate looked at the preview."""
+
+
 def preview(user) -> dict:
     profile = get_profile(user)
     snap = cvgen.snapshot(profile)
@@ -62,12 +66,29 @@ def version_data(version: CvVersion, *, snapshot: bool = False) -> dict:
     return data
 
 
-def generate(user, fmt: str) -> tuple[CvVersion, bool]:
-    """Returns ``(version, created)``. Raises ``ProfileInsufficient``,
-    ``cvgen.UnsupportedCharacters``, ``LimitReached`` or ``StorageUnavailable``."""
+def generate(user, fmt: str, reviewed_revision: int) -> tuple[CvVersion, bool]:
+    """Returns ``(version, created)``. ``reviewed_revision`` is the profile revision of
+    the preview the candidate saw; it is checked under the profile lock, so a CV is
+    never generated from facts the candidate has not seen (review finding 1).
+    Raises ``StaleRevision``, ``ProfileInsufficient``, ``cvgen.UnsupportedCharacters``,
+    ``LimitReached`` or ``StorageUnavailable``."""
     content_type, render = cvgen.RENDERERS[fmt]
+    written: list[str] = []
+    try:
+        return _generate(user, fmt, reviewed_revision, content_type, render, written)
+    except BaseException:
+        # The rendered object has no committed row: delete it (review finding 2). The
+        # orphan sweep (apps/files/reconcile.py) catches a delete that fails here.
+        for key in written:
+            files.discard_object(key)
+        raise
+
+
+def _generate(user, fmt, reviewed_revision, content_type, render, written):
     with transaction.atomic():
         profile = lock_profile(user)
+        if profile.revision != reviewed_revision:
+            raise StaleRevision
         existing = CvVersion.objects.filter(
             profile=profile,
             profile_revision=profile.revision,
@@ -92,6 +113,7 @@ def generate(user, fmt: str) -> tuple[CvVersion, bool]:
             content_type=content_type,
             owner_user=user,
         )
+        written.append(stored.clean_key)
         version = CvVersion.objects.create(
             profile=profile,
             number=number,

@@ -6,10 +6,12 @@ Branch `milestone/package-3-candidate-onboarding`, based on `main` at `322bafe` 
 |---|---|---|
 | `backend-ruff.log` | `ruff check .` and `ruff format --check .` | Clean |
 | `backend-migrations.log` | `makemigrations --check --dry-run` and `showmigrations` | No missing migrations. New: `candidates 0001–0002`, `documents 0001–0002`, `files 0002` |
-| `backend-tests.log` | Full backend suite with `REQUIRE_TEST_SERVICES=1`: PostgreSQL 16, Redis, real ClamAV 1.4, moto S3 | **310 tests, OK** |
-| `mutation-checks.log` | Eight guards removed one at a time (files restored from git after each) | **Every mutation failed at least one test** |
-| `frontend-checks.log` | `pnpm format:check`, `lint`, `typecheck` and `test` | Clean; **309 unit tests passed** |
-| `fullstack-local.log` | Full-stack Playwright suite against a staging build, the real backend, a Celery worker with beat, real ClamAV, moto S3 and the AI test provider | **17 of 17 passed** on the second full run. The first full run had one failure in the existing Package 2A employer test; see below |
+| `backend-tests.log` | Full backend suite with `REQUIRE_TEST_SERVICES=1`: PostgreSQL 16, Redis, real ClamAV 1.4, moto S3 | **327 tests, OK** (310 before the review fixes) |
+| `mutation-checks.log` | First round: eight guards removed one at a time (files restored from git after each) | **Every mutation failed at least one test** |
+| `review-fix-mutations.log` | After the review fixes: the eight guards again plus nine new ones (M9–M17), removed one at a time, files restored from a backup after each | **All 17 failed at least one test** |
+| `frontend-mutations.log` | Two frontend guards for finding 1 (FM1, FM2) | **Both failed a test** |
+| `frontend-checks.log` | `pnpm format:check`, `lint`, `typecheck` and `test` | Clean; **313 unit tests passed** (309 before the review fixes) |
+| `fullstack-local.log` | Full-stack Playwright suite against a staging build, the real backend, a Celery worker with beat, real ClamAV, moto S3 and the AI test provider | **17 of 17 passed** in one run after the review fixes. Before them: 17 of 17 on the second full run, after one failure in the existing Package 2A employer test on the first; see below |
 
 ## Acceptance evidence (docs/package-3/ACCEPTANCE_TESTS.md)
 
@@ -23,6 +25,18 @@ Branch `milestone/package-3-candidate-onboarding`, based on `main` at `322bafe` 
 | Failed extraction leaves manual onboarding usable | U-tests for refusals and failures; F3 (browser) refuses a non-CV file and switches to manual entry; unit test for the switch from a blocked upload |
 | Retried or duplicated jobs cannot overwrite confirmed data or duplicate accepted results | U13–U16 and T5. Mutations M2, M3, M5, M6 and M8 each fail tests |
 | The original CV and earlier generated versions stay intact | T4 and T6 re-read the S3 objects and compare bytes and SHA-256; M7 (mutable versions) fails T8 |
+
+## Review fixes for PR #10 (IMP-079–IMP-081)
+
+The logs above were re-captured after the three review findings were fixed, on the same date. Data is still synthetic only.
+
+| Finding | Fix | Regression evidence |
+|---|---|---|
+| 1. Reviewed profile revision | The draft and the preview carry `profile_revision`. Confirm and generate must send it, and it is checked under the profile row lock. A mismatch returns `409 stale_revision` with the newer profile and a refreshed draft, or the newer preview. Nothing is applied or generated. The review screen keeps the candidate's choices | Backend `ReviewedRevisionTests` (3) and `ReviewedPreviewTests` (3). Frontend: choices kept across the refresh (`cv-steps`), newer preview shown (`cv-versions`), merge rules (`cv-review`). Mutations M9, M10, FM1 and FM2 each fail tests |
+| 2. Concurrent uploads and orphaned objects | The profile row lock serializes the candidate's duplicate check, limit count and writes. The object is deleted when the transaction fails, and an hourly orphan sweep removes any that remain | `ConcurrentUploadTests`: 6 concurrent copies give `202` once and `200` five times, one document, one job and one object; 6 distinct files with a limit of 3 give 3 created and 3 `409 limit_reached`. `test_storage_cleanup.py` (8 tests). Mutations M11–M16 each fail tests |
+| 3. Parser environment | The parser gets only `PARSER_ENV`, runs in an empty temporary directory and inherits no descriptors | `test_worker_credentials_never_reach_the_parser`: eight synthetic secrets in the worker environment, none visible to the parser. Mutation M17 fails it. Filesystem and network isolation is a deployment gate (IMP-081) |
+
+`review-fix-mutations.log` and `frontend-mutations.log` hold the mutation runs for the fixes; `mutation-checks.log` is kept from the first round. In the re-run, the M2 pattern matched both the confirm and the reject decision checks; it still failed three tests.
 
 ## Notes
 

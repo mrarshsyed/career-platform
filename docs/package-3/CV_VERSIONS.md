@@ -19,6 +19,8 @@ The Digital Twin is the **candidate-confirmed profile**: `CandidateProfile` and 
 
 **Input:** the current confirmed profile only. `GET /me/cv-versions/preview` returns the snapshot that would be rendered, and the UI shows it as an HTML preview before generating.
 
+**Generated from the preview the candidate saw (review finding 1):** the generate request carries the preview's `profile_revision`, and the server checks it under the profile row lock. If another device changed the profile in between, the request gets `409 stale_revision` with the current preview, and nothing is generated or stored. An existing version is not returned for a stale preview either. The UI shows the newer preview, and generating again uses that revision.
+
 **Minimum facts:** a full name, plus at least one experience, education or skill entry. Otherwise `409 profile_insufficient` with the missing items. A manual-path candidate who never uploaded a CV can generate one as soon as they have these.
 
 **Snapshot contents:** the facts the template renders, copied from confirmed data at generation time:
@@ -39,7 +41,7 @@ Phone and email are omitted from the basic template by default. Contact details 
 - The bytes are stored privately in S3 through `files.services.store_generated()`, which writes straight to `clean/<id>` because the bytes are platform-produced ([DATA_MODEL.md](DATA_MODEL.md)).
 - The SHA-256 and size are recorded on the version.
 - Download uses the Package 2B presigned GET (60 s, attachment). The stored file name is `cv-version-<n>.<format>`, with no personal data.
-- Generation runs inside the profile row lock: the object is written to S3 first, then the rows are inserted. If the transaction rolls back after the write (a database error), the object is left without a row; no row ever points to a missing object. Such orphans hold only the candidate's own confirmed facts and are listed for the retention sweep in RETENTION_AND_DELETION.md.
+- Generation runs inside the profile row lock: the object is written to S3 first, then the rows are inserted, so no row ever points to a missing object. If the transaction fails after the write (a database error), the object is deleted at once. If that delete fails, the hourly orphan sweep deletes it once it is older than the grace period (review finding 2, [CV_PIPELINE.md](CV_PIPELINE.md#storage-cleanup-and-orphan-reconciliation)).
 - Both renderers are deterministic for a given snapshot (reportlab `invariant` mode, fixed ZIP timestamps), so the same facts give the same bytes.
 
 ## Versioning rules

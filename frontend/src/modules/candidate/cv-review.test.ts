@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { checkFile, isSettling, pipelineView, type CvDocument, type Draft } from "./documents-api";
-import { acceptedCount, buildConfirmBody, initialReview, type Review } from "./review-model";
+import {
+  acceptedCount,
+  buildConfirmBody,
+  initialReview,
+  mergeReview,
+  type Review,
+} from "./review-model";
 
 function doc(overrides: Partial<CvDocument> = {}): CvDocument {
   return {
@@ -32,6 +38,7 @@ const draft: Draft = {
   state: "pending_review",
   provider: "test",
   synthetic: true,
+  profile_revision: 7,
   data: {
     personal: { full_name: "Layla Example", headline: "Data Analyst", city: "Dubai" },
     experience: [
@@ -113,7 +120,8 @@ describe("review model", () => {
     expect(review.personal.headline).toMatchObject({ accept: false, replace: false });
     expect(review.personal.full_name).toMatchObject({ accept: true, current: null });
     expect(acceptedCount(review)).toBe(3);
-    const body = buildConfirmBody(review);
+    const body = buildConfirmBody(review, 7);
+    expect(body.profile_revision).toBe(7);
     expect(body.personal).toEqual({ full_name: "Layla Example", city: "Dubai" });
     expect(body.replace).toBeUndefined();
     // A current role never carries an end month.
@@ -146,10 +154,78 @@ describe("review model", () => {
         },
       },
     };
-    const body = buildConfirmBody(edited);
+    const body = buildConfirmBody(edited, 7);
     expect(body.personal).toEqual({ full_name: "Layla Example", headline: "Data Analyst" });
     expect(body.replace).toEqual(["headline"]);
     expect(body.skills).toEqual([{ item_id: "s2", name: "Python", proficiency: "advanced" }]);
     expect(acceptedCount(edited)).toBe(2);
+  });
+
+  it("keeps the candidate's choices when the draft is refreshed after a stale revision", () => {
+    const review = initialReview(draft);
+    const chosen: Review = {
+      personal: {
+        ...review.personal,
+        headline: {
+          value: "Data Analyst",
+          accept: false,
+          replace: true,
+          current: "My own headline",
+        },
+        full_name: { value: "Layla E.", accept: true, replace: false, current: null },
+        city: { value: "Dubai", accept: false, replace: false, current: null },
+      },
+      sections: {
+        ...review.sections,
+        skills: {
+          s1: { accept: false, values: { name: "SQL", proficiency: "" } },
+          s2: { accept: true, values: { name: "Python 3", proficiency: "advanced" } },
+        },
+      },
+    };
+    // Another device set the headline (a new current value) and the full name.
+    const fresh: Draft = {
+      ...draft,
+      profile_revision: 9,
+      conflicts: [
+        { field: "headline", current: "Set on my phone", extracted: "Data Analyst" },
+        { field: "full_name", current: "Layla Phone", extracted: "Layla Example" },
+      ],
+    };
+    const merged = mergeReview(chosen, fresh);
+    // Edits and accept/reject carry over by item.
+    expect(merged.sections.skills).toEqual(chosen.sections.skills);
+    expect(merged.personal.city).toMatchObject({ accept: false, current: null });
+    // A replace chosen against an older value is not applied to the newer one.
+    expect(merged.personal.headline).toMatchObject({ replace: false, current: "Set on my phone" });
+    // A value that now conflicts keeps the candidate's edit but keeps the newer data.
+    expect(merged.personal.full_name).toMatchObject({
+      value: "Layla E.",
+      replace: false,
+      current: "Layla Phone",
+    });
+    const body = buildConfirmBody(merged, fresh.profile_revision);
+    expect(body.profile_revision).toBe(9);
+    expect(body.personal).toBeUndefined();
+    expect(body.skills).toEqual([{ item_id: "s2", name: "Python 3", proficiency: "advanced" }]);
+  });
+
+  it("keeps a replace choice when the confirmed value did not change", () => {
+    const review = initialReview(draft);
+    const chosen: Review = {
+      ...review,
+      personal: {
+        ...review.personal,
+        headline: {
+          value: "Data Analyst",
+          accept: false,
+          replace: true,
+          current: "My own headline",
+        },
+      },
+    };
+    const merged = mergeReview(chosen, { ...draft, profile_revision: 8 });
+    expect(merged.personal.headline).toMatchObject({ replace: true });
+    expect(buildConfirmBody(merged, 8).replace).toEqual(["headline"]);
   });
 });

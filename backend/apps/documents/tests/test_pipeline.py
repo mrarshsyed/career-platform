@@ -8,7 +8,10 @@ from __future__ import annotations
 import io
 import json
 import logging
+import os
+import tempfile
 import zipfile
+from pathlib import Path
 from unittest import mock
 
 from django.test import override_settings
@@ -348,6 +351,44 @@ class ParserIsolationTests(PipelineTestCase):  # U8
             extraction.run_text_extractor("pdf", synthetic_pdf())
         self.assertEqual(ctx.exception.code, "parser_limit")
 
+    def test_worker_credentials_never_reach_the_parser(self):  # review finding 3
+        secrets = {
+            "POSTGRES_PASSWORD": "synthetic-db-secret-4c1e",
+            "REDIS_URL": "redis://:synthetic-redis-secret-9a2b@redis.invalid:6379/0",
+            "AWS_ACCESS_KEY_ID": "AKIASYNTHETIC0000000",
+            "AWS_SECRET_ACCESS_KEY": "synthetic-s3-secret-77d0",
+            "AWS_SESSION_TOKEN": "synthetic-s3-session-31f8",
+            "AI_KIMI_API_KEY": "synthetic-ai-secret-5e6f",
+            "DJANGO_SECRET_KEY": "synthetic-django-secret-0b9c",
+            "EMAIL_HOST_PASSWORD": "synthetic-mail-secret-a1d4",
+        }
+        workdir = self.enterContext(tempfile.TemporaryDirectory())
+        probe = Path(workdir) / "probe.py"
+        # Runs in place of the parser, through the same launch path, and reports what it
+        # can see as the "extracted text".
+        probe.write_text(
+            "import json, os, sys\n"
+            "sys.stdin.buffer.read()\n"
+            "seen = {'env': dict(os.environ), 'cwd': os.getcwd(), 'files': os.listdir('.')}\n"
+            "print(json.dumps({'ok': True, 'text': json.dumps(seen)}))\n"
+        )
+        with (
+            mock.patch.dict(os.environ, secrets),
+            mock.patch.object(extraction, "SCRIPT", probe),
+        ):
+            self.assertEqual(os.environ["AI_KIMI_API_KEY"], secrets["AI_KIMI_API_KEY"])
+            text = extraction.run_text_extractor("pdf", synthetic_pdf())
+        seen = json.loads(text)
+        for name, value in secrets.items():
+            with self.subTest(name=name):
+                self.assertNotIn(name, seen["env"])
+                self.assertNotIn(value, text)
+        # Only the explicit allowlist (Python may add LC_CTYPE for the C.UTF-8 locale).
+        self.assertLessEqual(set(seen["env"]) - {"LC_CTYPE"}, set(extraction.PARSER_ENV))
+        self.assertEqual(seen["env"]["PATH"], "/usr/bin:/bin")
+        self.assertNotEqual(Path(seen["cwd"]).resolve(), Path.cwd().resolve())
+        self.assertEqual(seen["files"], [])  # an empty working directory
+
     def test_a_crashing_parser_is_contained(self):
         missing = extraction.SCRIPT.with_name("missing.py")
         with (
@@ -464,11 +505,15 @@ class NoContentLeakTests(PipelineTestCase):  # U18
                 "personal": {"full_name": secret_name},
                 "replace": ["full_name"],
                 "skills": [{"item_id": draft["data"]["skills"][0]["item_id"], "name": "SQL"}],
+                "profile_revision": draft["profile_revision"],
             }
             confirm = self.client_.post(f"/me/documents/{document_id}/draft/confirm", body)
             self.assertEqual(confirm.status_code, 200, confirm.content)
             for fmt in ("pdf", "docx"):
-                generated = self.client_.post("/me/cv-versions", {"format": fmt})
+                revision = self.client_.get("/me/cv-versions/preview").json()["profile_revision"]
+                generated = self.client_.post(
+                    "/me/cv-versions", {"format": fmt, "profile_revision": revision}
+                )
                 self.assertEqual(generated.status_code, 201, generated.content)
         haystacks = [
             "\n".join(logs.output),

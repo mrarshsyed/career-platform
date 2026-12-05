@@ -32,6 +32,7 @@ const server = vi.hoisted(() => ({
   versions: [] as CvVersion[],
   generateError: null as Error | null,
   generated: [] as string[],
+  revisions: [] as number[],
   downloads: [] as string[],
 }));
 
@@ -42,8 +43,13 @@ vi.mock("./documents-api", async (importOriginal) => {
     versionsApi: {
       preview: () => Promise.resolve(server.preview),
       list: () => Promise.resolve({ versions: server.versions }),
-      generate: (format: "pdf" | "docx") => {
-        if (server.generateError) return Promise.reject(server.generateError);
+      generate: (format: "pdf" | "docx", profileRevision: number) => {
+        server.revisions.push(profileRevision);
+        if (server.generateError) {
+          const failure = server.generateError;
+          server.generateError = null;
+          return Promise.reject(failure);
+        }
         server.generated.push(format);
         const version: CvVersion = {
           id: `v${String(server.versions.length + 1)}`,
@@ -90,6 +96,7 @@ beforeEach(() => {
   ];
   server.generateError = null;
   server.generated = [];
+  server.revisions = [];
   server.downloads = [];
 });
 
@@ -119,6 +126,7 @@ describe("CvVersionsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Generate PDF" }));
     expect(await screen.findByText("Version 2 (PDF) is ready to download.")).toBeInTheDocument();
     expect(server.generated).toEqual(["pdf"]);
+    expect(server.revisions).toEqual([4]);
     expect(onGenerated).toHaveBeenCalledOnce();
     const items = within(screen.getByRole("list", { name: "Generated CVs" })).getAllByRole(
       "listitem",
@@ -143,6 +151,37 @@ describe("CvVersionsPanel", () => {
     expect(await screen.findByText(/Generate a Word document instead/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate PDF" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Generate Word document" })).toBeEnabled();
+  });
+
+  it("shows the newer preview when another device changed the profile", async () => {
+    server.generateError = new ApiError(
+      409,
+      {
+        code: "stale_revision",
+        message: "Your profile changed on another device. Check the latest details and try again.",
+      },
+      {
+        error: { code: "stale_revision" },
+        preview: {
+          profile_revision: 5,
+          template_version: "basic-v1",
+          snapshot: { ...snapshot, headline: "Set on my phone" },
+          ready: true,
+          missing: [],
+        },
+      },
+    );
+    render(<CvVersionsPanel profileRevision={4} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Generate PDF" }));
+    expect(await screen.findByText(/changed on another device/)).toBeInTheDocument();
+    expect(server.generated).toEqual([]);
+    expect(screen.getByRole("article", { name: "CV preview" })).toHaveTextContent(
+      "Set on my phone",
+    );
+    // Generating again uses the preview now shown.
+    fireEvent.click(screen.getByRole("button", { name: "Generate PDF" }));
+    expect(await screen.findByText("Version 2 (PDF) is ready to download.")).toBeInTheDocument();
+    expect(server.revisions).toEqual([4, 5]);
   });
 
   it("previews only the confirmed facts", async () => {

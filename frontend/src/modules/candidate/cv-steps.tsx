@@ -42,6 +42,7 @@ import {
   buildConfirmBody,
   DRAFT_SECTIONS,
   initialReview,
+  mergeReview,
   PERSONAL_FIELDS,
   type Review,
 } from "./review-model";
@@ -428,10 +429,24 @@ export function DraftReview({
     setError(null);
     setErrors({});
     try {
-      if (action === "confirm") await documentsApi.confirm(documentId, buildConfirmBody(review));
-      else await documentsApi.reject(documentId);
+      if (action === "confirm" && draft) {
+        await documentsApi.confirm(documentId, buildConfirmBody(review, draft.profile_revision));
+      } else {
+        await documentsApi.reject(documentId);
+      }
       onDone(action === "confirm" ? "confirmed" : "rejected");
     } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "stale_revision") {
+        // Another device changed the profile: nothing was applied. Compare against the
+        // newer data, keeping this review's choices, and let the candidate confirm again.
+        const fresh = (caught.payload as { draft?: Draft } | null)?.draft;
+        if (fresh) {
+          setDraft(fresh);
+          setReview(mergeReview(review, fresh));
+        } else {
+          await load();
+        }
+      }
       if (caught instanceof ApiError && caught.code === "draft_already_decided") {
         await load();
       }
