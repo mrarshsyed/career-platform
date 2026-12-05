@@ -25,6 +25,16 @@ def make_user(email: str, *, candidate=False, platform_admin=False, verified=Tru
     return user
 
 
+def grant_verify_employers(user) -> User:
+    """The explicit Package 6A grant an admin needs to verify or revoke employers."""
+    from apps.identity.models import PlatformPermissionGrant
+
+    PlatformPermissionGrant.objects.get_or_create(
+        user=user, permission=PlatformPermissionGrant.Permission.VERIFY_EMPLOYERS
+    )
+    return user
+
+
 def make_org(slug: str, **extra) -> Organization:
     return Organization.objects.create(name=slug.title(), slug=slug, **extra)
 

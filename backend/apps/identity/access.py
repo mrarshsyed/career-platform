@@ -51,6 +51,17 @@ def can_access_admin(user) -> bool:
     )
 
 
+def has_platform_permission(user, permission: str) -> bool:
+    """A platform admin with MFA verified in this session and an explicit grant
+    (Package 6A, DEC-6A-1). Read from the database on every call, so a removed
+    grant takes effect on the next request, including in open sessions."""
+    if not can_access_admin(user):
+        return False
+    from .models import PlatformPermissionGrant
+
+    return PlatformPermissionGrant.objects.filter(user=user, permission=permission).exists()
+
+
 def build_me(request) -> dict:
     user = request.user
     privileged = is_privileged(user)

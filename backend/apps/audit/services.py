@@ -44,6 +44,8 @@ ALLOWED_METADATA = frozenset(
         # Package 5C: pipeline status changes (never note text).
         "from_status",
         "to_status",
+        # Package 6A: named platform permission grants.
+        "permission",
     }
 )
 

@@ -1,5 +1,6 @@
 """Platform administration API: organization list (2A) and manual employer
-verification (Package 5A, docs/package-5a/API_V1.md)."""
+verification (Package 5A, docs/package-5a/API_V1.md), restricted to admins holding
+the ``verify_employers`` grant (Package 6A, docs/package-6a/README.md)."""
 
 from __future__ import annotations
 
@@ -14,11 +15,14 @@ from rest_framework.views import APIView
 
 from apps.audit.services import record
 from apps.core.errors import ApiError
-from apps.identity.permissions import IsPlatformAdmin
+from apps.identity.access import has_platform_permission
+from apps.identity.models import PlatformPermissionGrant
+from apps.identity.permissions import HasPlatformPermission, IsPlatformAdmin
 from apps.identity.serializers import StrictSerializer, validated
 from apps.tenancy.models import Membership, Organization
 
 MAX_ROWS = 200
+VERIFY = PlatformPermissionGrant.Permission.VERIFY_EMPLOYERS
 
 
 def _user_ref(user) -> dict | None:
@@ -54,7 +58,12 @@ class OrganizationListView(APIView):
             {
                 "organizations": [
                     organization_row(o, o.member_count) for o in organizations[:MAX_ROWS]
-                ]
+                ],
+                # The screen shows verify and revoke only when this is true (6A); the
+                # verification route enforces it regardless.
+                "permissions": {
+                    "verify_organizations": has_platform_permission(request.user, VERIFY)
+                },
             }
         )
 
@@ -64,10 +73,27 @@ class VerificationInput(StrictSerializer):
 
 
 class OrganizationVerificationView(APIView):
-    """Manual verification (DEC-5A-1, DEC-5A-2). Verifying records who and when;
-    revoking clears both. Each change is audited; the audit trail keeps the history."""
+    """Manual verification (DEC-5A-2). Verifying records who and when; revoking clears
+    both. Each change is audited with the prior and new state; the audit trail keeps
+    the history. Only platform admins with MFA and the ``verify_employers`` grant
+    (DEC-6A-1); a refused attempt by an admin without the grant is audited (DEC-6A-7).
 
-    permission_classes = [IsAuthenticated, IsPlatformAdmin]
+    Revoking also pauses the organization's applicant review (DEC-6A-3): the FOR
+    UPDATE lock taken here orders it against employer writes, which hold FOR SHARE
+    on the organization row (``apps.applications.pipeline``)."""
+
+    permission_classes = [IsAuthenticated, HasPlatformPermission]
+    platform_permission = VERIFY
+
+    def permission_refused(self, request):
+        organization = Organization.objects.filter(id=self.kwargs["organization_id"]).first()
+        record(
+            "organization.verification_denied",
+            "denied",
+            actor=request.user,
+            organization=organization,
+            metadata={"reason": "permission"},
+        )
 
     def post(self, request, organization_id):
         data = validated(VerificationInput, request)
@@ -102,7 +128,11 @@ class OrganizationVerificationView(APIView):
                 actor=request.user,
                 organization=organization,
                 metadata={
-                    "changes": {"verification_status": [previous, organization.verification_status]}
+                    "from_status": previous,
+                    "to_status": organization.verification_status,
+                    "changes": {
+                        "verification_status": [previous, organization.verification_status]
+                    },
                 },
             )
         row = _with_member_count(Organization.objects.filter(id=organization.id)).get()

@@ -20,7 +20,13 @@ from apps.jobs import services as job_services
 from apps.jobs.models import Job
 from apps.jobs.tests.helpers import member_client, verified_org
 from apps.tenancy.models import Membership, Organization
-from apps.tenancy.testing import add_member, make_user, mfa_client, signed_in
+from apps.tenancy.testing import (
+    add_member,
+    grant_verify_employers,
+    make_user,
+    mfa_client,
+    signed_in,
+)
 
 from .helpers import fill_profile, publish_job
 
@@ -432,7 +438,7 @@ class ConcurrencyTests(TruncatingTestCase):
 
     def test_a7_revocation_waits_for_an_in_flight_submission(self):
         submit_thread, release, _results, errors = self.paused_submission()
-        admin = make_user("admin@example.test", platform_admin=True)
+        admin = grant_verify_employers(make_user("admin@example.test", platform_admin=True))
         client = mfa_client(admin)
         revoke_threads, revoke_results, revoke_errors = self.run_threads(
             (

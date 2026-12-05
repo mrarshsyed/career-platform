@@ -233,6 +233,7 @@ class RoleTests(JobTestCase):
                 "publish": False,
                 "close": False,
                 "view_applicants": False,  # Package 5C, DEC-5C-1
+                "applicant_review_paused": False,  # Package 6A: not an owner or admin
             },
         )
 
