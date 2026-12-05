@@ -1,0 +1,63 @@
+# Package 6B: Occupation and Skills Master Data (design record)
+
+Written and committed **before implementation**. Base: `main` at `c92e984` (Package 6A merge, PR #16). Branch: `claude/package-6b-master-data-j7m7p9` (the branch this session is required to push to; the repository convention is `milestone/6b-…`).
+
+| Document | Contents |
+|---|---|
+| [API_V1.md](API_V1.md) | Admin catalogue routes, errors and the approved read interface |
+| [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) | Tests for this package |
+| [PROVISIONING.md](PROVISIONING.md) | Granting and removing `manage_catalogue` (written with the implementation) |
+
+## Scope (as approved)
+
+1. **Occupations and skills.** A Super Admin screen (`/admin/master-data`) and API to create, edit, approve and retire occupations and skills, with stable identifiers and aliases.
+2. **Occupation-to-skill links** with a recorded basis, required before approval. A read interface returning only approved entries and approved links; draft and retired records stay visible to authorized admins with their history.
+3. **Permissions and audit.** An explicit `manage_catalogue` grant plus verified MFA, reusing the 6A grant pattern. Creation, edits, approval and retirement audited, with no candidate information.
+
+**Not in scope:** connecting the catalogue to Career Intelligence (the production career-path gate stays as it is, IMP-086) or to the employer job form; production catalogue content (separate approval); imports, merges, versions beyond the audit trail, industries and other master data (D-052); granting through the UI; deployment.
+
+## Decisions taken in this record (flagged for review)
+
+| # | Decision | Why |
+|---|---|---|
+| DEC-6B-1 | **New permission `manage_catalogue`** in `identity.PlatformPermissionGrant` (choice and check constraint extended in `identity.0005`). Granted and removed only by the 6A operator commands; nobody receives it by migration, provisioning or by holding `verify_employers`. | Reuses the 6A pattern exactly (DEC-6A-1, DEC-6A-2). |
+| DEC-6B-2 | **Every `/admin/catalogue/*` route, read or write,** requires an active platform admin, MFA in the session and the grant, re-read on every request. Writes recheck the grant inside their transaction under `FOR UPDATE` on the admin's own user row (the lock the grant commands take, 6A review fix 1). A write refused for a missing grant is audited (`catalogue.access_denied`, `reason: permission`); refused reads are not. | Draft and retired records are for authorized reviewers only; a removal cannot interleave with a write. |
+| DEC-6B-3 | **Stable IDs:** every occupation, skill and link has a UUID assigned at creation that never changes. Renaming changes only the name; links, audit history and future references use the ID. Nothing is ever hard-deleted. | Survives renames. |
+| DEC-6B-4 | **Names and aliases are terms in one namespace per kind.** A term is normalized (Unicode NFKC, case-folded, whitespace collapsed; punctuation kept, so `C++` and `C#` differ). Within occupations (and separately within skills), a normalized term may belong to **at most one draft or approved entry**, as its name or as an alias. Enforced by a partial unique index (`live = true`), so concurrent creates cannot both succeed. A collision returns `409 duplicate_name` naming the conflicting entry. An alias repeating the entry's own name or another of its aliases is `400 invalid_request`. | Duplicate names and ambiguous aliases (one term resolving to two entries) cannot exist; the read interface resolves a term to zero or one entry. |
+| DEC-6B-5 | **Occupation and skill namespaces are separate.** An occupation and a skill may share a term. | They are different things (e.g. occupation *Data Analyst*, skill *Data analysis*); lookups always say which kind. |
+| DEC-6B-6 | **Lifecycle** `draft → approved → retired`, and `draft → retired`. Retired is terminal and read-only (no un-retire: create a new entry). Retiring releases the entry's terms (a new entry may reuse them) and retires its open links in the same transaction (each audited, `reason: entry_retired`). | Simple, auditable, no resurrection of stale data. |
+| DEC-6B-7 | **Approved entries and links stay editable** (name, aliases, description; link basis) and stay approved; every edit is audited with the before and after values. Edits use an optimistic `revision` (`409 stale_revision`). | A rename must keep the ID and remain usable; re-review on every typo fix would remove entries from the read interface. The audit trail is the history. |
+| DEC-6B-8 | **Links:** one open (draft or approved) link per occupation–skill pair (partial unique index). `basis` is free text (≤ 1000 characters) stating where the link comes from; it may be blank in a draft, and **approval requires a non-blank basis and both ends approved** (database check: approved ⇒ basis not blank). An approved link's basis cannot be cleared. Links to retired entries cannot be created. | "Require that basis before approval." |
+| DEC-6B-9 | **Read interface is a Python module** (`apps.catalogue.published`), not an HTTP route: approved occupations and skills with aliases, approved links whose both ends are approved, and term resolution. Draft and retired data never appear. Admin routes serve all states with history. | No consumer is approved yet (Career Intelligence and the job form are a separate checkpoint), so no new public HTTP surface or read audience is decided here. |
+| DEC-6B-10 | **Candidate data is untouched.** The catalogue has no relation to profiles, CVs, jobs or applications, and nothing rewrites candidate-entered titles or skills. Audit events carry only catalogue IDs, states and catalogue text (names, aliases, descriptions, basis), with no organization or target user. | Preserve candidate wording; keep personal data out. |
+| DEC-6B-11 | **No catalogue content ships.** No data migration or seed; tests use synthetic records. Production population needs separate approval. | As instructed. |
+
+## Data model (`apps.catalogue`, migration `catalogue.0001_initial`)
+
+| Model | Fields |
+|---|---|
+| `Occupation`, `Skill` | `id` UUID; `name` (≤ 120, as written); `description` (≤ 1000); `status` (draft, approved, retired); `revision`; `created_at/by`, `updated_at/by`, `approved_at/by`, `retired_at/by` |
+| `OccupationTerm`, `SkillTerm` | entry FK; `label` (as written); `normalized`; `is_primary` (the name) or alias; `live` (false once the entry is retired). Unique `normalized` where `live` |
+| `OccupationSkillLink` | `id` UUID; occupation FK, skill FK (`PROTECT`); `basis`; `status`; `revision`; created/updated/approved/retired by and at. Unique pair where status ≠ retired; check approved ⇒ basis ≠ '' |
+
+At most 20 aliases per entry. Lists return up to 500 rows.
+
+## Audit
+
+| Event | Metadata |
+|---|---|
+| `catalogue.occupation.{created,updated,approved,retired}`, `catalogue.skill.{…}` | `entry_type`, `entry_id`, `from_status`, `to_status`, `changes` (field → [before, after]) |
+| `catalogue.link.{created,updated,approved,retired}` | as above plus `occupation_id`, `skill_id`; `reason: entry_retired` when retired with its entry |
+| `catalogue.access_denied` | `reason: permission` |
+
+Actor: the admin. No organization, no target user. New allow-listed metadata keys: `entry_type`, `entry_id`, `occupation_id`, `skill_id`.
+
+## Screen
+
+`/admin/master-data` (navigation item becomes available): occupations and skills lists with a status filter; create form (name, aliases, description); detail with edit, approve and retire (confirmation), links with basis, approve and retire, and the audit history. Admins without the grant see a notice that the screen needs the catalogue-management permission and no data.
+
+## Migration notes (planned)
+
+- `identity.0005`: extends the grant's permission choices and check constraint. No row created.
+- `catalogue.0001_initial`: new tables only, empty.
+- After deploying, **nobody can use the catalogue** until an operator grants `manage_catalogue`.
