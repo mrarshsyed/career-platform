@@ -22,9 +22,9 @@ Screenshots are in `docs/screenshots/launch/`. File names are `<figma|before|aft
 | `/candidate/signin` | `/sign-in` | **Aligned in this pass** | No *Remember me* (sessions have fixed lifetimes, D-063); no show-password toggle | Same panel as sign-up | None |
 | `/candidate/verify` | `/verify-email` | Aligned (shared layout) | None | Verification needs a password and a submit (scanner-safe), not a 3-second timer | SES |
 | *(missing in Figma)* recovery | `/password-reset`, `/password-reset/confirm` | Aligned (shared layout) | None | New screen; the reference has none | SES |
-| `/candidate/onboarding` | `/career/onboarding` | Functional only (Package 3) | Plain wizard, no step rail or illustrations. **Next polish item.** | Real upload, scan, extraction and review. No timers or fake parsing. | S3, ClamAV, AI gateway (Kimi) for extraction; manual entry needs none |
+| `/candidate/onboarding` | `/career/onboarding` | **Aligned** (onboarding checkpoint): step rail, option cards, drop zone, real pipeline stages. See [ONBOARDING_PROFILE_PARITY.md](ONBOARDING_PROFILE_PARITY.md) | Extracted-facts review keeps its long single column; no celebration screen | Real upload, scan, extraction and review. No timers or fake parsing. | S3, ClamAV, AI gateway (Kimi) for extraction; manual entry needs none |
 | `/candidate/home` | `/career` | **Aligned in this pass** (hero, Profile Strength ring card) | The analysis cards below use plain links and 16 px body text; the reference has opportunity cards and an applications summary on Home (not built) | No Career Strength score, *+4 this month* or *87%* values: Profile Strength is completeness only (D-028), and the analysis shows evidence, not scores (Package 4) | AI gateway for the agent only |
-| `/candidate/profile`, `/profile/edit` | `/career/profile` | Functional only (Package 3) | Section cards, no header banner or stats. **Next polish item.** | One editing surface instead of two routes | None |
+| `/candidate/profile`, `/profile/edit` | `/career/profile` | **Aligned in structure** (onboarding checkpoint): header card, section links, completeness checklist | Sections remain editable forms (no read-only overview or tabs); no Quick stats | One editing surface instead of two routes | None |
 | `/candidate/opportunities` | `/career/opportunities` | **Aligned in this pass** (two-column card grid, organization avatar, meta row, salary in green) | No category rail (*Best Matches*, *Stretch* and so on), search or filters: they need ranking or structured data that do not exist | No match percentages or *High Career Growth*. Per-condition chips only (Package 5B, no score). | None |
 | `/candidate/opportunities/:id` | `/career/opportunities/<id>` | **Aligned in this pass** (two columns: job, about, comparison \| apply panel) | No match ring, similar roles or company panel | No *AI Match Analysis* percentages. The comparison lists each stated condition with the saved facts. | None |
 | `/candidate/apply` | `/career/opportunities/<id>/apply` | Functional only (Package 5B) | Single review page, not a five-step wizard | No *AI-assisted* or *Quick apply* method (auto-apply is outside this launch). The candidate reviews the exact snapshot and consents. | None |
@@ -62,8 +62,7 @@ Screenshots are in `docs/screenshots/launch/`. File names are `<figma|before|aft
 
 ## Remaining parity work, in order
 
-1. Onboarding wizard (step rail, upload card, review layout).
-2. Profile (header banner with headline, location and completeness; section cards).
+1. ~~Onboarding wizard~~ and ~~profile~~: done in the onboarding checkpoint ([ONBOARDING_PROFILE_PARITY.md](ONBOARDING_PROFILE_PARITY.md)). Missing Figma behaviour M-1 to M-9 awaits decisions DEC-L-15 to DEC-L-18.
 3. Career Home lower half: link styling and a compact applications summary.
 4. Employer job list and editor, applicant review.
 5. Admin verification and moderation screens.

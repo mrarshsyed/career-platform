@@ -19,3 +19,12 @@ Representative screens from the public-launch parity pass (`../launch/FIGMA_PARI
 - Viewports: `desktop` 1440×900, `mobile` 390×844.
 - Data: synthetic `example.test` accounts, *Northwind Analytics (synthetic)* and full-stack test organizations; no real data.
 - The round *N* button at the lower left is the Next.js development indicator (development server only).
+
+## Onboarding and profile (`onboarding-profile/`)
+
+Representative states from the onboarding and profile parity checkpoint (`../launch/ONBOARDING_PROFILE_PARITY.md`). Playwright Chromium, 1× scale, JPEG quality 72, cropped to the first 2600 px.
+- `figma-*`: the reference, from a scratch copy whose onboarding phase and step were read from the URL; `design-reference/` itself was not changed.
+- `before-*`: the product at `main` `0240155`.
+- `after-*`: this branch.
+- States: `onb-new` (new candidate), `onb-manual-personal` and `onb-manual-experience` (partly completed), `onb-review` and `profile-full` (populated), `profile-new` (empty profile), `onb-cv-upload` and `onb-cv-review` (CV path, synthetic CV and the AI test provider).
+- Data: synthetic `example.test` candidates only. The round *N* button at the lower left is the Next.js development indicator.
