@@ -68,6 +68,7 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
         if (state.denied)
           return fail(403, { code: "permission_denied", message: "You do not have permission." });
         if (path.startsWith("/admin/jobs/")) return Promise.resolve(detail());
+        if (path.includes("q=nothing")) return Promise.resolve({ jobs: [], truncated: false });
         return Promise.resolve({ jobs: [row()], truncated: false });
       },
       post: (path: string, body: Record<string, unknown>) => {
@@ -120,7 +121,20 @@ describe("Job moderation", () => {
   it("shows a notice and no data without the job-moderation permission", async () => {
     state.denied = true;
     render(<JobModeration />);
-    expect(await screen.findByText("Job moderation permission required")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Job moderation permission required" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("shows an empty state when no job matches the search", async () => {
+    render(<JobModeration />);
+    await screen.findByRole("table", { name: "Jobs for moderation" });
+    fireEvent.change(screen.getByLabelText("Job title or organization"), {
+      target: { value: "nothing" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByRole("heading", { name: "No jobs match" })).toBeVisible();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -128,7 +142,7 @@ describe("Job moderation", () => {
     render(<JobModeration />);
     const table = await screen.findByRole("table", { name: "Jobs for moderation" });
     expect(within(table).getByText("Acme Synthetic")).toBeInTheDocument();
-    expect(within(table).getByText("Visible")).toBeInTheDocument();
+    expect(within(table).getByText("Visible to candidates")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Job title or organization"), {
       target: { value: " acme " },
     });
@@ -227,7 +241,9 @@ describe("Job moderation", () => {
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Place hold" }),
     );
-    expect(await screen.findByText("Job moderation permission required")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Job moderation permission required" }),
+    ).toBeInTheDocument();
   });
 });
 

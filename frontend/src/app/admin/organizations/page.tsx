@@ -16,7 +16,11 @@ export default async function AdminOrganizationsPage() {
   if (gate.kind !== "allow") return <AccessProblem kind={gate.kind} framed={false} />;
   return (
     <>
-      <PageHeader title={item?.label ?? "Organizations"} description={item?.summary} />
+      <PageHeader
+        icon="building"
+        title={item?.label ?? "Organizations"}
+        description={item?.summary}
+      />
       <OrganizationVerification />
     </>
   );

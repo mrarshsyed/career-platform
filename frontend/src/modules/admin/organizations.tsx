@@ -9,12 +9,15 @@
  * the backend enforces it regardless.
  */
 import { useCallback, useEffect, useState } from "react";
+import { AccountStatusBadge, VerificationBadge } from "@/components/jobs/status-badges";
+import { LoadError } from "@/components/states/load-error";
 import { EmptyState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/loading";
+import { StatTiles } from "@/components/ui/stat-tiles";
 import {
   Table,
   TableBody,
@@ -74,6 +77,7 @@ export function OrganizationVerification() {
       (body) => {
         setRows(body.organizations);
         setCanVerify(body.permissions.verify_organizations);
+        setLoadError(null);
       },
       (error: unknown) => {
         setLoadError(message(error));
@@ -107,16 +111,42 @@ export function OrganizationVerification() {
 
   if (loadError)
     return (
-      <Alert tone="error" title="Organizations could not be loaded">
-        {loadError}
-      </Alert>
+      <LoadError
+        title="Organizations could not be loaded"
+        message={loadError}
+        onRetry={() => {
+          setLoadError(null);
+          setRows(null);
+          load();
+        }}
+      />
     );
   if (!rows) return <LoadingState label="Loading organizations" />;
   if (rows.length === 0)
     return <EmptyState title="No organizations" description="No employer is provisioned yet." />;
 
+  const verifiedCount = rows.filter((r) => r.verification_status === "verified").length;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <StatTiles
+        label="Organization summary"
+        items={[
+          { label: "Organizations", value: rows.length, icon: "building", tone: "primary" },
+          { label: "Verified", value: verifiedCount, icon: "check-circle", tone: "success" },
+          {
+            label: "Awaiting verification",
+            value: rows.length - verifiedCount,
+            icon: "shield",
+            tone: "warning",
+          },
+          {
+            label: "Suspended",
+            value: rows.filter((r) => r.status !== "active").length,
+            icon: "pause-circle",
+            tone: "neutral",
+          },
+        ]}
+      />
       {!canVerify && (
         <Alert tone="info" title="View only">
           Verifying or revoking an organization needs the employer-verification permission, which
@@ -128,11 +158,11 @@ export function OrganizationVerification() {
           {feedback.text}
         </Alert>
       )}
-      <Table caption="Employer organizations">
+      <Table caption="Employer organizations" stack>
         <TableHead>
           <TableRow>
             <TableHeaderCell>Organization</TableHeaderCell>
-            <TableHeaderCell>Account status</TableHeaderCell>
+            <TableHeaderCell>Account</TableHeaderCell>
             <TableHeaderCell>Members</TableHeaderCell>
             <TableHeaderCell>Verification</TableHeaderCell>
             <TableHeaderCell>Verified by</TableHeaderCell>
@@ -144,31 +174,42 @@ export function OrganizationVerification() {
             const verified = org.verification_status === "verified";
             return (
               <TableRow key={org.id}>
-                <TableCell>
-                  <span className="font-medium">{org.name}</span>
-                  <span className="text-muted-foreground block">{org.slug}</span>
+                <TableCell primary>
+                  <span className="flex items-center gap-3">
+                    <Avatar name={org.name} size="md" decorative className="rounded-lg" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-semibold">{org.name}</span>
+                      <span className="text-body-sm text-muted-foreground">{org.slug}</span>
+                    </span>
+                  </span>
                 </TableCell>
-                <TableCell>
-                  <Badge tone={org.status === "active" ? "neutral" : "warning"}>
-                    {org.status === "active" ? "Active" : "Suspended"}
-                  </Badge>
+                <TableCell label="Account">
+                  <AccountStatusBadge status={org.status} />
                 </TableCell>
-                <TableCell>{org.member_count}</TableCell>
-                <TableCell>
-                  <Badge tone={verified ? "success" : "warning"}>
-                    {verified ? "Verified" : "Not verified"}
-                  </Badge>
+                <TableCell label="Members" className="tabular-nums">
+                  {org.member_count}
                 </TableCell>
-                <TableCell>
-                  {org.verified_by
-                    ? `${org.verified_by.full_name}, ${formatDate(org.verified_at)}`
-                    : "—"}
+                <TableCell label="Verification">
+                  <VerificationBadge status={org.verification_status} />
+                </TableCell>
+                <TableCell label="Verified by">
+                  {org.verified_by ? (
+                    <span className="flex flex-col">
+                      <span>{org.verified_by.full_name}</span>
+                      <span className="text-body-sm text-muted-foreground">
+                        {formatDate(org.verified_at)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Not yet</span>
+                  )}
                 </TableCell>
                 {canVerify && (
-                  <TableCell>
+                  <TableCell label="Action">
                     <Button
                       size="sm"
                       variant={verified ? "outline" : "primary"}
+                      leadingIcon={verified ? undefined : "check"}
                       disabled={busy === org.id}
                       aria-label={`${verified ? "Revoke verification for" : "Verify"} ${org.name}`}
                       onClick={() => {
@@ -204,7 +245,20 @@ export function OrganizationVerification() {
         onConfirm={() => {
           if (pending) apply(pending.org, pending.action);
         }}
-      />
+      >
+        {pending && (
+          <dl className="bg-muted/50 text-body-sm grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded-(--card-radius) p-3">
+            <dt className="text-muted-foreground">Organization</dt>
+            <dd className="font-medium">{pending.org.name}</dd>
+            <dt className="text-muted-foreground">Identifier</dt>
+            <dd>{pending.org.slug}</dd>
+            <dt className="text-muted-foreground">Members</dt>
+            <dd>{pending.org.member_count}</dd>
+            <dt className="text-muted-foreground">Created</dt>
+            <dd>{formatDate(pending.org.created_at)}</dd>
+          </dl>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

@@ -207,6 +207,15 @@ const paths = {
       <circle cx="12" cy="10" r="2.3" />
     </>
   ),
+  refresh: (
+    <path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.9 3.5M20 20v-3.5h-3.5" />
+  ),
+  "pause-circle": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 9v6M14 9v6" />
+    </>
+  ),
 } as const satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

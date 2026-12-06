@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const calls = vi.hoisted(() => ({
   requests: [] as { method: string; path: string; body: unknown }[],
   canVerify: true,
+  failLoads: 0,
 }));
 
 const unverified = {
@@ -25,6 +26,12 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
     api: {
       get: (path: string) => {
         calls.requests.push({ method: "GET", path, body: undefined });
+        if (calls.failLoads > 0) {
+          calls.failLoads -= 1;
+          return Promise.reject(
+            new actual.ApiError(503, { code: "server_error", message: "Service unavailable." }),
+          );
+        }
         return Promise.resolve({
           organizations: [unverified],
           permissions: { verify_organizations: calls.canVerify },
@@ -48,6 +55,7 @@ const { OrganizationVerification } = await import("./organizations");
 beforeEach(() => {
   calls.requests = [];
   calls.canVerify = true;
+  calls.failLoads = 0;
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -69,7 +77,9 @@ describe("OrganizationVerification", () => {
       path: "/admin/organizations/o1/verification",
       body: { action: "verify" },
     });
-    expect(screen.getByText(/Platform Admin, 5 Dec 2026/)).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /Acme/ });
+    expect(within(row).getByText("Platform Admin")).toBeInTheDocument();
+    expect(within(row).getByText("5 Dec 2026")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Revoke verification for Acme" })).toBeVisible();
   });
 
@@ -88,5 +98,17 @@ describe("OrganizationVerification", () => {
     expect(screen.queryByRole("button", { name: /Verify|Revoke/ })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Action" })).toBeNull();
     expect(calls.requests.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+
+  it("offers a retry when the organizations cannot be loaded", async () => {
+    calls.failLoads = 1;
+    render(<OrganizationVerification />);
+    expect(
+      await screen.findByRole("heading", { name: "Organizations could not be loaded" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Employer organizations" })).toBeVisible();
+    const summary = screen.getByLabelText("Organization summary");
+    expect(within(summary).getByText("Awaiting verification").nextSibling).toHaveTextContent("1");
   });
 });

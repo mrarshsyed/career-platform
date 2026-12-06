@@ -138,8 +138,16 @@ describe("Applicant list", () => {
     server.listError = new ApiError(403, { code: "permission_denied", message: "No." });
     render(<ApplicantList jobId={JOB_ID} />);
     expect(
-      await screen.findByText("Only organization owners and admins can review applicants."),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Applicant review is for owners and admins",
+      }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to jobs" })).toHaveAttribute(
+      "href",
+      "/employer/jobs",
+    );
   });
 });
 

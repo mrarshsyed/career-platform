@@ -9,8 +9,15 @@
  * and no data. Contract: docs/package-6d/API_V1.md.
  */
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
+import {
+  CandidateVisibilityBadge,
+  JobStatusBadge,
+  VerificationBadge,
+} from "@/components/jobs/status-badges";
+import { LoadError } from "@/components/states/load-error";
+import { EmptyState, PermissionDeniedState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -103,13 +110,6 @@ export const BLOCKER_LABEL: Record<Blocker, string> = {
   organization_inactive: "the organization is not active",
 };
 
-const STATUS_LABEL: Record<ModerationJob["effective_status"], string> = {
-  draft: "Draft",
-  published: "Published",
-  closed: "Closed",
-  expired: "Expired",
-};
-
 function isPermissionDenied(error: unknown): boolean {
   return error instanceof ApiError && error.code === "permission_denied";
 }
@@ -136,12 +136,7 @@ export function visibilityText(job: ModerationJob): string {
 }
 
 function VisibilityBadge({ job }: { readonly job: ModerationJob }) {
-  if (job.hold) return <Badge tone="warning">On hold</Badge>;
-  return job.candidate_visible ? (
-    <Badge tone="success">Visible</Badge>
-  ) : (
-    <Badge tone="neutral">Hidden</Badge>
-  );
+  return <CandidateVisibilityBadge visible={job.candidate_visible} held={job.hold !== null} />;
 }
 
 type Feedback = { tone: "success" | "error"; text: string } | null;
@@ -161,7 +156,7 @@ function SearchForm({
     <form
       role="search"
       aria-label="Find jobs"
-      className="flex flex-wrap items-end gap-3"
+      className="bg-muted/40 border-border flex flex-wrap items-end gap-3 rounded-(--card-radius) border p-3"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(q.trim(), hold);
@@ -191,7 +186,9 @@ function SearchForm({
           <option value="not_held">Not on hold</option>
         </Select>
       </Field>
-      <Button type="submit">Search</Button>
+      <Button type="submit" leadingIcon="search">
+        Search
+      </Button>
     </form>
   );
 }
@@ -237,7 +234,7 @@ function HoldForm({
         />
       </Field>
       <div>
-        <Button type="submit" variant="destructive" disabled={busy}>
+        <Button type="submit" variant="destructive" leadingIcon="pause-circle" disabled={busy}>
           Place hold
         </Button>
       </div>
@@ -310,9 +307,15 @@ function HistoryList({ history }: { readonly history: readonly Hold[] }) {
   if (history.length === 0)
     return <p className="text-muted-foreground">This job has never been placed on hold.</p>;
   return (
-    <ul aria-label="Moderation history" className="flex flex-col gap-3">
+    <ul
+      aria-label="Moderation history"
+      className="border-border flex flex-col gap-4 border-s-2 ps-4"
+    >
       {history.map((h) => (
-        <li key={h.id} className="flex flex-col gap-0.5">
+        <li
+          key={h.id}
+          className="before:bg-primary before:ring-card relative flex flex-col gap-0.5 before:absolute before:-start-[1.4rem] before:top-1.5 before:size-2.5 before:rounded-full before:ring-4"
+        >
           <span className="font-medium">
             Held {formatDate(h.placed_at)} by {h.placed_by?.full_name ?? "an unknown user"}
           </span>
@@ -342,65 +345,86 @@ function DetailCard({
   readonly onClose: () => void;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">{job.title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="flex flex-wrap items-center gap-2">
-          <VisibilityBadge job={job} />
-          <span>{visibilityText(job)}</span>
-        </p>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
-          <dt className="text-muted-foreground">Organization</dt>
-          <dd>
-            {job.organization.name} ({job.organization.verification_status},{" "}
-            {job.organization.status})
-          </dd>
-          <dt className="text-muted-foreground">Status</dt>
-          <dd>{STATUS_LABEL[job.effective_status]}</dd>
-          <dt className="text-muted-foreground">Published</dt>
-          <dd>{formatDate(job.published_at)}</dd>
-          <dt className="text-muted-foreground">Closing date</dt>
-          <dd>{formatDate(job.expires_at)}</dd>
-          <dt className="text-muted-foreground">Location</dt>
-          <dd>{[job.location_city, job.location_country].filter(Boolean).join(", ") || "—"}</dd>
-        </dl>
-        <section aria-labelledby="job-description" className="flex flex-col gap-2">
-          <h3 id="job-description" className="text-title-md">
-            Description
-          </h3>
-          <p className="whitespace-pre-line">{job.description}</p>
-        </section>
-        {job.hold ? (
-          <section aria-labelledby="active-hold" className="flex flex-col gap-3">
-            <h3 id="active-hold" className="text-title-md">
-              Active hold
-            </h3>
-            <p>
-              Placed {formatDate(job.hold.placed_at)} by{" "}
-              {job.hold.placed_by?.full_name ?? "an unknown user"}. Reason: {job.hold.reason}
+    <div className="flex flex-col gap-4">
+      <div>
+        <Button variant="ghost" leadingIcon="chevron-left" onClick={onClose}>
+          Back to results
+        </Button>
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle as="h2">{job.title}</CardTitle>
+            <p className="flex flex-wrap items-center gap-2">
+              <JobStatusBadge status={job.effective_status} />
+              <VisibilityBadge job={job} />
             </p>
-            <LiftAction key={job.hold.id} job={job} busy={busy} onLift={onLift} />
-          </section>
-        ) : job.status === "published" ? (
-          <HoldForm key={job.id} busy={busy} onHold={onHold} />
-        ) : (
-          <p className="text-muted-foreground">Only published jobs can be placed on hold.</p>
-        )}
-        <section aria-labelledby="hold-history" className="flex flex-col gap-2">
-          <h3 id="hold-history" className="text-title-md">
-            Moderation history
-          </h3>
-          <HistoryList history={job.history} />
-        </section>
-        <div>
-          <Button variant="ghost" onClick={onClose}>
-            Back to results
-          </Button>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            <p className="text-body-sm">{visibilityText(job)}</p>
+            <dl className="text-body-sm grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+              <dt className="text-muted-foreground">Organization</dt>
+              <dd className="flex flex-wrap items-center gap-2">
+                {job.organization.name}
+                <VerificationBadge status={job.organization.verification_status} />
+                {job.organization.status !== "active" && (
+                  <span className="text-muted-foreground">(not active)</span>
+                )}
+              </dd>
+              <dt className="text-muted-foreground">Published</dt>
+              <dd>{formatDate(job.published_at)}</dd>
+              <dt className="text-muted-foreground">Closing date</dt>
+              <dd>{formatDate(job.expires_at)}</dd>
+              <dt className="text-muted-foreground">Location</dt>
+              <dd>{[job.location_city, job.location_country].filter(Boolean).join(", ") || "—"}</dd>
+            </dl>
+            <section
+              aria-labelledby="job-description"
+              className="border-border flex flex-col gap-2 border-t pt-4"
+            >
+              <h3 id="job-description" className="text-title-md">
+                Description
+              </h3>
+              <p className="whitespace-pre-line">{job.description}</p>
+            </section>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col gap-6 lg:sticky lg:top-6">
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Moderation</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {job.hold ? (
+                <section aria-labelledby="active-hold" className="flex flex-col gap-3">
+                  <h3 id="active-hold" className="text-title-md">
+                    Active hold
+                  </h3>
+                  <p className="text-body-sm bg-warning-surface text-warning-surface-foreground border-warning-border rounded-(--card-radius) border p-3">
+                    Placed {formatDate(job.hold.placed_at)} by{" "}
+                    {job.hold.placed_by?.full_name ?? "an unknown user"}. Reason: {job.hold.reason}
+                  </p>
+                  <LiftAction key={job.hold.id} job={job} busy={busy} onLift={onLift} />
+                </section>
+              ) : job.status === "published" ? (
+                <HoldForm key={job.id} busy={busy} onHold={onHold} />
+              ) : (
+                <p className="text-muted-foreground">Only published jobs can be placed on hold.</p>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Moderation history</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <HistoryList history={job.history} />
+            </CardContent>
+          </Card>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -459,16 +483,22 @@ export function JobModeration() {
 
   if (denied)
     return (
-      <Alert tone="info" title="Job moderation permission required">
-        Job moderation needs the job-moderation permission, which platform operators grant to
-        designated administrators.
-      </Alert>
+      <PermissionDeniedState
+        title="Job moderation permission required"
+        description="Job moderation needs the job-moderation permission, which platform operators grant to designated administrators."
+      />
     );
   if (loadError)
     return (
-      <Alert tone="error" title="Jobs could not be loaded">
-        {loadError}
-      </Alert>
+      <LoadError
+        title="Jobs could not be loaded"
+        message={loadError}
+        onRetry={() => {
+          setLoadError(null);
+          setRows(null);
+          load();
+        }}
+      />
     );
   if (rows === null) return <LoadingState label="Loading jobs" />;
 
@@ -509,6 +539,9 @@ export function JobModeration() {
         <Card>
           <CardHeader>
             <CardTitle as="h2">Published and held jobs</CardTitle>
+            <p className="text-body-sm text-muted-foreground">
+              Find a job by title or organization, then open it to place or lift a hold.
+            </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <SearchForm
@@ -524,9 +557,12 @@ export function JobModeration() {
               </Alert>
             )}
             {rows.jobs.length === 0 ? (
-              <p className="text-muted-foreground">No jobs match.</p>
+              <EmptyState
+                title="No jobs match"
+                description="Try another title or organization, or choose All jobs."
+              />
             ) : (
-              <Table caption="Jobs for moderation">
+              <Table caption="Jobs for moderation" captionHidden stack>
                 <TableHead>
                   <TableRow>
                     <TableHeaderCell>Job</TableHeaderCell>
@@ -539,28 +575,38 @@ export function JobModeration() {
                 <TableBody>
                   {rows.jobs.map((job) => (
                     <TableRow key={job.id}>
-                      <TableCell>
-                        <Button
-                          variant="link"
-                          className="h-auto p-0"
+                      <TableCell primary>
+                        <button
+                          type="button"
+                          className="text-foreground hover:text-primary cursor-pointer text-start font-semibold underline-offset-4 hover:underline"
                           onClick={() => {
                             open(job.id);
                           }}
                         >
                           {job.title}
-                        </Button>
+                        </button>
                       </TableCell>
-                      <TableCell>
-                        {job.organization.name}
-                        {job.organization.verification_status !== "verified" && (
-                          <Badge tone="warning" className="ms-2">
-                            Not verified
-                          </Badge>
-                        )}
+                      <TableCell label="Organization">
+                        <span className="flex items-center gap-2">
+                          <Avatar
+                            name={job.organization.name}
+                            size="sm"
+                            decorative
+                            className="rounded-md max-sm:hidden"
+                          />
+                          <span>{job.organization.name}</span>
+                          {job.organization.verification_status !== "verified" && (
+                            <VerificationBadge status={job.organization.verification_status} />
+                          )}
+                        </span>
                       </TableCell>
-                      <TableCell>{STATUS_LABEL[job.effective_status]}</TableCell>
-                      <TableCell>{formatDate(job.expires_at)}</TableCell>
-                      <TableCell>
+                      <TableCell label="Status">
+                        <JobStatusBadge status={job.effective_status} />
+                      </TableCell>
+                      <TableCell label="Closing date" className="whitespace-nowrap">
+                        {formatDate(job.expires_at)}
+                      </TableCell>
+                      <TableCell label="Candidates">
                         <VisibilityBadge job={job} />
                       </TableCell>
                     </TableRow>

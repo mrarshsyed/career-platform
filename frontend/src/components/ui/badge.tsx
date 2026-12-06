@@ -16,10 +16,12 @@ const tones: Record<BadgeTone, string> = {
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   readonly tone?: BadgeTone;
+  /** A small leading dot in the current colour, for status labels. Decorative. */
+  readonly dot?: boolean;
 }
 
 /** Short status label. Meaning must be in the text, never in color alone. */
-export function Badge({ tone = "neutral", className, ...rest }: BadgeProps) {
+export function Badge({ tone = "neutral", dot = false, className, children, ...rest }: BadgeProps) {
   return (
     <span
       className={cn(
@@ -28,6 +30,9 @@ export function Badge({ tone = "neutral", className, ...rest }: BadgeProps) {
         className,
       )}
       {...rest}
-    />
+    >
+      {dot && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
+      {children}
+    </span>
   );
 }

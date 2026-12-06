@@ -17,7 +17,7 @@ export default async function EmployerJobsPage() {
   if (gate.kind !== "allow") return <AccessProblem kind={gate.kind} framed={false} />;
   return (
     <>
-      <PageHeader title={item?.label ?? "Jobs"} description={item?.summary} />
+      <PageHeader icon="briefcase" title={item?.label ?? "Jobs"} description={item?.summary} />
       <JobList />
     </>
   );

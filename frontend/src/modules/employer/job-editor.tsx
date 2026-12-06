@@ -8,9 +8,11 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useState, type SubmitEvent, type ReactNode } from "react";
+import { CandidateVisibilityBadge } from "@/components/jobs/status-badges";
+import { LoadError } from "@/components/states/load-error";
 import { NotFoundState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -104,9 +106,15 @@ export function JobEditor({ jobId }: { readonly jobId: string }) {
     );
   if (load.kind === "error")
     return (
-      <Alert tone="error" title="The job could not be loaded">
-        {load.message}
-      </Alert>
+      <LoadError
+        headingLevel={1}
+        title="The job could not be loaded"
+        message={load.message}
+        onRetry={() => {
+          setLoad({ kind: "loading" });
+          fetchAll();
+        }}
+      />
     );
   return (
     <Editor
@@ -222,8 +230,21 @@ function Editor({
           { label: "Jobs", href: JOBS_PATH },
           { label: job.title },
         ]}
-        meta={<StatusBadge status={job.effective_status} />}
+        icon="briefcase"
+        meta={
+          <>
+            <StatusBadge status={job.effective_status} />
+            <CandidateVisibilityBadge visible={job.visible} held={!!job.moderation_hold} />
+          </>
+        }
         description={visibilityText(job)}
+        actions={
+          job.status !== "draft" && permissions.view_applicants ? (
+            <ButtonLink href={`${JOBS_PATH}/${job.id}/applicants`} leadingIcon="users">
+              Applicants
+            </ButtonLink>
+          ) : undefined
+        }
       />
       {job.status === "draft" && <VerificationNotice verified={verified} />}
       {job.moderation_hold && (
@@ -239,200 +260,233 @@ function Editor({
         </Alert>
       )}
 
-      <form onSubmit={save} className="flex flex-col gap-6" noValidate>
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">Job details</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            {field(
-              "title",
-              control("title", (p) => <Input {...p} maxLength={150} />),
-              { required: true, className: "md:col-span-2" },
-            )}
-            {field(
-              "description",
-              control("description", (p) => <Textarea {...p} rows={8} maxLength={10000} />),
-              {
-                required: true,
-                description: "At least 50 characters. Shown to candidates.",
-                className: "md:col-span-2",
-              },
-            )}
-            {field(
-              "employment_type",
-              control("employment_type", (p) => (
-                <Select {...p}>
-                  <option value="">Choose…</option>
-                  {Object.entries(EMPLOYMENT_TYPE_LABEL).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )),
-              { required: true },
-            )}
-            {field(
-              "workplace_type",
-              control("workplace_type", (p) => (
-                <Select {...p}>
-                  <option value="">Choose…</option>
-                  {Object.entries(WORKPLACE_TYPE_LABEL).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )),
-              { required: true },
-            )}
-            {field(
-              "location_city",
-              control("location_city", (p) => <Input {...p} maxLength={100} />),
-            )}
-            {field(
-              "location_country",
-              control("location_country", (p) => (
-                <Select {...p}>
-                  <option value="">Choose…</option>
-                  {options.countries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              )),
-              { required: true },
-            )}
-            {field(
-              "expires_at",
-              control("expires_at", (p) => (
-                <Input {...p} type="date" min={isoDate(1)} max={isoDate(89)} />
-              )),
-              {
-                required: true,
-                description:
-                  "The job stops being visible at the end of this day (UTC). Within 90 days.",
-              },
-            )}
-          </CardContent>
-        </Card>
+      <form
+        onSubmit={save}
+        className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+        noValidate
+      >
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Job details</CardTitle>
+              <p className="text-body-sm text-muted-foreground">
+                What candidates see when they find and open the job.
+              </p>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              {field(
+                "title",
+                control("title", (p) => <Input {...p} maxLength={150} />),
+                { required: true, className: "md:col-span-2" },
+              )}
+              {field(
+                "description",
+                control("description", (p) => <Textarea {...p} rows={8} maxLength={10000} />),
+                {
+                  required: true,
+                  description: "At least 50 characters. Shown to candidates.",
+                  className: "md:col-span-2",
+                },
+              )}
+              {field(
+                "employment_type",
+                control("employment_type", (p) => (
+                  <Select {...p}>
+                    <option value="">Choose…</option>
+                    {Object.entries(EMPLOYMENT_TYPE_LABEL).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                )),
+                { required: true },
+              )}
+              {field(
+                "workplace_type",
+                control("workplace_type", (p) => (
+                  <Select {...p}>
+                    <option value="">Choose…</option>
+                    {Object.entries(WORKPLACE_TYPE_LABEL).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                )),
+                { required: true },
+              )}
+              {field(
+                "location_city",
+                control("location_city", (p) => <Input {...p} maxLength={100} />),
+              )}
+              {field(
+                "location_country",
+                control("location_country", (p) => (
+                  <Select {...p}>
+                    <option value="">Choose…</option>
+                    {options.countries.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                )),
+                { required: true },
+              )}
+              {field(
+                "expires_at",
+                control("expires_at", (p) => (
+                  <Input {...p} type="date" min={isoDate(1)} max={isoDate(89)} />
+                )),
+                {
+                  required: true,
+                  description:
+                    "The job stops being visible at the end of this day (UTC). Within 90 days.",
+                },
+              )}
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">Salary (optional)</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            {field(
-              "salary_min",
-              control("salary_min", (p) => <Input {...p} inputMode="decimal" />),
-            )}
-            {field(
-              "salary_max",
-              control("salary_max", (p) => <Input {...p} inputMode="decimal" />),
-            )}
-            {field(
-              "salary_currency",
-              control("salary_currency", (p) => (
-                <Select {...p}>
-                  <option value="">Choose…</option>
-                  {options.currencies.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {`${c.code} · ${c.name}`}
-                    </option>
-                  ))}
-                </Select>
-              )),
-            )}
-            {field(
-              "salary_period",
-              control("salary_period", (p) => (
-                <Select {...p}>
-                  <option value="">Choose…</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="annual">Annual</option>
-                </Select>
-              )),
-            )}
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Salary (optional)</CardTitle>
+              <p className="text-body-sm text-muted-foreground">
+                Shown to candidates when you give a range.
+              </p>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              {field(
+                "salary_min",
+                control("salary_min", (p) => <Input {...p} inputMode="decimal" />),
+              )}
+              {field(
+                "salary_max",
+                control("salary_max", (p) => <Input {...p} inputMode="decimal" />),
+              )}
+              {field(
+                "salary_currency",
+                control("salary_currency", (p) => (
+                  <Select {...p}>
+                    <option value="">Choose…</option>
+                    {options.currencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {`${c.code} · ${c.name}`}
+                      </option>
+                    ))}
+                  </Select>
+                )),
+              )}
+              {field(
+                "salary_period",
+                control("salary_period", (p) => (
+                  <Select {...p}>
+                    <option value="">Choose…</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="annual">Annual</option>
+                  </Select>
+                )),
+              )}
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">Internal</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {field(
-              "internal_reference",
-              control("internal_reference", (p) => <Input {...p} maxLength={64} />),
-              { description: "Visible to your organization only, never to candidates." },
-            )}
-          </CardContent>
-        </Card>
-
-        {job.status === "draft" && job.missing_for_publish.length > 0 && (
-          <Alert tone="info" title="Needed before publishing">
-            {job.missing_for_publish.map((name) => FIELD_LABEL[name] ?? name).join(", ")}
-          </Alert>
-        )}
-
-        <div className="flex flex-wrap gap-3">
-          {editable && (
-            <Button type="submit" disabled={busy || !dirty}>
-              {job.status === "draft" ? "Save draft" : "Save changes"}
-            </Button>
-          )}
-          {job.status === "draft" && permissions.publish && (
-            <Button
-              variant="primary"
-              disabled={busy || dirty || !verified}
-              onClick={() => {
-                setConfirm("publish");
-              }}
-            >
-              Publish
-            </Button>
-          )}
-          {job.status !== "closed" && permissions.close && (
-            <Button
-              variant="destructive"
-              disabled={busy}
-              onClick={() => {
-                setConfirm("close");
-              }}
-            >
-              {job.status === "draft" ? "Discard draft" : "Close job"}
-            </Button>
-          )}
-          {job.status !== "draft" && permissions.view_applicants && (
-            <Link
-              href={`${JOBS_PATH}/${job.id}/applicants`}
-              className="text-primary self-center underline-offset-4 hover:underline"
-            >
-              Applicants
-            </Link>
-          )}
-          {job.status !== "draft" && permissions.applicant_review_paused && (
-            <span className="text-body-sm text-muted-foreground self-center">
-              Applicant review is paused until your organization is verified again.
-            </span>
-          )}
-          <Link
-            href={JOBS_PATH}
-            className="text-primary self-center underline-offset-4 hover:underline"
-          >
-            Back to jobs
-          </Link>
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Internal</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {field(
+                "internal_reference",
+                control("internal_reference", (p) => <Input {...p} maxLength={64} />),
+                { description: "Visible to your organization only, never to candidates." },
+              )}
+            </CardContent>
+          </Card>
         </div>
-        {job.status === "draft" && permissions.publish && dirty && (
-          <p className="text-body-sm text-muted-foreground">Save your changes before publishing.</p>
-        )}
-        {!permissions.publish && job.status === "draft" && (
-          <p className="text-body-sm text-muted-foreground">
-            An owner or admin of your organization publishes jobs.
-          </p>
-        )}
+
+        <aside aria-label="Publishing" className="lg:sticky lg:top-6">
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Publishing</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <dl className="text-body-sm grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
+                <dt className="text-muted-foreground">Status</dt>
+                <dd>
+                  <StatusBadge status={job.effective_status} />
+                </dd>
+                <dt className="text-muted-foreground">Closing date</dt>
+                <dd>{formatDate(job.expires_at)}</dd>
+                {job.published_at && (
+                  <>
+                    <dt className="text-muted-foreground">Published</dt>
+                    <dd>{formatDate(job.published_at)}</dd>
+                  </>
+                )}
+                <dt className="text-muted-foreground">Last updated</dt>
+                <dd>{formatDate(job.updated_at)}</dd>
+              </dl>
+
+              {job.status === "draft" && job.missing_for_publish.length > 0 && (
+                <Alert tone="info" title="Needed before publishing">
+                  {job.missing_for_publish.map((name) => FIELD_LABEL[name] ?? name).join(", ")}
+                </Alert>
+              )}
+
+              <div className="border-border flex flex-col gap-2 border-t pt-4">
+                {editable && (
+                  <Button type="submit" disabled={busy || !dirty}>
+                    {job.status === "draft" ? "Save draft" : "Save changes"}
+                  </Button>
+                )}
+                {job.status === "draft" && permissions.publish && (
+                  <Button
+                    variant={editable ? "outline" : "primary"}
+                    leadingIcon="rocket"
+                    disabled={busy || dirty || !verified}
+                    onClick={() => {
+                      setConfirm("publish");
+                    }}
+                  >
+                    Publish
+                  </Button>
+                )}
+                {job.status !== "closed" && permissions.close && (
+                  <Button
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => {
+                      setConfirm("close");
+                    }}
+                  >
+                    {job.status === "draft" ? "Discard draft" : "Close job"}
+                  </Button>
+                )}
+              </div>
+              {job.status === "draft" && permissions.publish && dirty && (
+                <p className="text-body-sm text-muted-foreground">
+                  Save your changes before publishing.
+                </p>
+              )}
+              {!permissions.publish && job.status === "draft" && (
+                <p className="text-body-sm text-muted-foreground">
+                  An owner or admin of your organization publishes jobs.
+                </p>
+              )}
+              {job.status !== "draft" && permissions.applicant_review_paused && (
+                <p className="text-body-sm text-muted-foreground">
+                  Applicant review is paused until your organization is verified again.
+                </p>
+              )}
+              <Link
+                href={JOBS_PATH}
+                className="text-primary text-body-sm self-start underline-offset-4 hover:underline"
+              >
+                Back to jobs
+              </Link>
+            </CardContent>
+          </Card>
+        </aside>
       </form>
 
       <ConfirmDialog
@@ -443,6 +497,7 @@ function Editor({
         title="Publish this job?"
         description={`Candidates will see it until ${formatDate(job.expires_at)}.`}
         confirmLabel="Publish"
+        tone="default"
         onConfirm={() => {
           run(() => jobsApi.publish(job.id, job.revision), "Job published.");
         }}

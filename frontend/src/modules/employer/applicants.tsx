@@ -11,14 +11,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { SharedProfileView } from "@/components/applications/shared-profile";
-import { EmptyState, NotFoundState } from "@/components/states/status-state";
+import { LoadError } from "@/components/states/load-error";
+import { EmptyState, NotFoundState, PermissionDeniedState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { describedBy, Field, Textarea } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/loading";
 import { PageHeader } from "@/components/ui/page-header";
+import { StatTiles } from "@/components/ui/stat-tiles";
 import {
   Table,
   TableBody,
@@ -73,15 +76,38 @@ type Gate =
   | { kind: "loading" }
   | { kind: "missing" }
   | { kind: "paused" }
+  | { kind: "denied" }
   | { kind: "error"; message: string };
 
-function GateView({ gate, what }: { readonly gate: Gate; readonly what: string }) {
+function GateView({
+  gate,
+  what,
+  onRetry,
+}: {
+  readonly gate: Gate;
+  readonly what: string;
+  readonly onRetry: () => void;
+}) {
   if (gate.kind === "loading") return <LoadingState label={`Loading the ${what}`} />;
+  if (gate.kind === "denied")
+    return (
+      <PermissionDeniedState
+        headingLevel={1}
+        title="Applicant review is for owners and admins"
+        description="Your role in this organization does not include reviewing applicants. Ask an owner or admin of your organization if you need access."
+        action={
+          <ButtonLink href={JOBS_PATH} variant="outline" leadingIcon="chevron-left">
+            Back to jobs
+          </ButtonLink>
+        }
+      />
+    );
   if (gate.kind === "paused")
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
           title={what === "applicants" ? "Applicants" : "Application"}
+          icon="pause-circle"
           breadcrumbs={[
             { label: "Employer", href: "/employer" },
             { label: "Jobs", href: JOBS_PATH },
@@ -109,9 +135,12 @@ function GateView({ gate, what }: { readonly gate: Gate; readonly what: string }
       />
     );
   return (
-    <Alert tone="error" title={`The ${what} could not be loaded`}>
-      {gate.message}
-    </Alert>
+    <LoadError
+      headingLevel={1}
+      title={`The ${what} could not be loaded`}
+      message={gate.message}
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -119,6 +148,7 @@ function failed(error: unknown): Gate {
   if (error instanceof ApiError && error.status === 404) return { kind: "missing" };
   if (error instanceof ApiError && error.code === "organization_unverified")
     return { kind: "paused" };
+  if (error instanceof ApiError && error.code === "permission_denied") return { kind: "denied" };
   return { kind: "error", message: message(error) };
 }
 
@@ -136,6 +166,7 @@ export function ApplicantList({ jobId }: { readonly jobId: string }) {
   const [state, setState] = useState<
     Gate | { kind: "ready"; job: ApplicantJob; applications: readonly ApplicantSummary[] }
   >({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -150,48 +181,93 @@ export function ApplicantList({ jobId }: { readonly jobId: string }) {
     return () => {
       active = false;
     };
-  }, [jobId]);
+  }, [jobId, attempt]);
 
-  if (state.kind !== "ready") return <GateView gate={state} what="applicants" />;
+  const retry = () => {
+    setState({ kind: "loading" });
+    setAttempt((n) => n + 1);
+  };
+
+  if (state.kind !== "ready") return <GateView gate={state} what="applicants" onRetry={retry} />;
   const { job, applications } = state;
+  const count = (...statuses: ApplicationStatus[]) =>
+    applications.filter((a) => statuses.includes(a.status)).length;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Applicants" description={job.title} breadcrumbs={crumbs(job)} />
+      <PageHeader
+        title="Applicants"
+        icon="users"
+        description={`${job.title} · ${applications.length === 1 ? "1 application" : `${String(applications.length)} applications`}`}
+        breadcrumbs={crumbs(job)}
+      />
       {applications.length === 0 ? (
         <EmptyState
           title="No applications yet"
           description="Applications to this job appear here with exactly what each candidate shared."
         />
       ) : (
-        <Table caption={`Applications to ${job.title}`} captionHidden>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Candidate</TableHeaderCell>
-              <TableHeaderCell>Headline</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell>Submitted</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {applications.map((application) => (
-              <TableRow key={application.id}>
-                <TableCell>
-                  <Link
-                    href={`${applicantsPath(job.id)}/${application.id}`}
-                    className="text-primary underline-offset-4 hover:underline"
-                  >
-                    {application.candidate.full_name || "Unnamed candidate"}
-                  </Link>
-                </TableCell>
-                <TableCell>{application.candidate.headline}</TableCell>
-                <TableCell>
-                  <ApplicationStatusBadge status={application.status} />
-                </TableCell>
-                <TableCell>{formatDate(application.submitted_at)}</TableCell>
+        <>
+          <StatTiles
+            label="Applications by status"
+            items={[
+              { label: "New", value: count("submitted"), icon: "inbox", tone: "primary" },
+              { label: "In review", value: count("in_review"), icon: "search", tone: "neutral" },
+              { label: "Shortlisted", value: count("shortlisted"), icon: "star", tone: "success" },
+              {
+                label: "Not selected or withdrawn",
+                value: count("rejected", "withdrawn"),
+                icon: "x",
+                tone: "neutral",
+              },
+            ]}
+          />
+          <Table caption={`Applications to ${job.title}`} captionHidden stack>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Candidate</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>Applied</TableHeaderCell>
+                <TableHeaderCell>Last change</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {applications.map((application) => {
+                const name = application.candidate.full_name || "Unnamed candidate";
+                return (
+                  <TableRow key={application.id}>
+                    <TableCell primary>
+                      <span className="flex items-center gap-3">
+                        <Avatar name={name} size="md" decorative />
+                        <span className="flex min-w-0 flex-col">
+                          <Link
+                            href={`${applicantsPath(job.id)}/${application.id}`}
+                            className="text-foreground hover:text-primary font-semibold underline-offset-4 hover:underline"
+                          >
+                            {name}
+                          </Link>
+                          {application.candidate.headline && (
+                            <span className="text-body-sm text-muted-foreground">
+                              {application.candidate.headline}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </TableCell>
+                    <TableCell label="Status">
+                      <ApplicationStatusBadge status={application.status} />
+                    </TableCell>
+                    <TableCell label="Applied" className="whitespace-nowrap">
+                      {formatDate(application.submitted_at)}
+                    </TableCell>
+                    <TableCell label="Last change" className="whitespace-nowrap">
+                      {formatDate(application.status_changed_at)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </>
       )}
     </div>
   );
@@ -229,7 +305,17 @@ export function ApplicantDetail({
   }, [jobId, applicationId]);
   useEffect(load, [load]);
 
-  if (state.kind !== "ready") return <GateView gate={state} what="application" />;
+  if (state.kind !== "ready")
+    return (
+      <GateView
+        gate={state}
+        what="application"
+        onRetry={() => {
+          setState({ kind: "loading" });
+          load();
+        }}
+      />
+    );
   const { applicant } = state;
   const name = applicant.candidate.full_name || "Unnamed candidate";
   const noteTooLong = note.length > NOTE_MAX;
@@ -287,7 +373,10 @@ export function ApplicantDetail({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={name}
-        description={applicant.job.title}
+        icon="user"
+        description={[applicant.candidate.headline, `Applied to ${applicant.job.title}`]
+          .filter(Boolean)
+          .join(" · ")}
         breadcrumbs={crumbs(applicant.job, name)}
         meta={<ApplicationStatusBadge status={applicant.status} />}
       />
@@ -297,127 +386,136 @@ export function ApplicantDetail({
         </Alert>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Status</CardTitle>
-          <p className="text-body-sm text-muted-foreground">
-            Submitted {formatDate(applicant.submitted_at)} · Last change{" "}
-            {formatDate(applicant.status_changed_at)}
-          </p>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {applicant.allowed_transitions.length === 0 ? (
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle as="h2">Submitted application</CardTitle>
             <p className="text-body-sm text-muted-foreground">
-              {CLOSED_TEXT[applicant.status] ?? "No status change is available."}
+              Exactly what the candidate shared on {formatDate(applicant.submitted_at)}. Later
+              profile changes do not change it.
             </p>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              {forward.map((to) => (
-                <Button
-                  key={to}
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => {
-                    move(to);
-                  }}
-                >
-                  {TRANSITION_LABEL[to]}
-                </Button>
-              ))}
-              {canReject && (
-                <Button
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmReject(true);
-                  }}
-                >
-                  {TRANSITION_LABEL.rejected}
-                </Button>
+          </CardHeader>
+          <CardContent>
+            <SharedProfileView shared={applicant.shared} />
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col gap-6 lg:sticky lg:top-6">
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Status</CardTitle>
+              <p className="text-body-sm text-muted-foreground">
+                Submitted {formatDate(applicant.submitted_at)} · Last change{" "}
+                {formatDate(applicant.status_changed_at)}
+              </p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {applicant.allowed_transitions.length === 0 ? (
+                <p className="text-body-sm text-muted-foreground">
+                  {CLOSED_TEXT[applicant.status] ?? "No status change is available."}
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {forward.map((to) => (
+                    <Button
+                      key={to}
+                      variant="primary"
+                      disabled={busy}
+                      onClick={() => {
+                        move(to);
+                      }}
+                    >
+                      {TRANSITION_LABEL[to]}
+                    </Button>
+                  ))}
+                  {canReject && (
+                    <Button
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => {
+                        setConfirmReject(true);
+                      }}
+                    >
+                      {TRANSITION_LABEL.rejected}
+                    </Button>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-          <p className="text-body-sm text-muted-foreground">
-            The candidate sees the status (a rejection reads &ldquo;Not selected&rdquo;), but not
-            your notes or who changed it.
-          </p>
-        </CardContent>
-      </Card>
+              <p className="text-body-sm text-muted-foreground">
+                The candidate sees the status (a rejection reads &ldquo;Not selected&rdquo;), but
+                not your notes or who changed it.
+              </p>
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Submitted application</CardTitle>
-          <p className="text-body-sm text-muted-foreground">
-            Exactly what the candidate shared on {formatDate(applicant.submitted_at)}. Later profile
-            changes do not change it.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <SharedProfileView shared={applicant.shared} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Internal notes</CardTitle>
-          <p className="text-body-sm text-muted-foreground">
-            Visible to owners and admins of your organization. Never shown to the candidate.
-          </p>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {applicant.older_notes_omitted > 0 && (
-            <Alert tone="info" live="status">
-              Showing the newest {NOTES_SHOWN} notes.{" "}
-              {applicant.older_notes_omitted === 1
-                ? "1 older note is not shown."
-                : `${String(applicant.older_notes_omitted)} older notes are not shown.`}
-            </Alert>
-          )}
-          {applicant.notes.length === 0 ? (
-            <p className="text-body-sm text-muted-foreground">No notes yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-3" aria-label="Internal notes">
-              {applicant.notes.map((n) => (
-                <li key={n.id} className="border-border rounded-(--card-radius) border p-3">
-                  <p className="text-body-sm whitespace-pre-wrap">{n.body}</p>
-                  <p className="text-body-sm text-muted-foreground mt-1">
-                    {n.author.full_name} · {formatDate(n.created_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <form className="flex flex-col gap-3" onSubmit={addNote}>
-            <Field
-              id="applicant-note"
-              label="Add a note"
-              description={`Up to ${String(NOTE_MAX)} characters. Notes cannot be edited or deleted.`}
-              error={noteTooLong ? `Use at most ${String(NOTE_MAX)} characters.` : undefined}
-            >
-              <Textarea
-                id="applicant-note"
-                rows={3}
-                value={note}
-                aria-describedby={describedBy("applicant-note", {
-                  description: true,
-                  error: noteTooLong,
-                })}
-                aria-invalid={noteTooLong || undefined}
-                onChange={(event) => {
-                  setNote(event.target.value);
-                }}
-              />
-            </Field>
-            <Button
-              type="submit"
-              className="self-start"
-              disabled={busy || !note.trim() || noteTooLong}
-            >
-              Add note
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle as="h2">Internal notes</CardTitle>
+              <p className="text-body-sm text-muted-foreground">
+                Visible to owners and admins of your organization. Never shown to the candidate.
+              </p>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {applicant.older_notes_omitted > 0 && (
+                <Alert tone="info" live="status">
+                  Showing the newest {NOTES_SHOWN} notes.{" "}
+                  {applicant.older_notes_omitted === 1
+                    ? "1 older note is not shown."
+                    : `${String(applicant.older_notes_omitted)} older notes are not shown.`}
+                </Alert>
+              )}
+              {applicant.notes.length === 0 ? (
+                <p className="text-body-sm text-muted-foreground">No notes yet.</p>
+              ) : (
+                <ul className="flex flex-col gap-3" aria-label="Internal notes">
+                  {applicant.notes.map((n) => (
+                    <li key={n.id} className="bg-muted/50 flex gap-3 rounded-(--card-radius) p-3">
+                      <Avatar name={n.author.full_name} size="sm" decorative />
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <p className="text-body-sm text-muted-foreground">
+                          <span className="text-foreground font-medium">{n.author.full_name}</span>{" "}
+                          · {formatDate(n.created_at)}
+                        </p>
+                        <p className="text-body-sm whitespace-pre-wrap">{n.body}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form className="flex flex-col gap-3" onSubmit={addNote}>
+                <Field
+                  id="applicant-note"
+                  label="Add a note"
+                  description={`Up to ${String(NOTE_MAX)} characters. Notes cannot be edited or deleted.`}
+                  error={noteTooLong ? `Use at most ${String(NOTE_MAX)} characters.` : undefined}
+                >
+                  <Textarea
+                    id="applicant-note"
+                    rows={3}
+                    value={note}
+                    aria-describedby={describedBy("applicant-note", {
+                      description: true,
+                      error: noteTooLong,
+                    })}
+                    aria-invalid={noteTooLong || undefined}
+                    onChange={(event) => {
+                      setNote(event.target.value);
+                    }}
+                  />
+                </Field>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  className="self-start"
+                  disabled={busy || !note.trim() || noteTooLong}
+                >
+                  Add note
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       <Link
         href={applicantsPath(applicant.job.id)}
@@ -436,7 +534,11 @@ export function ApplicantDetail({
         onConfirm={() => {
           move("rejected");
         }}
-      />
+      >
+        <p className="text-body-sm">
+          <span className="font-medium">{name}</span> · {applicant.job.title}
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

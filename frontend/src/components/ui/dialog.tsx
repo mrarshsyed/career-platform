@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Icon, type IconName } from "@/components/icons/icons";
 import { cn } from "@/lib/cn";
 import { Button, IconButton, type ButtonVariant } from "./button";
 
@@ -23,6 +24,8 @@ export interface DialogProps {
   /** Close when the backdrop is clicked. Off for destructive confirmations. */
   readonly dismissOnBackdrop?: boolean;
   readonly role?: "dialog" | "alertdialog";
+  /** Decorative icon beside the title (confirmations). */
+  readonly icon?: { readonly name: IconName; readonly tone: "primary" | "destructive" };
   readonly className?: string;
 }
 
@@ -43,6 +46,7 @@ export function Dialog({
   placement = "center",
   dismissOnBackdrop = true,
   role = "dialog",
+  icon,
   className,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -99,7 +103,20 @@ export function Dialog({
       {/* Inner wrapper so clicks on content never count as backdrop clicks. */}
       <div className="flex h-full max-h-[inherit] flex-col">
         <div className="flex items-start justify-between gap-4 p-(--card-padding) pb-2">
-          <div className="flex flex-col gap-1">
+          {icon && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-full",
+                icon.tone === "destructive"
+                  ? "bg-error-surface text-error-surface-foreground"
+                  : "bg-accent text-accent-foreground",
+              )}
+            >
+              <Icon name={icon.name} />
+            </span>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 id={titleId} className="text-h5 text-foreground">
               {title}
             </h2>
@@ -124,7 +141,7 @@ export function Dialog({
           </div>
         )}
         {footer && (
-          <div className="border-border flex flex-wrap justify-end gap-2 border-t px-(--card-padding) py-3">
+          <div className="border-border flex flex-wrap justify-end gap-2 border-t px-(--card-padding) py-3 max-sm:flex-col-reverse max-sm:*:w-full">
             {footer}
           </div>
         )}
@@ -150,6 +167,8 @@ export interface ConfirmDialogProps {
   readonly cancelLabel?: string;
   readonly onConfirm: () => void;
   readonly tone?: "default" | "destructive";
+  /** What the action applies to (a job, an organization, a reason), shown in the body. */
+  readonly children?: ReactNode;
 }
 
 /**
@@ -165,6 +184,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   onConfirm,
   tone = "default",
+  children,
 }: ConfirmDialogProps) {
   const confirmVariant: ButtonVariant = tone === "destructive" ? "destructive" : "primary";
   return (
@@ -175,6 +195,11 @@ export function ConfirmDialog({
       description={description}
       role="alertdialog"
       dismissOnBackdrop={false}
+      icon={
+        tone === "destructive"
+          ? { name: "alert-triangle", tone: "destructive" }
+          : { name: "help-circle", tone: "primary" }
+      }
       footer={
         <>
           <Button
@@ -197,6 +222,8 @@ export function ConfirmDialog({
           </Button>
         </>
       }
-    />
+    >
+      {children}
+    </Dialog>
   );
 }
