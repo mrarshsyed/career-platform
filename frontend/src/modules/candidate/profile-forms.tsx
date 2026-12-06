@@ -6,9 +6,11 @@
  * and is re-keyed on the profile revision so a reload shows the saved values.
  */
 import type { ReactNode } from "react";
+import type { IconName } from "@/components/icons/icons";
 import { Checkbox, ChoiceGroup, Radio } from "@/components/ui/choice";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { Profile, ProfileFields, ProfileOptions } from "./api";
+import { OptionCard } from "./option-card";
 
 export type FieldErrors = Record<string, string[]>;
 export type ProfileGroup = "personal" | "preferences" | "direction";
@@ -20,7 +22,7 @@ export const CAREER_STAGES = [
   ["returner", "Returning to work"],
 ] as const;
 
-const JOB_SEARCH = [
+export const JOB_SEARCH = [
   ["actively_looking", "Actively looking"],
   ["open_to_opportunities", "Open to opportunities"],
   ["not_looking", "Not looking right now"],
@@ -422,20 +424,34 @@ export function PreferenceFields({
   );
 }
 
+const DIRECTION_ICONS: Record<string, IconName> = {
+  grow_current: "trending-up",
+  move_senior: "rocket",
+  change_direction: "compass",
+  leadership: "users",
+  unsure: "help-circle",
+};
+
 export function DirectionFields({ profile, errors }: { profile: Profile; errors: FieldErrors }) {
   return (
     <div className="grid gap-6">
-      <ChoiceGroup legend="Where do you want your career to go next?">
-        {DIRECTIONS.map(([value, text]) => (
-          <Radio
-            key={value}
-            name="career_direction"
-            value={value}
-            label={text}
-            defaultChecked={profile.career_direction === value}
-          />
-        ))}
-      </ChoiceGroup>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-label-lg text-foreground mb-2">
+          Where do you want your career to go next?
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {DIRECTIONS.map(([value, text]) => (
+            <OptionCard
+              key={value}
+              name="career_direction"
+              value={value}
+              label={text}
+              icon={DIRECTION_ICONS[value]}
+              defaultChecked={profile.career_direction === value}
+            />
+          ))}
+        </div>
+      </fieldset>
       <GroupError errors={errors} name="career_direction" />
       <TextInput
         name="target_role"

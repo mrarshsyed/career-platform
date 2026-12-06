@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, type SubmitEvent } from "reac
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Radio } from "@/components/ui/choice";
+import { Icon } from "@/components/icons/icons";
 import { LoadingState } from "@/components/ui/loading";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -40,6 +40,8 @@ import { strengthLabel } from "./strength";
 import { StrengthSummary } from "./strength-summary";
 import { CvSteps, type CvStepProps } from "./cv-steps";
 import { CvVersionsPanel } from "./cv-versions";
+import { OnboardingRail } from "./onboarding-rail";
+import { OptionCard } from "./option-card";
 
 const GROUP_STEPS: Record<string, ProfileGroup> = {
   personal: "personal",
@@ -244,22 +246,40 @@ export function OnboardingWizard() {
 
   function navButtons({ first = false, nextLabel = "Save and continue" } = {}) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div className="flex gap-2">
-          {!first && (
-            <Button type="submit" name="target" value="back" variant="outline" disabled={pending}>
-              Back
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" name="target" value="exit" variant="ghost" disabled={pending}>
-            Save and finish later
+      <div className="border-border mt-2 flex flex-wrap items-center gap-3 border-t pt-5">
+        {!first && (
+          <Button
+            type="submit"
+            name="target"
+            value="back"
+            variant="outline"
+            leadingIcon="chevron-left"
+            disabled={pending}
+          >
+            Back
           </Button>
-          <Button type="submit" name="target" value="next" variant="primary" disabled={pending}>
-            {pending ? "Saving…" : nextLabel}
-          </Button>
-        </div>
+        )}
+        <Button
+          type="submit"
+          name="target"
+          value="exit"
+          variant="ghost"
+          className="order-last w-full sm:order-none sm:ms-auto sm:w-auto"
+          disabled={pending}
+        >
+          Save and finish later
+        </Button>
+        <Button
+          type="submit"
+          name="target"
+          value="next"
+          variant="primary"
+          trailingIcon="chevron-right"
+          className="ms-auto sm:ms-0"
+          disabled={pending}
+        >
+          {pending ? "Saving…" : nextLabel}
+        </Button>
       </div>
     );
   }
@@ -288,45 +308,36 @@ export function OnboardingWizard() {
   if (step === CHOOSE_PATH) {
     body = (
       <form onSubmit={onPathSubmit} noValidate className="flex flex-col gap-5">
-        <fieldset className="grid gap-3 sm:grid-cols-2">
+        <fieldset className="flex flex-col gap-3">
           <legend className="sr-only">How do you want to start?</legend>
-          {(
-            [
-              [
-                "cv",
-                "Upload your CV",
-                "We read it and you check every detail before it is saved. PDF or Word, up to 10 MB.",
-              ],
-              [
-                "manual",
-                "Enter details yourself",
-                "Fill in your profile step by step. You can generate a CV from it at the end.",
-              ],
-            ] as const
-          ).map(([value, label, description]) => (
-            <div
-              key={value}
-              className={cn(
-                "border-border rounded-(--card-radius) border p-4",
-                path === value && "border-primary",
-              )}
-            >
-              <Radio
-                name="path"
-                value={value}
-                label={label}
-                description={description}
-                defaultChecked={path === value}
-              />
-            </div>
-          ))}
+          <OptionCard
+            name="path"
+            value="cv"
+            icon="upload"
+            label="Upload your CV"
+            description="We read it and you check every detail before it is saved. PDF or Word, up to 10 MB."
+            defaultChecked={path === "cv"}
+          />
+          <OptionCard
+            name="path"
+            value="manual"
+            icon="pencil"
+            label="Enter details yourself"
+            description="Fill in your profile step by step. You can generate a CV from it at the end."
+            defaultChecked={path === "manual"}
+          />
         </fieldset>
         {errors.path && <p className="text-body-sm text-error">{errors.path.join(" ")}</p>}
-        <div className="flex justify-end gap-2">
+        <p className="text-body-sm text-muted-foreground flex items-start gap-2">
+          <Icon name="shield" className="mt-0.5 size-4" />
+          Your profile and CVs stay private. Employers see only what you choose to share when you
+          apply.
+        </p>
+        <div className="border-border flex justify-end gap-2 border-t pt-5">
           <ButtonLink href="/career" variant="ghost">
             Not now
           </ButtonLink>
-          <Button type="submit" variant="primary" disabled={pending}>
+          <Button type="submit" variant="primary" trailingIcon="chevron-right" disabled={pending}>
             {pending ? "Saving…" : "Continue"}
           </Button>
         </div>
@@ -418,32 +429,22 @@ export function OnboardingWizard() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {path && (
-        <nav aria-label="Onboarding steps">
-          <p className="text-body-sm text-muted-foreground">
-            Step {String(progress.index)} of {String(progress.total)}
-          </p>
-          <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {STEPS[path].map((s) => (
-              <li
-                key={s}
-                aria-current={s === step ? "step" : undefined}
-                className={cn(
-                  "text-body-sm",
-                  s === step ? "text-foreground font-semibold" : "text-muted-foreground",
-                )}
-              >
-                {STEP_LABELS[s]}
-                {onboarding.completed_steps.includes(s) && s !== step && (
-                  <span className="sr-only"> (done)</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
+    <div
+      className={cn(
+        "grid gap-6",
+        path ? "lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start" : "mx-auto w-full max-w-2xl",
       )}
-      <Card>
+    >
+      {path && (
+        <OnboardingRail
+          steps={STEPS[path]}
+          current={step}
+          completed={onboarding.completed_steps}
+          index={progress.index}
+          total={progress.total}
+        />
+      )}
+      <Card className="min-w-0">
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h2 ref={heading} tabIndex={-1} className="text-h3 text-foreground outline-none">

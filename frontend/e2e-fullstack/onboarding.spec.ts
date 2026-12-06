@@ -136,6 +136,8 @@ test("F2: CV-assisted onboarding with review, Digital Twin edit and versions", a
   await expect(page.getByLabel("City")).toHaveValue("Dubai");
   await page.getByLabel("Career stage").selectOption("experienced");
   await page.getByRole("button", { name: "Save and continue" }).click();
+  // The next step appears once the save has completed; read the profile only then.
+  await expect(page.getByRole("heading", { name: "Experience" }).first()).toBeVisible();
   const profile = (await apiFromPage(page, "GET", "/me/profile")).body as {
     experience: { title: string; source: string }[];
     strength: { blocking: string[] };

@@ -23,7 +23,7 @@ Nothing here authorizes deployment, live providers, live email, real candidate d
 | Onboarding: manual or CV | ✅ code, 🟡 real files | Package 3. Real files blocked by parser isolation (IMP-081) and ClamAV updates (IMP-082) |
 | Candidate review of extracted facts | ✅ | Package 3: draft, accept or reject per item |
 | Career Home, analysis, agent | ✅ | Package 4. Career paths use the synthetic role fixture; production gate IMP-086 stays |
-| Profile | ✅ functional | Figma polish pending ([FIGMA_PARITY.md](FIGMA_PARITY.md)) |
+| Profile | ✅ | Figma structure aligned; missing Figma fields M-1 to M-9 await decisions ([ONBOARDING_PROFILE_PARITY.md](ONBOARDING_PROFILE_PARITY.md)) |
 | Job detail with per-condition comparison | ✅ | 5B; layout aligned on this branch |
 | Apply: review the snapshot, consent, submit | ✅ | 5B (revision-bound) |
 | Verified candidate required to apply | ✅ | `IsCareerCandidate` on preview and submit; visitors `401` (PJ4) |
@@ -139,3 +139,7 @@ See [FIGMA_PARITY.md](FIGMA_PARITY.md).
 | DEC-L-12 | `PUBLIC_JOBS_ENABLED` as a separate switch from registration, off when deployed (implemented this way; confirm) |
 | DEC-L-13 | Visitors register from a job: the verification link returns to that job (implemented; confirm) |
 | DEC-L-14 | 14 px app body type (token change plus baseline re-render) (IMP-108) |
+| DEC-L-15 | Profile photo at launch (recommend no) (M-1) |
+| DEC-L-16 | Personal fields: keep the single full name and plain phone; do not collect nationality or date of birth; derive years of experience (M-2 to M-4) |
+| DEC-L-17 | Extra experience and preference fields: employment type, achievements, skills per role, preferred salary, availability (M-5, M-6) |
+| DEC-L-18 | Keep one editable profile page for launch, or build a read-only overview with tabs (M-9) |

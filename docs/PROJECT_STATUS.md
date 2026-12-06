@@ -2,16 +2,17 @@
 
 | | |
 |---|---|
-| Current task | **Public launch preparation, increment 1:** launch checklist, Figma parity, candidate polish, public job browsing |
-| Status | **Implemented; in review.** Not merged, not deployed. Public registration and public job browsing stay closed in deployed environments (D-062, `PUBLIC_JOBS_ENABLED`). |
-| Branch / base | `claude/career-platform-public-launch-9ntjkm` from `main` at `8b79453` (Package 6D merge, PR #20) |
-| Date | 2026-12-05 |
-| Next | Owner review of this PR and of the decisions DEC-L-1 to DEC-L-14 (`docs/launch/LAUNCH_CHECKLIST.md` §7). Continue Figma parity (onboarding, profile, employer, admin) without new decisions. Package 6 items LP-1 to LP-6 start after their decisions. |
+| Current task | **Public launch preparation, onboarding and profile checkpoint:** Figma parity for candidate onboarding and the Career Profile |
+| Status | **Implemented; in review.** Not merged, not deployed. Frontend only: no API, migration or permission changes. Public registration and public job browsing stay closed in deployed environments. |
+| Branch / base | `claude/onboarding-profile-parity` from `main` at `0240155` (launch preparation increment 1 merge, PR #21) |
+| Date | 2026-12-06 |
+| Next | Owner review of this PR and of decisions DEC-L-15 to DEC-L-18 (missing Figma behaviour, `docs/launch/ONBOARDING_PROFILE_PARITY.md`), plus the open DEC-L-1 to DEC-L-14. Remaining parity: Career Home lower half, employer and admin screens. |
 
 | Package | Status |
 |---|---|
 | 0–6D | ✅ Merged (6D: PR #20, `8b79453`) |
-| Launch preparation, increment 1 | **Implemented; in review** |
+| Launch preparation, increment 1 | ✅ Merged (PR #21, `0240155`) |
+| Launch preparation, onboarding and profile checkpoint | **Implemented; in review** |
 | 6 (rest: entitlements, notifications, privacy operations, abuse reports, operations reporting) | Proposals ready (`docs/launch/PROPOSALS.md`); not started |
 | 7 | Not started |
 

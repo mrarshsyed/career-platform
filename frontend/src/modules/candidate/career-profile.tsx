@@ -8,8 +8,8 @@
  */
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Icon, type IconName } from "@/components/icons/icons";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/loading";
 import { candidateApi, type Profile, type ProfileOptions, type SectionName } from "./api";
@@ -25,13 +25,13 @@ import {
   type ProfileGroup,
 } from "./profile-forms";
 import { SectionEditor } from "./section-editor";
-import { StrengthSummary } from "./strength-summary";
+import { ProfileChecklist, ProfileHeader, ProfileSectionNav } from "./profile-overview";
 
-const GROUPS: readonly { group: ProfileGroup; title: string }[] = [
-  { group: "personal", title: "Personal details" },
-  { group: "preferences", title: "Job preferences" },
-  { group: "direction", title: "Career direction" },
-];
+const GROUPS: Record<ProfileGroup, { title: string; icon: IconName }> = {
+  personal: { title: "Personal details", icon: "user" },
+  preferences: { title: "Job preferences", icon: "target" },
+  direction: { title: "Career direction", icon: "compass" },
+};
 const SECTIONS: readonly SectionName[] = [
   "experience",
   "education",
@@ -53,16 +53,19 @@ const DOCUMENT_STATES: Record<ReturnType<typeof pipelineView>, string> = {
 function SectionCard({
   id,
   title,
+  icon,
   children,
 }: {
   id: string;
   title: string;
+  icon: IconName;
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-24">
       <CardContent className="flex flex-col gap-4">
-        <h2 id={id} className="text-h4 text-foreground">
+        <h2 id={`${id}-title`} className="text-h5 text-foreground flex items-center gap-2">
+          <Icon name={icon} className="text-muted-foreground size-5" />
           {title}
         </h2>
         {children}
@@ -291,52 +294,58 @@ export function CareerProfile() {
     setData((current) => (current ? { ...current, profile: fresh } : current));
   };
 
+  const group = (name: ProfileGroup) => (
+    <SectionCard id={`profile-${name}`} title={GROUPS[name].title} icon={GROUPS[name].icon}>
+      <GroupForm group={name} profile={profile} options={options} onSaved={setProfile} />
+    </SectionCard>
+  );
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <StrengthSummary
-            strength={profile.strength}
-            stepHref={(step) => `/career/onboarding?step=${step}`}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="neutral">Private</Badge>
-            <span className="text-body-sm text-muted-foreground">
-              Employers cannot see your profile, your CVs or the details read from them.
-            </span>
-          </div>
-          <ButtonLink href="/career/onboarding" variant="outline" className="self-start">
-            Open guided setup
-          </ButtonLink>
-        </CardContent>
-      </Card>
-
-      {GROUPS.map(({ group, title }) => (
-        <SectionCard key={group} id={`profile-${group}`} title={title}>
-          <GroupForm group={group} profile={profile} options={options} onSaved={setProfile} />
-        </SectionCard>
-      ))}
-
-      <Card>
-        <CardContent className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
+      <ProfileHeader profile={profile} options={options} />
+      <ProfileSectionNav />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
+          {group("personal")}
           {SECTIONS.map((section) => (
-            <SectionEditor
-              key={section}
-              section={section}
-              entries={profile[section] as never}
-              onChanged={reload}
-            />
+            <Card key={section}>
+              <CardContent>
+                <SectionEditor
+                  section={section}
+                  entries={profile[section] as never}
+                  onChanged={reload}
+                  showHeading
+                />
+              </CardContent>
+            </Card>
           ))}
-        </CardContent>
-      </Card>
-
-      <SectionCard id="profile-uploaded" title="Uploaded CVs">
-        <UploadedCvs documents={documents} onChanged={reload} />
-      </SectionCard>
-
-      <SectionCard id="profile-generated" title="Generated CVs">
-        <CvVersionsPanel profileRevision={profile.revision} onGenerated={reload} />
-      </SectionCard>
+          {group("preferences")}
+          {group("direction")}
+          <SectionCard id="profile-cvs" title="CVs" icon="file-text">
+            <section aria-labelledby="profile-uploaded" className="flex flex-col gap-3">
+              <h3 id="profile-uploaded" className="text-label-lg text-foreground">
+                Uploaded CVs
+              </h3>
+              <UploadedCvs documents={documents} onChanged={reload} />
+            </section>
+            <section
+              aria-labelledby="profile-generated"
+              className="border-border flex flex-col gap-3 border-t pt-5"
+            >
+              <h3 id="profile-generated" className="text-label-lg text-foreground">
+                Generated CVs
+              </h3>
+              <CvVersionsPanel profileRevision={profile.revision} onGenerated={reload} />
+            </section>
+          </SectionCard>
+        </div>
+        <aside
+          aria-label="Profile completeness"
+          className="flex flex-col gap-5 lg:sticky lg:top-24"
+        >
+          <ProfileChecklist profile={profile} />
+        </aside>
+      </div>
     </div>
   );
 }

@@ -6,9 +6,11 @@ import { cn } from "@/lib/cn";
  */
 export function StrengthRing({
   score,
+  size = "md",
   className,
 }: {
   readonly score: number;
+  readonly size?: "sm" | "md";
   readonly className?: string;
 }) {
   const value = Math.max(0, Math.min(100, Math.round(score)));
@@ -22,7 +24,7 @@ export function StrengthRing({
       aria-valuemax={100}
       aria-valuenow={value}
       aria-valuetext={`${String(value)} out of 100`}
-      className={cn("relative size-28 shrink-0", className)}
+      className={cn("relative shrink-0", size === "sm" ? "size-20" : "size-28", className)}
     >
       <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
         <circle cx="50" cy="50" r={radius} fill="none" strokeWidth="9" className="stroke-muted" />
@@ -39,8 +41,10 @@ export function StrengthRing({
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-h3 text-foreground tabular-nums">{value}%</span>
-        <span className="text-body-xs text-muted-foreground">Complete</span>
+        <span className={cn("text-foreground tabular-nums", size === "sm" ? "text-h5" : "text-h3")}>
+          {value}%
+        </span>
+        {size === "md" && <span className="text-body-xs text-muted-foreground">Complete</span>}
       </span>
     </div>
   );

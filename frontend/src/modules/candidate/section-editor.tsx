@@ -5,12 +5,14 @@
  * the server immediately (`/me/profile/{section}`), so leaving the page loses
  * nothing. Shared by onboarding and the Career Profile page.
  */
-import { useId, useState, type SubmitEvent } from "react";
+import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
+import { Icon, type IconName } from "@/components/icons/icons";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/choice";
 import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
 import { candidateApi, type SectionName } from "./api";
 import { fieldErrors, messageFor } from "./errors";
 
@@ -83,6 +85,14 @@ export const SECTION_LABELS: Record<SectionName, { title: string; singular: stri
   certifications: { title: "Certifications", singular: "certification" },
 };
 
+export const SECTION_ICONS: Record<SectionName, IconName> = {
+  experience: "briefcase",
+  education: "graduation-cap",
+  skills: "star",
+  languages: "globe",
+  certifications: "award",
+};
+
 type Entry = { readonly id: string; readonly source: string } & Record<string, unknown>;
 
 /** Body for the API from a form: empty optional months become null. */
@@ -153,13 +163,21 @@ function EntryForm({
   entry,
   onSaved,
   onCancel,
+  focusOnMount = false,
 }: {
   section: SectionName;
   entry?: Entry;
   onSaved: () => Promise<void>;
   onCancel?: () => void;
+  /** Move focus into the form when it is opened on request. */
+  focusOnMount?: boolean;
 }) {
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (focusOnMount)
+      formRef.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+  }, [focusOnMount]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -189,10 +207,11 @@ function EntryForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => void submit(event)}
       noValidate
       aria-label={entry ? `Edit ${singular}` : `Add a ${singular}`}
-      className="border-border bg-card flex flex-col gap-4 rounded-(--card-radius) border p-4"
+      className="border-border bg-muted/40 flex flex-col gap-4 rounded-(--card-radius) border p-4"
     >
       {error && (
         <Alert tone="error" live="alert">
@@ -258,7 +277,12 @@ function EntryForm({
         })}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant={entry ? "primary" : "secondary"} disabled={pending}>
+        <Button
+          type="submit"
+          variant={entry ? "primary" : "secondary"}
+          leadingIcon={entry ? undefined : "plus"}
+          disabled={pending}
+        >
           {pending ? "Saving…" : entry ? "Save changes" : `Add ${singular}`}
         </Button>
         {onCancel && (
@@ -275,14 +299,30 @@ export function SectionEditor({
   section,
   entries,
   onChanged,
+  showHeading = false,
 }: {
   section: SectionName;
   entries: readonly Entry[];
   onChanged: () => Promise<void>;
+  /** Show the section title as a heading (Career Profile); onboarding titles the step instead. */
+  showHeading?: boolean;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [returnFocus, setReturnFocus] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const { title, singular } = SECTION_LABELS[section];
+
+  // After an entry is added the form folds away: keep keyboard focus on the
+  // control that replaces it instead of losing it to the page.
+  useEffect(() => {
+    if (returnFocus && addButton.current) {
+      addButton.current.focus();
+      setReturnFocus(false);
+    }
+  }, [returnFocus, entries.length]);
+  const compact = section === "skills" || section === "languages";
 
   async function remove(entry: Entry) {
     setError(null);
@@ -297,9 +337,24 @@ export function SectionEditor({
   return (
     <section
       id={`profile-${section}`}
-      aria-label={title}
+      aria-label={showHeading ? undefined : title}
+      aria-labelledby={showHeading ? `profile-${section}-title` : undefined}
       className="flex scroll-mt-24 flex-col gap-4"
     >
+      {showHeading && (
+        <h2
+          id={`profile-${section}-title`}
+          className="text-h5 text-foreground flex items-center gap-2"
+        >
+          <Icon name={SECTION_ICONS[section]} className="text-muted-foreground size-5" />
+          {title}
+          {entries.length > 0 && (
+            <span className="text-body-sm text-muted-foreground font-normal">
+              ({String(entries.length)})
+            </span>
+          )}
+        </h2>
+      )}
       {error && (
         <Alert tone="error" live="alert">
           {error}
@@ -308,15 +363,19 @@ export function SectionEditor({
       {entries.length === 0 ? (
         <p className="text-body-md text-muted-foreground">No {title.toLowerCase()} added yet.</p>
       ) : (
-        <ul className="flex flex-col gap-3" aria-label={`Your ${title.toLowerCase()}`}>
+        <ul
+          className={cn("grid gap-3", compact && "sm:grid-cols-2")}
+          aria-label={`Your ${title.toLowerCase()}`}
+        >
           {entries.map((entry) => {
             const summary = entrySummary(section, entry);
             return (
-              <li key={entry.id}>
+              <li key={entry.id} className={cn(editing === entry.id && "sm:col-span-full")}>
                 {editing === entry.id ? (
                   <EntryForm
                     section={section}
                     entry={entry}
+                    focusOnMount
                     onCancel={() => {
                       setEditing(null);
                     }}
@@ -326,9 +385,26 @@ export function SectionEditor({
                     }}
                   />
                 ) : (
-                  <div className="border-border bg-card flex flex-wrap items-start justify-between gap-3 rounded-(--card-radius) border p-4">
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <p className="text-label-lg text-foreground">{summary.title}</p>
+                  <div
+                    className={cn(
+                      "border-border bg-card flex items-start gap-3 rounded-(--card-radius) border",
+                      compact ? "p-3" : "p-4",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300 flex shrink-0 items-center justify-center rounded-lg",
+                        compact ? "size-8" : "size-10",
+                      )}
+                    >
+                      <Icon
+                        name={SECTION_ICONS[section]}
+                        className={compact ? "size-4" : "size-5"}
+                      />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <p className="text-label-lg text-foreground break-words">{summary.title}</p>
                       {summary.meta && (
                         <p className="text-body-sm text-muted-foreground">{summary.meta}</p>
                       )}
@@ -338,26 +414,28 @@ export function SectionEditor({
                         </Badge>
                       )}
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex shrink-0 gap-0.5">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
+                        leadingIcon="pencil"
                         onClick={() => {
                           setEditing(entry.id);
                         }}
                         aria-label={`Edit ${summary.title}`}
                       >
-                        Edit
+                        <span className="sr-only sm:not-sr-only">Edit</span>
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
+                        leadingIcon="trash"
                         onClick={() => void remove(entry)}
                         aria-label={`Remove ${summary.title}`}
                       >
-                        Remove
+                        <span className="sr-only sm:not-sr-only">Remove</span>
                       </Button>
                     </div>
                   </div>
@@ -367,7 +445,38 @@ export function SectionEditor({
           })}
         </ul>
       )}
-      <EntryForm section={section} onSaved={onChanged} key={`add-${singular}`} />
+      {entries.length === 0 || adding ? (
+        <EntryForm
+          section={section}
+          key={`add-${singular}`}
+          focusOnMount={adding}
+          onCancel={
+            adding
+              ? () => {
+                  setAdding(false);
+                  setReturnFocus(true);
+                }
+              : undefined
+          }
+          onSaved={async () => {
+            setAdding(false);
+            setReturnFocus(true);
+            await onChanged();
+          }}
+        />
+      ) : (
+        <button
+          ref={addButton}
+          type="button"
+          onClick={() => {
+            setAdding(true);
+          }}
+          className="border-border text-label-md text-muted-foreground hover:border-primary-300 hover:text-foreground flex items-center justify-center gap-2 rounded-(--card-radius) border border-dashed px-4 py-3 transition-colors duration-(--duration-fast)"
+        >
+          <Icon name="plus" className="size-4" />
+          Add another {singular}
+        </button>
+      )}
     </section>
   );
 }
