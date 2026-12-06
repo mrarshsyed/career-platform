@@ -75,7 +75,7 @@ None of these is shown as working in the product.
 
 | ID | Figma behaviour | What it would need | Recommendation |
 |---|---|---|---|
-| **E1** | **Employer self-signup** and organization verification requests | Registration and organization-creation flow, verification request queue, abuse controls (LP-6, IMP-112) | **Its own launch checkpoint before public employer launch** (DEC-L-8). Organizations are created only by `provision_organization` today. |
+| **E1** | **Employer self-signup** and organization verification requests | Registration and organization-creation flow, verification request queue, abuse controls (LP-6, IMP-112) | **Its own launch checkpoint before public employer launch** (DEC-L-8). Implemented in that checkpoint, in review: [EMPLOYER_SIGNUP.md](EMPLOYER_SIGNUP.md). |
 | M-E1 | 12-step job wizard: AI Blueprint, screening questions, workflow stages, matching, required documents, publishing channels, templates, import | New job fields and contracts; AI features | Keep the single form for launch (DEC-L-19); structured requirements await LP-7 (DEC-L-9) |
 | M-E2 | Job list tabs, search, filters, export, bulk actions; per-job applicant counts; true totals and paging past the latest 200 rows; applicant search and filters, source column | List query parameters and counts in the API | Defer; consider counts first (DEC-L-20) |
 | M-E3 | Organization detail with tabs (team, plan, AI features), organization search and filters, *Create Tenant* | Admin detail API, suspension controls | Defer; provisioning stays an operator command (DEC-L-21) |

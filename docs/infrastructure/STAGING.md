@@ -72,6 +72,7 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(32))'   # POSTGRES_PASSW
 Replace every `CHANGE_ME` and keep the other values. In particular:
 - `DJANGO_ENV=staging`;
 - `PUBLIC_REGISTRATION_ENABLED=false` (D-062);
+- `PUBLIC_EMPLOYER_REGISTRATION_ENABLED=false` (employer self-signup, LP-6);
 - `AI_PROVIDER=disabled` and `AI_GATEWAY_ENABLED=false`;
 - `EMAIL_HOST=smtp-sink`;
 - `S3_BUCKET` empty.
