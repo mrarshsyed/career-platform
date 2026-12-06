@@ -35,8 +35,8 @@ Nothing here authorizes deployment, live providers, live email, real candidate d
 
 | Step | Status | Evidence / gap |
 |---|---|---|
-| Employer self-signup | 🔵 then 🟡 | LP-6. Today only `provision_organization` |
-| Organization verification request | 🔵 then 🟡 | LP-6. Admin verify and revoke exists (6A) |
+| Employer self-signup | ✅ *in review* | LP-6: `/employer/register`, activation link, MFA; behind `PUBLIC_EMPLOYER_REGISTRATION_ENABLED` (off when deployed). [EMPLOYER_SIGNUP.md](EMPLOYER_SIGNUP.md) |
+| Organization verification request | ✅ *in review* | LP-6: website, trade licence number, business contact; reviewed in `/admin/organizations` (verify or decline). Document upload: DEC-L-24 |
 | Draft jobs while unverified | ✅ | 5A test J1 |
 | Publish only when authorized, verified and active | ✅ | 5A (owners and admins; organization share lock) |
 | Public visibility excludes draft, closed, expired, held, unverified and inactive | ✅ | `Job.objects.visible()`; PJ1 for visitors |
@@ -80,7 +80,7 @@ See [FIGMA_PARITY.md](FIGMA_PARITY.md).
 | Retention purge jobs | 🔵 | Only after approved periods (IMP-063, IMP-093) |
 | Abuse reporting | 🔵 | LP-4 |
 | Operational reporting | 🔵 | LP-5 |
-| E1 employer signup (needed for public employer launch) | 🔵 | LP-6 |
+| E1 employer signup (needed for public employer launch) | ✅ *in review* | LP-6, [EMPLOYER_SIGNUP.md](EMPLOYER_SIGNUP.md); opening it is DEC-L-28 |
 | Paid plans, billing | ⛔ | Separate work |
 
 ## 4. Real CV processing and career intelligence
@@ -102,7 +102,7 @@ See [FIGMA_PARITY.md](FIGMA_PARITY.md).
 | Check | Status |
 |---|---|
 | E2E on staging: visitor → verified candidate → profile or CV review → apply → employer review → candidate sees status | 🟡. Covered locally and in CI by `public-journey`, `onboarding`, `applications` and `pipeline` full-stack specs; staging run needs deployment approval |
-| E2E on staging: employer signup → admin verification → publish → public visibility → hold and lift | 🟡. Employer signup missing (LP-6); the rest is covered by `jobs` and `job-moderation` specs |
+| E2E on staging: employer signup → admin verification → publish → public visibility → hold and lift | 🟡. Covered locally and in CI by the `employer-signup`, `jobs` and `job-moderation` full-stack specs; staging run needs deployment approval |
 | Security and tenant isolation review | 🟡. Per-package tests exist; consolidated review and an external penetration test are recommended (SECURITY_RELEASE_GATES) |
 | Abuse limits | ✅ throttles. 🟡 proxy client-IP header (IMP-083) before opening anonymous endpoints |
 | Responsive behaviour | ✅ desktop and mobile Playwright projects in CI; launch screenshots in `docs/screenshots/launch/` |
@@ -133,7 +133,7 @@ See [FIGMA_PARITY.md](FIGMA_PARITY.md).
 | DEC-L-5 | Retention periods for legal review (LP-3) |
 | DEC-L-6 | Abuse reporting scope (LP-4) |
 | DEC-L-7 | Operations dashboard grant and metrics (LP-5) |
-| DEC-L-8 | Employer signup fields and verification evidence (LP-6) |
+| DEC-L-8 | Employer signup fields and verification evidence (LP-6). **Settled by the owner's checkpoint instruction:** website, trade licence number, business contact; upload deferred (DEC-L-24) |
 | DEC-L-9, DEC-L-10 | Job requirements contract; production catalogue content and licence (LP-7) |
 | DEC-L-11 | Arabic PDF at launch (LP-8) |
 | DEC-L-12 | `PUBLIC_JOBS_ENABLED` as a separate switch from registration, off when deployed (implemented this way; confirm) |
@@ -146,3 +146,10 @@ See [FIGMA_PARITY.md](FIGMA_PARITY.md).
 | DEC-L-19 | Keep the single job form for launch instead of Figma's 12-step wizard (M-E1, `EMPLOYER_ADMIN_PARITY.md`) |
 | DEC-L-20 | Employer list tools: job tabs, search and filters, per-job applicant counts, applicant search and filters (M-E2) |
 | DEC-L-21 | Super Admin organization detail, search and filters (M-E3); provisioning stays an operator command until employer signup (E1, DEC-L-8) |
+| DEC-L-22 | Registering an organization from an existing verified account (refused with a notice today) |
+| DEC-L-23 | A reason shown to the employer when a verification request is declined |
+| DEC-L-24 | Trade licence document upload (new private file type) |
+| DEC-L-25 | Employer signup abuse controls beyond throttles (CAPTCHA, disposable domains, organizations per person) |
+| DEC-L-26 | Retention of signups and accounts never activated |
+| DEC-L-27 | Editing or withdrawing a pending verification request |
+| DEC-L-28 | Opening `PUBLIC_EMPLOYER_REGISTRATION_ENABLED` in staging or production |

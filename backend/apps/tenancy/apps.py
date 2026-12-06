@@ -11,3 +11,7 @@ class TenancyConfig(AppConfig):
         from . import context
 
         extensions.register(context.PROVIDER)
+
+        from . import signup
+
+        signup.register_renderers()

@@ -9,6 +9,7 @@ This branch replaces the invite-only plan. It is the first increment of the publ
 | [PUBLIC_JOURNEYS.md](PUBLIC_JOURNEYS.md) | Anonymous job browsing and keeping the job through registration (implemented); acceptance tests |
 | [ONBOARDING_PROFILE_PARITY.md](ONBOARDING_PROFILE_PARITY.md) | Onboarding and Career Profile parity checkpoint |
 | [EMPLOYER_ADMIN_PARITY.md](EMPLOYER_ADMIN_PARITY.md) | Employer jobs and applicants, Super Admin verification and moderation parity checkpoint; missing behaviour E1, M-E1 to M-E5 |
+| [EMPLOYER_SIGNUP.md](EMPLOYER_SIGNUP.md) | Employer self-signup and organization verification requests (LP-6): flow, rules, API contract, migrations, tests, open decisions DEC-L-22 to DEC-L-28 |
 | [PROPOSALS.md](PROPOSALS.md) | LP-1 to LP-8: entitlements, notifications, retention, abuse reports, operations reporting, employer signup, job requirements, Arabic PDF. Each awaits a decision |
 
 Screenshots: `../screenshots/launch/` (`figma-`, `before-` and `after-` prefixes; desktop 1440×900 and mobile 390×844).

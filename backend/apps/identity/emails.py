@@ -24,9 +24,10 @@ from django.utils import timezone
 from apps.notifications import outbox, registry
 from apps.notifications.models import EmailMessage
 
-from .access import can_activate_by_verification
+from .access import can_activate_by_verification, can_activate_employer
 from .tokens import (
     email_verification_tokens,
+    employer_activation_tokens,
     encode_uid,
     invitation_tokens,
     password_reset_tokens,
@@ -83,6 +84,16 @@ def send_invitation(user, context: str) -> None:
     _enqueue_link(Kind.INVITATION, user, invitation_tokens, context=context)
 
 
+def send_employer_activation(user, signup_id, context: str) -> None:
+    """The token is bound to ``signup_id`` (see ``EmployerActivationTokens``)."""
+    _enqueue_link(
+        Kind.EMPLOYER_ACTIVATION,
+        user,
+        employer_activation_tokens.for_signup(signup_id),
+        context=context,
+    )
+
+
 # Rendering (worker side).
 
 
@@ -109,6 +120,11 @@ _LINKS = {
         lambda user: user.is_active and user.email_verified,
     ),
     Kind.INVITATION: _LinkEmail(invitation_tokens, "/password-reset/confirm", _invitation_pending),
+    # Employer self-signup (LP-6); rendered by apps.tenancy.signup, which passes the
+    # generator bound to the signup. The unbound one here refuses to make a token.
+    Kind.EMPLOYER_ACTIVATION: _LinkEmail(
+        employer_activation_tokens, "/employer/activate", can_activate_employer
+    ),
 }
 
 
@@ -119,17 +135,25 @@ def _current_user(message):
     return user
 
 
-def _link(message, user, next_path: str | None = None) -> str:
+def _link(
+    message,
+    user,
+    next_path: str | None = None,
+    extra: dict | None = None,
+    generator=None,
+) -> str:
+    """``generator`` replaces the kind's generator when the token is bound to more than
+    the account (employer activation: the signup)."""
     spec = _LINKS[message.kind]
     if not spec.rule(user):
         raise registry.Skip(State.SUPERSEDED, "recipient_rule")
-    generator = spec.generator
+    generator = generator or spec.generator
     if generator._num_seconds(generator._now()) - message.token_timestamp > generator.timeout:
         raise registry.Skip(State.EXPIRED, "link_expired")
     token = generator._make_token_with_timestamp(user, message.token_timestamp, generator.secret)
     if _digest(token) != message.token_digest:
         raise registry.Skip(State.SUPERSEDED, "state_changed")
-    params = {"uid": encode_uid(user), "token": token}
+    params = {"uid": encode_uid(user), "token": token, **(extra or {})}
     if next_path:
         params["next"] = next_path
     query = urlencode(params)

@@ -121,6 +121,8 @@ Both need staging SES approval (D-061).
 
 ## LP-6 Employer self-signup and organization verification request
 
+**Implemented, in review:** [EMPLOYER_SIGNUP.md](EMPLOYER_SIGNUP.md). The proposal below is kept as written.
+
 **Today:** organizations exist only through `provision_organization`.
 
 **Proposed:**

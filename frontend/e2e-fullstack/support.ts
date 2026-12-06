@@ -16,6 +16,23 @@ export function uniqueEmail(label: string): string {
   return `${label}-${String(Date.now())}-${String(Math.floor(Math.random() * 1e6))}@example.test`;
 }
 
+/**
+ * Resets the per-IP sign-in rate limit (30/hour) that every spec shares, because the
+ * whole suite signs in from one address. For a spec whose journey needs sign-ins the
+ * others cannot absorb; the limit itself is covered by the backend tests. Only the
+ * sign-in counters are removed; nothing else in the cache is touched.
+ */
+export function resetSignInLimit(): void {
+  manage(
+    "shell",
+    "-c",
+    [
+      "from django.db import connection",
+      "connection.cursor().execute(\"DELETE FROM cp_cache WHERE cache_key LIKE '%throttle_login_ip_%'\")",
+    ].join("; "),
+  );
+}
+
 /** Run an operator command on the backend (controlled provisioning). */
 export function manage(...args: string[]): string {
   const [command, ...prefix] = MANAGE;

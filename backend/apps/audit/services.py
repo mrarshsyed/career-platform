@@ -56,6 +56,9 @@ ALLOWED_METADATA = frozenset(
         # Package 6D: job moderation holds (never candidate or application data).
         "hold_id",
         "visible",
+        # Launch preparation, employer self-signup (LP-6): verification request IDs only;
+        # never the website, licence number or contact details.
+        "request_id",
     }
 )
 

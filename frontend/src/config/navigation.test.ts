@@ -99,6 +99,7 @@ describe("navigation configuration", () => {
         "candidate:opportunities",
         "candidate:profile",
         "employer:jobs",
+        "employer:verification",
       ].sort(),
     );
   });

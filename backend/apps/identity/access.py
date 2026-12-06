@@ -22,6 +22,14 @@ def can_activate_by_verification(user) -> bool:
     )
 
 
+def can_activate_employer(user) -> bool:
+    """Employer self-signup (LP-6): an account that has not proven mailbox control and
+    holds no privilege may be activated by the employer activation link. A verified
+    account is never taken over by a signup, and a provisioned (privileged) account
+    activates only through its invitation."""
+    return user.is_active and not user.email_verified and not is_privileged(user)
+
+
 def mfa_verified(user) -> bool:
     is_verified = getattr(user, "is_verified", None)
     return bool(is_verified and is_verified())
