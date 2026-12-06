@@ -171,6 +171,25 @@ describe("StatTiles", () => {
   });
 });
 
+describe("StatTiles scope", () => {
+  const items = [{ label: "Drafts", value: 3, icon: "pencil" }] as const;
+  const noun = { one: "job", many: "jobs" };
+
+  it("adds the 200-row note only when the list is full", () => {
+    const { rerender } = render(
+      <StatTiles label="Job summary" items={items} scope={{ shown: 199, noun }} />,
+    );
+    expect(screen.getByLabelText("Job summary")).toHaveAccessibleDescription(
+      "Counts of the 199 jobs shown.",
+    );
+    rerender(<StatTiles label="Job summary" items={items} scope={{ shown: 200, noun }} />);
+    expect(screen.getByLabelText("Job summary")).toHaveAccessibleDescription(
+      "Counts of the 200 jobs shown. Only the latest 200 jobs are listed. More may exist and are not counted here.",
+    );
+    expect(screen.getByText(/Only the latest 200 jobs are listed/)).toBeVisible();
+  });
+});
+
 describe("ConfirmDialog", () => {
   it("shows what the action applies to and focuses Cancel first", () => {
     const confirm = vi.fn();

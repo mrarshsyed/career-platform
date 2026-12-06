@@ -130,8 +130,12 @@ export function OrganizationVerification() {
     <div className="flex flex-col gap-6">
       <StatTiles
         label="Organization summary"
+        scope={{
+          shown: rows.length,
+          noun: { one: "organization", many: "organizations" },
+        }}
         items={[
-          { label: "Organizations", value: rows.length, icon: "building", tone: "primary" },
+          { label: "Organizations shown", value: rows.length, icon: "building", tone: "primary" },
           { label: "Verified", value: verifiedCount, icon: "check-circle", tone: "success" },
           {
             label: "Awaiting verification",

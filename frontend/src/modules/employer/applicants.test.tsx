@@ -130,6 +130,29 @@ describe("Applicant list", () => {
     ).toBeInTheDocument();
   });
 
+  it("labels the counts as the applications shown and flags a full page (latest 200)", async () => {
+    server.list = [summary];
+    const { unmount } = render(<ApplicantList jobId={JOB_ID} />);
+    expect(await screen.findByText("Synthetic Data Analyst · 1 application shown")).toBeVisible();
+    expect(screen.getByLabelText("Applications by status")).toHaveAccessibleDescription(
+      "Counts of the 1 application shown.",
+    );
+    unmount();
+
+    server.list = Array.from({ length: 200 }, (_, i) => ({
+      ...summary,
+      id: `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`,
+    }));
+    render(<ApplicantList jobId={JOB_ID} />);
+    expect(
+      await screen.findByText("Synthetic Data Analyst · latest 200 applications shown"),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Applications by status")).toHaveAccessibleDescription(
+      "Counts of the 200 applications shown. Only the latest 200 applications are listed. " +
+        "More may exist and are not counted here.",
+    );
+  });
+
   it("shows an empty state and the role refusal", async () => {
     server.list = [];
     const { unmount } = render(<ApplicantList jobId={JOB_ID} />);

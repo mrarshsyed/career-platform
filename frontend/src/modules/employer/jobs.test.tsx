@@ -156,6 +156,21 @@ describe("JobList", () => {
     expect(within(row).getByText("Dubai, AE · Ref. REQ-1")).toBeInTheDocument();
   });
 
+  it("says the job counts cover only the jobs shown, and that a full page may omit some", async () => {
+    server.context = context(
+      true,
+      OWNER,
+      Array.from({ length: 200 }, (_, i) => ({ ...draft, id: `job-${String(i)}` })),
+    );
+    render(<JobList />);
+    const tiles = await screen.findByLabelText("Job summary");
+    expect(within(tiles).getByText("Drafts").nextSibling).toHaveTextContent("200");
+    expect(tiles).toHaveAccessibleDescription(
+      "Counts of the 200 jobs shown. Only the latest 200 jobs are listed. " +
+        "More may exist and are not counted here.",
+    );
+  });
+
   it("offers a retry when the jobs cannot be loaded", async () => {
     server.listError = new ApiError(503, { code: "server_error", message: "Down." });
     render(<JobList />);

@@ -110,5 +110,8 @@ describe("OrganizationVerification", () => {
     expect(await screen.findByRole("table", { name: "Employer organizations" })).toBeVisible();
     const summary = screen.getByLabelText("Organization summary");
     expect(within(summary).getByText("Awaiting verification").nextSibling).toHaveTextContent("1");
+    expect(within(summary).getByText("Organizations shown").nextSibling).toHaveTextContent("1");
+    // Below the 200-row cap: no "more may exist" note.
+    expect(summary).toHaveAccessibleDescription("Counts of the 1 organization shown.");
   });
 });

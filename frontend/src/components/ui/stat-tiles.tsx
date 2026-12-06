@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Icon, type IconName } from "@/components/icons/icons";
 import { cn } from "@/lib/cn";
 
@@ -12,6 +13,28 @@ export interface StatTile {
   readonly tone?: "neutral" | "primary" | "success" | "warning";
 }
 
+/**
+ * The employer and Super Admin lists return at most this many rows, newest first
+ * (`MAX_ROWS` / `MAX_EMPLOYER_ROWS` in the backend views), and say nothing about rows
+ * beyond it. A full page therefore means more may exist.
+ */
+export const LIST_ROW_LIMIT = 200;
+
+/** What the counts are counts of: the rows the page loaded, not every record. */
+export interface StatScope {
+  readonly shown: number;
+  readonly noun: { readonly one: string; readonly many: string };
+  readonly limit?: number;
+}
+
+export function rowsShown({ shown, noun }: StatScope): string {
+  return `${String(shown)} ${shown === 1 ? noun.one : noun.many}`;
+}
+
+export function isFullPage({ shown, limit = LIST_ROW_LIMIT }: StatScope): boolean {
+  return shown >= limit;
+}
+
 const tones = {
   neutral: "bg-muted text-muted-foreground",
   primary: "bg-accent text-accent-foreground",
@@ -22,15 +45,23 @@ const tones = {
 export function StatTiles({
   label,
   items,
+  scope,
   className,
 }: {
   /** Names the group for assistive technology, e.g. "Job summary". */
   readonly label: string;
   readonly items: readonly StatTile[];
+  /** When the counts come from a capped list, say so next to them. */
+  readonly scope?: StatScope;
   readonly className?: string;
 }) {
-  return (
-    <dl aria-label={label} className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", className)}>
+  const id = useId();
+  const tiles = (
+    <dl
+      aria-label={label}
+      aria-describedby={scope ? `${id}-scope` : undefined}
+      className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", !scope && className)}
+    >
       {items.map((item) => (
         <div
           key={item.label}
@@ -52,5 +83,17 @@ export function StatTiles({
         </div>
       ))}
     </dl>
+  );
+  if (!scope) return tiles;
+  const { many } = scope.noun;
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      {tiles}
+      <p id={`${id}-scope`} className="text-body-sm text-muted-foreground">
+        Counts of the {rowsShown(scope)} shown.
+        {isFullPage(scope) &&
+          ` Only the latest ${String(scope.limit ?? LIST_ROW_LIMIT)} ${many} are listed. More may exist and are not counted here.`}
+      </p>
+    </div>
   );
 }

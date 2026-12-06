@@ -49,7 +49,7 @@ Screenshots are in `docs/screenshots/employer-admin/`, named `<figma|before|afte
 | **Status labels**: one module (`components/jobs/status-badges.tsx`) provides one wording and tone per state, with a decorative dot. The text always carries the meaning. Unknown values read *Status unavailable*.<br>Labels: job status (*Draft*, *Published*, *Expired*, *Closed*); candidate visibility (*Visible to candidates*, *Not visible*, *On hold by moderation*); verification (*Verified*, *Not verified*); account (*Active*, *Suspended*).<br>The employer list's *Yes* / *No* column is now a visibility label. | Employer and Super Admin |
 | **Confirmation dialogs**: a tone icon, and an optional body naming what the action applies to (organization, candidate and job). On phones the buttons are full width and stacked. *Cancel* still receives initial focus, and destructive dialogs still ignore backdrop clicks. | All `ConfirmDialog` uses, candidate withdrawal included |
 | **Page header**: an optional icon tile before the title (Figma header). | Employer and Super Admin pages |
-| **Stat tiles**: Figma's stats row, using only counts derived from data the page already loaded. | Employer jobs, applicants, organizations |
+| **Stat tiles**: Figma's stats row, using only counts derived from data the page already loaded. The jobs, applicants and organizations lists return at most the latest 200 rows, newest first, and do not report a total. Each row of tiles therefore reads *Counts of the N … shown*. When 200 rows came back, it adds *Only the latest 200 … are listed. More may exist and are not counted here.* That text is the tiles' accessible description. The applicant heading reads *N applications shown*, or *latest 200 applications shown*. The organizations total tile is *Organizations shown*. | Employer jobs, applicants, organizations |
 | **Load error with retry** (`LoadError`): replaces bare red alerts. It is announced as an alert, has a heading (level 1 when it is the page's only content) and a *Try again* button. | Job list and editor, applicants, organizations, moderation |
 | **Permission denied**: the shared `PermissionDeniedState` with a heading, replacing an error alert (recruiter on applicants) and an info alert (administrator without the moderation grant). | Applicants, moderation |
 | **Badge `dot`** and icons `refresh`, `pause-circle`. The studio baseline renders neither, so baselines are unaffected. | Above |
@@ -77,7 +77,7 @@ None of these is shown as working in the product.
 |---|---|---|---|
 | **E1** | **Employer self-signup** and organization verification requests | Registration and organization-creation flow, verification request queue, abuse controls (LP-6, IMP-112) | **Its own launch checkpoint before public employer launch** (DEC-L-8). Organizations are created only by `provision_organization` today. |
 | M-E1 | 12-step job wizard: AI Blueprint, screening questions, workflow stages, matching, required documents, publishing channels, templates, import | New job fields and contracts; AI features | Keep the single form for launch (DEC-L-19); structured requirements await LP-7 (DEC-L-9) |
-| M-E2 | Job list tabs, search, filters, export, bulk actions; per-job applicant counts; applicant search and filters, source column | List query parameters and counts in the API | Defer; consider counts first (DEC-L-20) |
+| M-E2 | Job list tabs, search, filters, export, bulk actions; per-job applicant counts; true totals and paging past the latest 200 rows; applicant search and filters, source column | List query parameters and counts in the API | Defer; consider counts first (DEC-L-20) |
 | M-E3 | Organization detail with tabs (team, plan, AI features), organization search and filters, *Create Tenant* | Admin detail API, suspension controls | Defer; provisioning stays an operator command (DEC-L-21) |
 | M-E4 | Hiring metrics (openings, interviews, offers, hired), AI match scores, Kanban pipeline | Interviews and offers (D-049), matching | Outside this launch pass |
 | M-E5 | Super Admin dashboard KPIs, users, roles, activity | Operations reporting (LP-5) | Already tracked (IMP-111) |
@@ -88,6 +88,7 @@ None of these is shown as working in the product.
 - **Load errors** on the job editor and applicant pages had no page heading and no way to retry. They now have a heading and *Try again*.
 - **Narrow screens:** employer and admin tables scrolled sideways at 390 px, which hid the status and action columns. They now stack.
 - **Scrollable tables (found by CI on this PR):** the uppercase, no-wrap headings made the Super Admin AI-controls budget table wider than its card. Its wrapper then scrolled without being reachable by keyboard. Headings may now wrap, and any table that still scrolls is focusable (see Shared layer). The wrapper's `tabIndex` carries a one-line, commented `jsx-a11y/no-noninteractive-tabindex` suppression: the rule cannot see that the region role is set together with it, as already done in `tabs.tsx`.
+- **Summary counts looked like totals (review finding on this PR):** the tiles and the applicant heading counted only the loaded rows, which the API caps at 200, without saying so. They now say they count the rows shown, and say when more may exist. This is a frontend-only change: the API still returns no total, so the true total for a full list is unknown (M-E2).
 - **Moderation list on phones:** job titles were indented, because the link-style button kept its padding. They are now plain link buttons.
 
 ## Behaviour preserved
@@ -106,7 +107,7 @@ None of these is shown as working in the product.
 | Check | Result |
 |---|---|
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | pass |
-| `pnpm test` | 39 files, 436 tests passed (after the scrollable-table fix). New: `components/ui/employer-admin-shared.test.tsx` (stacked table roles, status labels, retry, stat tiles, dialog summary). Added to the job list, organizations and moderation tests: summary counts, retry and empty state. |
+| `pnpm test` | 39 files, 439 tests passed (after the row-scope fix). New: row-scope wording at 1, 199 and 200 rows, on the shared tiles and on the jobs, applicants and organizations pages. New: `components/ui/employer-admin-shared.test.tsx` (stacked table roles, status labels, retry, stat tiles, dialog summary). Added to the job list, organizations and moderation tests: summary counts, retry and empty state. |
 | `pnpm test:e2e`, desktop-chromium and mobile-chromium, without `@visual` | 244 passed, 6 skipped |
 | Full-stack after the scrollable-table fix | 4 passed: `ai-controls` (axe on `admin-ai-disabled` and `admin-ai-controls`), `jobs`, `job-moderation`, `pipeline` |
 | Full-stack (staging build, Django, PostgreSQL 16, Celery with beat), before that fix | 6 passed: `jobs`, `pipeline`, `job-moderation`, `applications`, both `privileged` (MFA) flows. Their axe checks include `admin-jobs` and `employer-applicants`. |

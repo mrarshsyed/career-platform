@@ -109,7 +109,13 @@ export function JobList() {
   return (
     <div className="flex flex-col gap-6">
       <VerificationNotice verified={data.organization.verification_status === "verified"} />
-      {data.jobs.length > 0 && <StatTiles label="Job summary" items={summary(data.jobs)} />}
+      {data.jobs.length > 0 && (
+        <StatTiles
+          label="Job summary"
+          items={summary(data.jobs)}
+          scope={{ shown: data.jobs.length, noun: { one: "job", many: "jobs" } }}
+        />
+      )}
       {data.permissions.create && <NewDraftForm />}
       {data.jobs.length === 0 ? (
         <EmptyState

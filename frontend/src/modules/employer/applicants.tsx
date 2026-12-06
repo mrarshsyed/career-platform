@@ -21,7 +21,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { describedBy, Field, Textarea } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/loading";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatTiles } from "@/components/ui/stat-tiles";
+import { isFullPage, rowsShown, StatTiles } from "@/components/ui/stat-tiles";
 import {
   Table,
   TableBody,
@@ -192,12 +192,16 @@ export function ApplicantList({ jobId }: { readonly jobId: string }) {
   const { job, applications } = state;
   const count = (...statuses: ApplicationStatus[]) =>
     applications.filter((a) => statuses.includes(a.status)).length;
+  const scope = {
+    shown: applications.length,
+    noun: { one: "application", many: "applications" },
+  } as const;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Applicants"
         icon="users"
-        description={`${job.title} · ${applications.length === 1 ? "1 application" : `${String(applications.length)} applications`}`}
+        description={`${job.title} · ${isFullPage(scope) ? `latest ${rowsShown(scope)}` : rowsShown(scope)} shown`}
         breadcrumbs={crumbs(job)}
       />
       {applications.length === 0 ? (
@@ -209,6 +213,7 @@ export function ApplicantList({ jobId }: { readonly jobId: string }) {
         <>
           <StatTiles
             label="Applications by status"
+            scope={scope}
             items={[
               { label: "New", value: count("submitted"), icon: "inbox", tone: "primary" },
               { label: "In review", value: count("in_review"), icon: "search", tone: "neutral" },
