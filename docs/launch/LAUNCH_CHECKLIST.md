@@ -143,3 +143,6 @@ See [FIGMA_PARITY.md](FIGMA_PARITY.md).
 | DEC-L-16 | Personal fields: keep the single full name and plain phone; do not collect nationality or date of birth; derive years of experience (M-2 to M-4) |
 | DEC-L-17 | Extra experience and preference fields: employment type, achievements, skills per role, preferred salary, availability (M-5, M-6) |
 | DEC-L-18 | Keep one editable profile page for launch, or build a read-only overview with tabs (M-9) |
+| DEC-L-19 | Keep the single job form for launch instead of Figma's 12-step wizard (M-E1, `EMPLOYER_ADMIN_PARITY.md`) |
+| DEC-L-20 | Employer list tools: job tabs, search and filters, per-job applicant counts, applicant search and filters (M-E2) |
+| DEC-L-21 | Super Admin organization detail, search and filters (M-E3); provisioning stays an operator command until employer signup (E1, DEC-L-8) |

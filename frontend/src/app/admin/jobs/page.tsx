@@ -16,7 +16,7 @@ export default async function AdminJobsPage() {
   if (gate.kind !== "allow") return <AccessProblem kind={gate.kind} framed={false} />;
   return (
     <>
-      <PageHeader title={item?.label ?? "Jobs"} description={item?.summary} />
+      <PageHeader icon="shield" title={item?.label ?? "Jobs"} description={item?.summary} />
       <JobModeration />
     </>
   );

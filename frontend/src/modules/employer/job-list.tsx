@@ -8,13 +8,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
+import { CandidateVisibilityBadge, JobStatusBadge } from "@/components/jobs/status-badges";
+import { LoadError } from "@/components/states/load-error";
 import { EmptyState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { describedBy, Field, Input } from "@/components/ui/field";
 import { LoadingState } from "@/components/ui/loading";
+import { StatTiles } from "@/components/ui/stat-tiles";
 import {
   Table,
   TableBody,
@@ -25,19 +27,13 @@ import {
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/jobs/labels";
 import { fieldErrors, messageFor } from "./errors";
-import { jobsApi, STATUS_LABEL, type EffectiveStatus, type JobsContext } from "./jobs-api";
+import { jobsApi, type EffectiveStatus, type EmployerJob, type JobsContext } from "./jobs-api";
 
 export const JOBS_PATH = "/employer/jobs";
 
-const STATUS_TONE: Record<EffectiveStatus, "neutral" | "success" | "warning" | "outline"> = {
-  draft: "neutral",
-  published: "success",
-  expired: "warning",
-  closed: "outline",
-};
-
+/** The shared job status label (one wording across employer and Super Admin). */
 export function StatusBadge({ status }: { readonly status: EffectiveStatus }) {
-  return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>;
+  return <JobStatusBadge status={status} />;
 }
 
 export function VerificationNotice({ verified }: { readonly verified: boolean }) {
@@ -58,6 +54,36 @@ export function VerificationNotice({ verified }: { readonly verified: boolean })
 type State =
   { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: JobsContext };
 
+function summary(jobs: readonly EmployerJob[]) {
+  return [
+    {
+      label: "Visible to candidates",
+      value: jobs.filter((j) => j.visible).length,
+      icon: "briefcase",
+      tone: "success",
+    },
+    {
+      label: "Drafts",
+      value: jobs.filter((j) => j.effective_status === "draft").length,
+      icon: "pencil",
+      tone: "neutral",
+    },
+    {
+      label: "On hold by moderation",
+      value: jobs.filter((j) => j.moderation_hold).length,
+      icon: "pause-circle",
+      tone: "warning",
+    },
+    {
+      label: "Closed or expired",
+      value: jobs.filter((j) => j.effective_status === "closed" || j.effective_status === "expired")
+        .length,
+      icon: "inbox",
+      tone: "neutral",
+    },
+  ] as const;
+}
+
 export function JobList() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const load = useCallback(() => {
@@ -71,18 +97,25 @@ export function JobList() {
     );
   }, []);
   useEffect(load, [load]);
+  const retry = () => {
+    setState({ kind: "loading" });
+    load();
+  };
 
   if (state.kind === "loading") return <LoadingState label="Loading jobs" />;
   if (state.kind === "error")
-    return (
-      <Alert tone="error" title="Jobs could not be loaded">
-        {state.message}
-      </Alert>
-    );
+    return <LoadError title="Jobs could not be loaded" message={state.message} onRetry={retry} />;
   const { data } = state;
   return (
     <div className="flex flex-col gap-6">
       <VerificationNotice verified={data.organization.verification_status === "verified"} />
+      {data.jobs.length > 0 && (
+        <StatTiles
+          label="Job summary"
+          items={summary(data.jobs)}
+          scope={{ shown: data.jobs.length, noun: { one: "job", many: "jobs" } }}
+        />
+      )}
       {data.permissions.create && <NewDraftForm />}
       {data.jobs.length === 0 ? (
         <EmptyState
@@ -94,12 +127,12 @@ export function JobList() {
           }
         />
       ) : (
-        <Table caption={`Jobs at ${data.organization.name}`}>
+        <Table caption={`Jobs at ${data.organization.name}`} stack>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Title</TableHeaderCell>
+              <TableHeaderCell>Job</TableHeaderCell>
               <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell>Visible to candidates</TableHeaderCell>
+              <TableHeaderCell>Candidates</TableHeaderCell>
               <TableHeaderCell>Closing date</TableHeaderCell>
               <TableHeaderCell>Updated</TableHeaderCell>
             </TableRow>
@@ -107,27 +140,29 @@ export function JobList() {
           <TableBody>
             {data.jobs.map((job) => (
               <TableRow key={job.id}>
-                <TableCell>
+                <TableCell primary>
                   <Link
                     href={`${JOBS_PATH}/${job.id}`}
-                    className="text-primary font-medium underline-offset-4 hover:underline"
+                    className="text-foreground hover:text-primary font-semibold underline-offset-4 hover:underline"
                   >
                     {job.title}
                   </Link>
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={job.effective_status} />
-                </TableCell>
-                <TableCell>
-                  {job.visible ? "Yes" : "No"}
-                  {job.moderation_hold && (
-                    <Badge tone="warning" className="ms-2">
-                      On hold by moderation
-                    </Badge>
+                  {jobMeta(job) && (
+                    <span className="text-body-sm text-muted-foreground block">{jobMeta(job)}</span>
                   )}
                 </TableCell>
-                <TableCell>{formatDate(job.expires_at)}</TableCell>
-                <TableCell>{formatDate(job.updated_at)}</TableCell>
+                <TableCell label="Status">
+                  <StatusBadge status={job.effective_status} />
+                </TableCell>
+                <TableCell label="Candidates">
+                  <CandidateVisibilityBadge visible={job.visible} held={!!job.moderation_hold} />
+                </TableCell>
+                <TableCell label="Closing date" className="whitespace-nowrap">
+                  {formatDate(job.expires_at)}
+                </TableCell>
+                <TableCell label="Updated" className="whitespace-nowrap">
+                  {formatDate(job.updated_at)}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -135,6 +170,14 @@ export function JobList() {
       )}
     </div>
   );
+}
+
+/** Location and internal reference under the title, when known. */
+function jobMeta(job: EmployerJob): string {
+  const place = [job.location_city, job.location_country].filter(Boolean).join(", ");
+  return [place, job.internal_reference && `Ref. ${job.internal_reference}`]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function NewDraftForm() {
@@ -165,6 +208,9 @@ function NewDraftForm() {
     <Card>
       <CardHeader>
         <CardTitle as="h2">Start a new job</CardTitle>
+        <p className="text-body-sm text-muted-foreground">
+          Give it a title to create a draft. Drafts are visible to your organization only.
+        </p>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -187,7 +233,7 @@ function NewDraftForm() {
               }}
             />
           </Field>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" leadingIcon="plus" disabled={busy}>
             {busy ? "Creating…" : "Create draft"}
           </Button>
         </form>

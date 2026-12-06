@@ -9,6 +9,7 @@ const server = vi.hoisted(() => ({
   published: [] as { id: string; revision: number }[],
   updates: [] as unknown[],
   updateError: null as Error | null,
+  listError: null as Error | null,
   push: vi.fn(),
 }));
 
@@ -19,7 +20,8 @@ vi.mock("./jobs-api", async (importOriginal) => {
   return {
     ...actual,
     jobsApi: {
-      list: () => Promise.resolve(server.context),
+      list: () =>
+        server.listError ? Promise.reject(server.listError) : Promise.resolve(server.context),
       options: () =>
         Promise.resolve({
           countries: [{ code: "AE", name: "United Arab Emirates" }],
@@ -129,10 +131,56 @@ beforeEach(() => {
   server.published = [];
   server.updates = [];
   server.updateError = null;
+  server.listError = null;
   server.push.mockReset();
 });
 
 describe("JobList", () => {
+  it("summarises the loaded jobs and names each row's status and visibility", async () => {
+    const live: EmployerJob = {
+      ...draft,
+      id: "22222222-2222-2222-2222-222222222222",
+      title: "Synthetic Designer",
+      status: "published",
+      effective_status: "published",
+      visible: true,
+    };
+    server.context = context(true, OWNER, [draft, live]);
+    render(<JobList />);
+    const tiles = await screen.findByLabelText("Job summary");
+    expect(within(tiles).getByText("Drafts").nextSibling).toHaveTextContent("1");
+    expect(within(tiles).getByText("Visible to candidates").nextSibling).toHaveTextContent("1");
+    const row = screen.getByRole("row", { name: /Synthetic Designer/ });
+    expect(within(row).getByText("Published")).toBeInTheDocument();
+    expect(within(row).getByText("Visible to candidates")).toBeInTheDocument();
+    expect(within(row).getByText("Dubai, AE · Ref. REQ-1")).toBeInTheDocument();
+  });
+
+  it("says the job counts cover only the jobs shown, and that a full page may omit some", async () => {
+    server.context = context(
+      true,
+      OWNER,
+      Array.from({ length: 200 }, (_, i) => ({ ...draft, id: `job-${String(i)}` })),
+    );
+    render(<JobList />);
+    const tiles = await screen.findByLabelText("Job summary");
+    expect(within(tiles).getByText("Drafts").nextSibling).toHaveTextContent("200");
+    expect(tiles).toHaveAccessibleDescription(
+      "Counts of the 200 jobs shown. Only the latest 200 jobs are listed. " +
+        "More may exist and are not counted here.",
+    );
+  });
+
+  it("offers a retry when the jobs cannot be loaded", async () => {
+    server.listError = new ApiError(503, { code: "server_error", message: "Down." });
+    render(<JobList />);
+    expect(await screen.findByRole("heading", { name: "Jobs could not be loaded" })).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong on our side.");
+    server.listError = null;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Jobs at Acme" })).toBeInTheDocument();
+  });
+
   it("shows the unverified notice and still offers drafting", async () => {
     server.context = context(false, OWNER);
     render(<JobList />);
