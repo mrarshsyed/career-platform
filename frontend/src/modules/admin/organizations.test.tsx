@@ -6,6 +6,8 @@ const calls = vi.hoisted(() => ({
   canVerify: true,
   failLoads: 0,
   withRequest: false,
+  requestId: "r1",
+  stalePost: false,
 }));
 
 const pendingRequest = {
@@ -47,8 +49,8 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
         }
         const request = calls.withRequest
           ? calls.canVerify
-            ? pendingRequest
-            : { id: "r1", state: "pending", submitted_at: pendingRequest.submitted_at }
+            ? { ...pendingRequest, id: calls.requestId }
+            : { id: calls.requestId, state: "pending", submitted_at: pendingRequest.submitted_at }
           : null;
         return Promise.resolve({
           organizations: [{ ...unverified, verification_request: request }],
@@ -58,6 +60,14 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
       },
       post: (path: string, body: unknown) => {
         calls.requests.push({ method: "POST", path, body });
+        if (calls.stalePost) {
+          return Promise.reject(
+            new actual.ApiError(409, {
+              code: "stale_request",
+              message: "The verification request changed since you opened it. Review it again.",
+            }),
+          );
+        }
         if ((body as { action: string }).action === "decline") {
           return Promise.resolve({
             ...unverified,
@@ -82,6 +92,8 @@ beforeEach(() => {
   calls.canVerify = true;
   calls.failLoads = 0;
   calls.withRequest = false;
+  calls.requestId = "r1";
+  calls.stalePost = false;
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -101,7 +113,8 @@ describe("OrganizationVerification", () => {
     expect(calls.requests.at(-1)).toEqual({
       method: "POST",
       path: "/admin/organizations/o1/verification",
-      body: { action: "verify" },
+      // A manual verification: the dialog showed no request.
+      body: { action: "verify", request_id: null },
     });
     const row = screen.getByRole("row", { name: /Acme/ });
     expect(within(row).getByText("Platform Admin")).toBeInTheDocument();
@@ -163,7 +176,7 @@ describe("OrganizationVerification", () => {
     expect(calls.requests.at(-1)).toEqual({
       method: "POST",
       path: "/admin/organizations/o1/verification",
-      body: { action: "decline" },
+      body: { action: "decline", request_id: "r1" },
     });
     expect(screen.getByText("No request is waiting for review.")).toBeVisible();
   });
@@ -175,7 +188,39 @@ describe("OrganizationVerification", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Verify Acme?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Verify organization" }));
     expect(await screen.findByText("Acme is verified and can publish jobs.")).toBeVisible();
-    expect(calls.requests.at(-1)?.body).toEqual({ action: "verify" });
+    expect(calls.requests.at(-1)?.body).toEqual({ action: "verify", request_id: "r1" });
+  });
+
+  it("refuses a decision on a request that changed and shows the replacement", async () => {
+    // The dialog shows request r1; before confirming, r1 is closed and r2 arrives.
+    calls.withRequest = true;
+    render(<OrganizationVerification />);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve and verify Acme" }));
+    calls.stalePost = true;
+    calls.requestId = "r2";
+    const loads = calls.requests.filter((r) => r.method === "GET").length;
+    const dialog = screen.getByRole("alertdialog", { name: "Verify Acme?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Verify organization" }));
+    expect(
+      await screen.findByText(
+        "The verification request changed since you opened it. Review it again. The list was refreshed.",
+      ),
+    ).toBeVisible();
+    expect(calls.requests.find((r) => r.method === "POST")?.body).toEqual({
+      action: "verify",
+      request_id: "r1",
+    });
+    expect(calls.requests.filter((r) => r.method === "GET").length).toBe(loads + 1);
+    // The organization stays unverified, and the next decision names r2.
+    expect(screen.getByRole("button", { name: "Verify Acme" })).toBeVisible();
+    calls.stalePost = false;
+    fireEvent.click(screen.getByRole("button", { name: "Decline the request from Acme" }));
+    const decline = screen.getByRole("alertdialog", {
+      name: "Decline the verification request from Acme?",
+    });
+    fireEvent.click(within(decline).getByRole("button", { name: "Decline request" }));
+    await screen.findByText(/was declined/);
+    expect(calls.requests.at(-1)?.body).toEqual({ action: "decline", request_id: "r2" });
   });
 
   it("shows only a count of waiting requests to administrators without the permission", async () => {

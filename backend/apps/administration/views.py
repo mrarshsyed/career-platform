@@ -113,6 +113,28 @@ class VerificationInput(StrictSerializer):
     # ``decline`` closes a pending verification request without changing the
     # organization (LP-6); the organization may then submit a new request.
     action = serializers.ChoiceField(choices=["verify", "revoke", "decline"])
+    # The verification request the administrator reviewed (LP-6 review fix). Required
+    # to decline. For verify: the pending request it approves, or omitted/null for a
+    # manual verification of an organization with no pending request.
+    request_id = serializers.UUIDField(required=False, allow_null=True)
+
+    def validate(self, attrs):
+        action = attrs["action"]
+        if action == "decline" and not attrs.get("request_id"):
+            raise serializers.ValidationError({"request_id": "Name the request to decline."})
+        if action == "revoke" and attrs.get("request_id"):
+            raise serializers.ValidationError(
+                {"request_id": "Revoking does not answer a verification request."}
+            )
+        return attrs
+
+
+def _stale_request() -> ApiError:
+    return ApiError(
+        "stale_request",
+        "The verification request changed since you opened it. Review it again.",
+        status.HTTP_409_CONFLICT,
+    )
 
 
 class OrganizationVerificationView(APIView):
@@ -160,7 +182,7 @@ class OrganizationVerificationView(APIView):
                 and PlatformPermissionGrant.objects.filter(user=actor, permission=VERIFY).exists()
             )
             if granted:
-                organization = self._apply(request, organization_id, action)
+                organization = self._apply(request, organization_id, action, data.get("request_id"))
         if not granted:
             # The grant (or the role) was removed and committed before this attempt
             # acquired the lock: nothing changed; audit the refusal outside the
@@ -171,8 +193,15 @@ class OrganizationVerificationView(APIView):
         latest = _latest_requests([row.id]).get(row.id)
         return Response(organization_row(row, row.member_count, latest, detail=True))
 
-    def _apply(self, request, organization_id, action: str) -> Organization:
-        """The verification change; runs inside ``post``'s transaction, under the lock."""
+    def _apply(self, request, organization_id, action: str, request_id) -> Organization:
+        """The verification change; runs inside ``post``'s transaction, under the lock.
+
+        Verify and decline answer exactly the request the administrator reviewed: under
+        the organization lock (which request submission also takes), the pending request
+        must be the one named. A missing, closed or replaced request answers 409
+        ``stale_request`` and changes nothing. A verify that names no request is a
+        manual verification and is refused the same way if a request is now pending, so
+        it can never approve a request the administrator has not seen."""
         organization = Organization.objects.select_for_update().filter(id=organization_id).first()
         if organization is None:
             raise Http404
@@ -181,6 +210,8 @@ class OrganizationVerificationView(APIView):
             .filter(organization=organization, state=VerificationRequest.State.PENDING)
             .first()
         )
+        if action in ("verify", "decline") and (pending.id if pending else None) != request_id:
+            raise _stale_request()
         if action == "decline":
             return self._decline(request, organization, pending)
         verify = action == "verify"

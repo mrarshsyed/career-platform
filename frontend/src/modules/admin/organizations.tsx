@@ -71,13 +71,23 @@ export interface AdminOrganizationList {
 
 export const adminApi = {
   organizations: () => api.get<AdminOrganizationList>("/admin/organizations"),
-  setVerification: (id: string, action: Action) =>
-    api.post<AdminOrganization>(`/admin/organizations/${id}/verification`, { action }),
+  /**
+   * `requestId` is the verification request shown in the confirmation dialog: required
+   * to decline, the approved request when verifying, or null for a manual verification
+   * of an organization that had no pending request. The backend answers 409
+   * `stale_request` if the pending request is no longer that one.
+   */
+  setVerification: (id: string, action: Action, requestId: string | null = null) =>
+    api.post<AdminOrganization>(
+      `/admin/organizations/${id}/verification`,
+      action === "revoke" ? { action } : { action, request_id: requestId },
+    ),
 };
 
 function message(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "invalid_transition") return `${error.message} The list was refreshed.`;
+    if (error.code === "invalid_transition" || error.code === "stale_request")
+      return `${error.message} The list was refreshed.`;
     return error.message;
   }
   return "Something went wrong. Try again later.";
@@ -147,7 +157,10 @@ export function OrganizationVerification() {
   const apply = (org: AdminOrganization, action: Action) => {
     setBusy(org.id);
     setFeedback(null);
-    adminApi.setVerification(org.id, action).then(
+    // The request this decision answers is the one the dialog showed (the row as it was
+    // when the dialog opened), never whatever is pending by the time it arrives.
+    const shown = isPending(org) ? (org.verification_request?.id ?? null) : null;
+    adminApi.setVerification(org.id, action, shown).then(
       (updated) => {
         setBusy(null);
         setRows((current) => current?.map((r) => (r.id === updated.id ? updated : r)) ?? null);

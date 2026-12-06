@@ -6,8 +6,10 @@ Synthetic data only (example.test addresses).
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from unittest import mock
 
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core import mail
 from django.core.cache import cache
 from django.test import override_settings
@@ -25,6 +27,7 @@ from apps.core.testing import (
     totp_code,
 )
 from apps.identity.models import User
+from apps.identity.tokens import employer_activation_tokens
 from apps.jobs.tests.helpers import complete_fields
 from apps.notifications.models import EmailMessage
 from apps.tenancy.models import EmployerSignup, Membership, Organization, VerificationRequest
@@ -39,6 +42,7 @@ from apps.tenancy.testing import (
 EMAIL = "owner@northwind.example.test"
 PASSWORD = "chosen-by-the-mailbox-owner-7"
 SIGNUP = {"full_name": "Nadia Owner", "email": EMAIL, "organization_name": "Northwind (synthetic)"}
+SHOWN = object()  # review(): name the request that is pending now
 REQUEST = {
     "website": "https://northwind.example.test",
     "trade_licence_number": "TL-12345/2026",
@@ -194,6 +198,59 @@ class SignupTests(ApiTestCase):
             list(Organization.objects.values_list("name", flat=True)),
             ["Northwind Trading (synthetic)"],
         )
+
+    def test_superseded_token_cannot_activate_the_replacement_signup(self):
+        self.register()
+        first = activation_params(mail.outbox[-1])
+        self.register({**SIGNUP, "organization_name": "Replacement (synthetic)"})
+        second = activation_params(mail.outbox[-1])
+        self.assertError(self.activate({**first, "signup": second["signup"]}), 400, "invalid_token")
+        self.assertFalse(Organization.objects.exists())
+        self.assertEqual(self.activate(second).status_code, 200)
+
+    def test_same_second_tokens_are_bound_to_their_own_signup(self):
+        # Two requests in the same second, with the account unchanged between them,
+        # would sign identical account state; the signup ID tells the tokens apart.
+        fixed = datetime(2026, 12, 6, 12, 0, 0)
+        with mock.patch.object(PasswordResetTokenGenerator, "_now", return_value=fixed):
+            self.register()
+            first = activation_params(mail.outbox[-1])
+            self.register({**SIGNUP, "organization_name": "Same second (synthetic)"})
+            second = activation_params(mail.outbox[-1])
+            self.assertNotEqual(first["token"], second["token"])
+            self.assertEqual(first["token"].split("-")[0], second["token"].split("-")[0])
+            self.assertError(
+                self.activate({**first, "signup": second["signup"]}), 400, "invalid_token"
+            )
+            self.assertError(self.activate(first), 400, "invalid_token")
+            self.assertFalse(Organization.objects.exists())
+            self.assertEqual(self.activate(second).status_code, 200)
+        self.assertEqual(
+            list(Organization.objects.values_list("name", flat=True)), ["Same second (synthetic)"]
+        )
+
+    def test_unbound_activation_tokens_are_refused(self):
+        user = make_user("unbound@example.test", verified=False)
+        with self.assertRaises(RuntimeError):
+            employer_activation_tokens.make_token(user)
+        with self.assertRaises(RuntimeError):
+            employer_activation_tokens.check_token(user, "abc-def")
+
+    def test_an_outbox_message_renders_only_for_its_own_signup(self):
+        # A queued message pointed at another pending signup of the same account must
+        # not produce a link for it: the stored digest is of the token bound to its own.
+        with dispatcher_stopped():
+            self.register()
+            message = EmailMessage.objects.get(kind="employer_activation")
+            user = User.objects.get(email=EMAIL)
+            EmployerSignup.objects.filter(user=user).update(state="superseded")
+            other = EmployerSignup.objects.create(user=user, organization_name="Other (synthetic)")
+            message.context = f"employer-signup:{other.id}"
+            message.save(update_fields=["context"])
+        run_email_dispatcher()
+        self.assertEqual(mail.outbox, [])
+        message.refresh_from_db()
+        self.assertEqual(message.state, "superseded")
 
     def test_a_superseded_request_is_never_emailed(self):
         with dispatcher_stopped():
@@ -390,10 +447,15 @@ class VerificationRequestTests(ApiTestCase):
     def submit(self, client=None, body=None):
         return (client or self.owner).post("/organization/verification", body or REQUEST)
 
-    def review(self, action, client=None):
-        return (client or self.admin).post(
-            f"/admin/organizations/{self.org.id}/verification", {"action": action}
-        )
+    def review(self, action, client=None, request_id=SHOWN):
+        """By default names the pending request, as the confirmation dialog does."""
+        if request_id is SHOWN:
+            shown = VerificationRequest.objects.filter(organization=self.org, state="pending")
+            request_id = str(shown.first().id) if shown.exists() else None
+        body = {"action": action}
+        if request_id is not None:
+            body["request_id"] = request_id
+        return (client or self.admin).post(f"/admin/organizations/{self.org.id}/verification", body)
 
     def test_owner_submits_once_and_sees_the_state(self):
         before = self.owner.get("/organization/verification").json()
@@ -481,13 +543,73 @@ class VerificationRequestTests(ApiTestCase):
         response = self.review("decline")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["verification_status"], "unverified")
-        self.assertEqual(response.json()["verification_request"]["state"], "declined")
-        self.assertError(self.review("decline"), 409, "invalid_transition")
+        declined = response.json()["verification_request"]
+        self.assertEqual(declined["state"], "declined")
+        self.assertError(self.review("decline", request_id=declined["id"]), 409, "stale_request")
         state = self.owner.get("/organization/verification").json()
         self.assertEqual(state["request"]["state"], "declined")
         self.assertTrue(state["permissions"]["submit"])
         self.assertEqual(self.submit().status_code, 201)
         self.assertEqual(VerificationRequest.objects.filter(state="pending").count(), 1)
+
+    def test_stale_decision_on_a_leaves_replacement_b_and_the_organization_unchanged(self):
+        # The administrator opens the dialog for request A. Meanwhile A is declined
+        # (by another reviewer) and the organization sends request B.
+        self.submit()
+        a = str(VerificationRequest.objects.get().id)
+        self.assertEqual(self.review("decline", request_id=a).status_code, 200)
+        self.submit(body={**REQUEST, "website": "https://b.northwind.example.test"})
+        b = VerificationRequest.objects.get(state="pending")
+        before = AuditEvent.objects.count()
+        for action in ("verify", "decline"):
+            self.assertError(self.review(action, request_id=a), 409, "stale_request")
+        b.refresh_from_db()
+        self.assertEqual(b.state, "pending")
+        self.assertIsNone(b.reviewed_by)
+        self.org.refresh_from_db()
+        self.assertFalse(self.org.is_verified)
+        self.assertIsNone(self.org.verified_by)
+        self.assertEqual(AuditEvent.objects.count(), before)
+        # Reviewing B by its own ID works.
+        response = self.review("verify", request_id=str(b.id))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["verification_request"]["id"], str(b.id))
+
+    def test_manual_verification_cannot_approve_a_request_it_did_not_show(self):
+        # The dialog was opened for an organization with no request; one arrives before
+        # the administrator confirms.
+        self.submit()
+        self.assertError(self.review("verify", request_id=None), 409, "stale_request")
+        self.assertEqual(VerificationRequest.objects.get().state, "pending")
+        self.org.refresh_from_db()
+        self.assertFalse(self.org.is_verified)
+
+    def test_manual_verification_without_a_request_still_works(self):
+        response = self.review("verify", request_id=None)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIsNone(response.json()["verification_request"])
+        event = AuditEvent.objects.get(event_type="organization.verified")
+        self.assertNotIn("request_id", event.metadata)
+
+    def test_named_request_must_exist_and_be_pending(self):
+        missing = "00000000-0000-4000-8000-000000000000"
+        self.assertError(self.review("verify", request_id=missing), 409, "stale_request")
+        self.assertError(self.review("decline", request_id=missing), 409, "stale_request")
+        self.submit()
+        self.assertError(self.review("verify", request_id=missing), 409, "stale_request")
+        self.assertEqual(VerificationRequest.objects.get().state, "pending")
+        self.org.refresh_from_db()
+        self.assertFalse(self.org.is_verified)
+
+    def test_decline_must_name_a_request_and_revoke_must_not(self):
+        self.submit()
+        self.assertError(self.review("decline", request_id=None), 400, "invalid_request")
+        self.assertError(self.review("verify", request_id="not-a-uuid"), 400, "invalid_request")
+        self.assertEqual(self.review("verify").status_code, 200)
+        some_id = str(VerificationRequest.objects.get().id)
+        self.assertError(self.review("revoke", request_id=some_id), 400, "invalid_request")
+        self.org.refresh_from_db()
+        self.assertTrue(self.org.is_verified)
 
     def test_unauthorized_review_is_refused(self):
         self.submit()
@@ -528,8 +650,10 @@ class SignupToPublishTests(ApiTestCase):
             grant_verify_employers(make_user("verifier@example.test", platform_admin=True))
         )
         organization = Organization.objects.get()
+        shown = VerificationRequest.objects.get(organization=organization)
         verified = admin.post(
-            f"/admin/organizations/{organization.id}/verification", {"action": "verify"}
+            f"/admin/organizations/{organization.id}/verification",
+            {"action": "verify", "request_id": str(shown.id)},
         )
         self.assertEqual(verified.status_code, 200, verified.content)
         published = owner.post(

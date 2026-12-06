@@ -13,7 +13,8 @@ Rules:
 - A verified account is never changed by a signup: the address receives a notice
   instead, and the response is identical. A provisioned account that has not
   completed its invitation also receives the notice: it activates only by invitation.
-- The latest request supersedes earlier pending ones; only its link activates.
+- The latest request supersedes earlier pending ones; only its link activates. Each
+  link's token is bound to its signup ID when issued, rendered and checked.
 - The whole flow is gated by ``PUBLIC_EMPLOYER_REGISTRATION_ENABLED``.
 """
 
@@ -147,7 +148,7 @@ def _request_activation(user: User, organization_name: str) -> None:
         state=EmployerSignup.State.SUPERSEDED, finished_at=now
     )
     signup = EmployerSignup.objects.create(user=user, organization_name=organization_name)
-    emails.send_employer_activation(user, context=f"{CONTEXT_PREFIX}{signup.id}")
+    emails.send_employer_activation(user, signup.id, context=f"{CONTEXT_PREFIX}{signup.id}")
     record("employer.signup_requested", "success", target_user=user, metadata={"source": SOURCE})
 
 
@@ -193,7 +194,11 @@ class EmployerActivateView(_GatedView):
                 )
             valid = (
                 signup is not None
-                and employer_activation_tokens.check_token(user, data["token"])
+                # Bound to the signup named in the link: a token issued for another
+                # signup of this account (superseded or not) never matches.
+                and employer_activation_tokens.for_signup(signup.id).check_token(
+                    user, data["token"]
+                )
                 and can_activate_employer(user)
             )
             if valid:
@@ -272,7 +277,12 @@ def _pending_signup(message, user) -> EmployerSignup:
 def render_employer_activation(message) -> registry.Rendered:
     user = emails._current_user(message)
     signup = _pending_signup(message, user)
-    link = emails._link(message, user, extra={"signup": str(signup.id)})
+    link = emails._link(
+        message,
+        user,
+        extra={"signup": str(signup.id)},
+        generator=employer_activation_tokens.for_signup(signup.id),
+    )
     return registry.Rendered(
         emails._subject("activate your employer account"),
         f"Hello {user.full_name},\n\nYou asked to register the organization "

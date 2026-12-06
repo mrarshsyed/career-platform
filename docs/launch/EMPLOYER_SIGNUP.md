@@ -45,6 +45,7 @@ Prepared 2026-12-06 on `claude/employer-self-signup`, from `main` at `2148690` (
 | Duplicate requests | A new request supersedes the pending one; only the latest link activates. A partial unique constraint allows one pending signup per account. The worker skips a superseded message, so only the latest link is ever emailed when both are still queued. |
 | Concurrent requests | Simultaneous signups for one new address: the second insert fails on the email unique constraint and gets the same `202`. One account and one pending signup result. A double-submitted link: the account row lock serializes the two requests. The first completes; the token is then invalid for the second (it is bound to the password hash), giving exactly one organization. Both cases are tested with real transactions. |
 | Single-use, expiring links | `EmployerActivationTokens` uses Django's `PasswordResetTokenGenerator` with its own salt and the 24-hour verification lifetime. The outbox stores only the token's SHA-256 digest; the link is rebuilt and checked at send time, as for every existing link. |
+| Each link activates only its own signup | The token signs the signup ID along with the account state, at issuance (`send_employer_activation`), at outbox rendering and at activation (`for_signup(id)`). A superseded link's token never activates the replacement signup, even when both were requested in the same second and the account state is identical. The unbound generator refuses to make or check a token. Expiry, single use and the account rules are unchanged. |
 | No enumeration | Register always answers `202 {"status": "activation_sent"}`. Activate answers `invalid_token` for every invalid or used link, account, or signup. A password-policy failure is reported only after a valid token, and does not use the link. |
 | Throttles | `employer_register_ip` 10/hour and `employer_register_email` 3/hour (new). Activation uses the existing `verify_ip` 30/hour. |
 | Names | Organization and person names reject control characters and web addresses (`://`, `www.`), because they appear in emails and admin screens. |
@@ -60,7 +61,19 @@ Prepared 2026-12-06 on `claude/employer-self-signup`, from `main` at `2148690` (
 | `GET /organization/verification` | Any active member, MFA verified | None | `{verification_status, verified_at, request, permissions: {submit}}` |
 | `POST /organization/verification` | Owner or admin, MFA verified | `{website, trade_licence_number, contact_name, contact_email, contact_phone}` | `201` with the same shape as `GET`. `403 permission_denied` for other roles. `409 conflict` while a request is pending. `409 invalid_transition` when already verified. |
 | `GET /admin/organizations` | Platform admin, MFA verified (unchanged) | None | Now includes `pending_requests` (a count) and, per row, `verification_request` (the latest). Full details go only to holders of `verify_employers`; others see `{id, state, submitted_at}`. Rows with a pending request come first, so the 200-row cap never hides one. |
-| `POST /admin/organizations/<id>/verification` | `verify_employers`, MFA (unchanged) | `{"action": "verify" \| "revoke" \| "decline"}` | `verify` also approves a pending request. `decline` closes it, and answers `409 invalid_transition` without one. The response row includes `verification_request`. |
+| `POST /admin/organizations/<id>/verification` | `verify_employers`, MFA (unchanged) | `{"action": "verify" \| "revoke" \| "decline", "request_id": uuid \| null}` | See *Admin decisions* below. The response row includes `verification_request`. |
+
+**Admin decisions.** Verify and decline answer exactly the request shown in the administrator's confirmation dialog.
+
+- `request_id` is checked under the existing organization lock, which request submission also takes.
+- `decline` requires `request_id`, the pending request it closes.
+- `verify` with `request_id` approves that pending request and verifies the organization.
+- `verify` with `request_id` omitted or `null` is a manual verification. It is allowed only while the organization has **no** pending request, so it can never approve a request the administrator has not seen.
+- `revoke` takes no `request_id`; sending one is `400 invalid_request`.
+- Errors:
+  - `409 stale_request`: the named request is missing, closed or replaced, or a request is now pending for a manual verification. Nothing changes and nothing is audited. The admin screen shows the message and reloads the list, so the next decision names the current request.
+  - `409 invalid_transition`: already verified (verify) or not verified (revoke), as before.
+  - `400 invalid_request`: `decline` without `request_id`, a malformed ID, or `revoke` with one.
 
 **Request fields:**
 - `website`: http or https, up to 200 characters.
@@ -111,7 +124,7 @@ Both are additive. Existing organizations, memberships, accounts and emails are 
 | Check | Result |
 |---|---|
 | Backend `ruff check`, `ruff format --check`, `manage.py check`, `makemigrations --check` | pass |
-| New backend tests: `apps/tenancy/tests/test_employer_signup.py`, 31 tests | pass. Coverage: closed gate; signup creates nothing before activation; activation, MFA and the employer area; single use; password policy does not use the link; tampering; repeat signup supersedes; a superseded request is never emailed; verified account unchanged; existing owner unchanged; pending invitation not replaced; unverified candidate keeps its role; account that became privileged; domain or name never joins; validation; per-address throttle; case-insensitive email; concurrent signups; double-submitted link; verification request permissions, validation and conflicts; admin queue ordering and details; verify approves; decline; unauthorized review (no grant, employer, no MFA); signup → draft → request → verify → publish |
+| New backend tests: `apps/tenancy/tests/test_employer_signup.py`, 40 tests | pass. Review fixes: a superseded token cannot activate the replacement signup, also within the same second; the unbound generator refuses; an outbox message renders only for its own signup; a stale decision on request A leaves replacement B and the organization unchanged (verify and decline); a manual verify cannot approve a request submitted after the dialog opened; manual verify without a request still works; a missing request is refused; `decline` must name a request and `revoke` must not. Coverage: closed gate; signup creates nothing before activation; activation, MFA and the employer area; single use; password policy does not use the link; tampering; repeat signup supersedes; a superseded request is never emailed; verified account unchanged; existing owner unchanged; pending invitation not replaced; unverified candidate keeps its role; account that became privileged; domain or name never joins; validation; per-address throttle; case-insensitive email; concurrent signups; double-submitted link; verification request permissions, validation and conflicts; admin queue ordering and details; verify approves; decline; unauthorized review (no grant, employer, no MFA); signup → draft → request → verify → publish |
 | `apps/core/tests/test_env.py` | 3 new switch tests |
 | Full backend suite (`manage.py test --parallel 1`) | 652 tests; 648 pass. The 4 failures are the real-ClamAV tests (`RealClamdTests`, `ScanTests.test_rescan_after_recovery_reaches_clean`, `RealPipelineTests`): the local stand-in scanner does not detect EICAR. CI runs real ClamAV. They do not touch this change. |
 | Frontend format, lint, typecheck | pass |
