@@ -271,6 +271,9 @@ export function CvVersionsPanel({
   }
 
   const pdfBlocked = pdfRefused === profileRevision;
+  // After a profile save the preview reloads; generating before it arrives would send the
+  // older revision and be refused, so wait for the preview of the saved profile.
+  const previewLoading = preview.profile_revision < profileRevision;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-body-md text-muted-foreground">
@@ -292,7 +295,7 @@ export function CvVersionsPanel({
           <Button
             type="button"
             variant="primary"
-            disabled={pending !== null || pdfBlocked}
+            disabled={pending !== null || pdfBlocked || previewLoading}
             onClick={() => void generate("pdf")}
           >
             {pending === "pdf" ? "Generating…" : "Generate PDF"}
@@ -300,7 +303,7 @@ export function CvVersionsPanel({
           <Button
             type="button"
             variant="secondary"
-            disabled={pending !== null}
+            disabled={pending !== null || previewLoading}
             onClick={() => void generate("docx")}
           >
             {pending === "docx" ? "Generating…" : "Generate Word document"}

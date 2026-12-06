@@ -15,13 +15,15 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from "react";
+import { Icon } from "@/components/icons/icons";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox, ChoiceGroup, Radio } from "@/components/ui/choice";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { describedBy, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/loading";
 import { ApiError } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
 import type { Profile } from "./api";
 import {
   checkFile,
@@ -101,6 +103,48 @@ export function useDocument(initial: CvDocument | null) {
   return { document, setDocument, error };
 }
 
+const PIPELINE = [
+  "Uploaded",
+  "Security scan",
+  "Reading your CV",
+  "Ready for you to check",
+] as const;
+
+/** The real pipeline stages, in order; `active` is the index of the stage in progress. */
+function PipelineProgress({ active }: { active: number }) {
+  return (
+    <ol aria-label="Progress" className="flex flex-col gap-2">
+      {PIPELINE.map((label, index) => {
+        const done = index < active;
+        const current = index === active;
+        return (
+          <li key={label} className="text-body-sm flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-5 shrink-0 items-center justify-center rounded-full border",
+                done && "border-success-border bg-success-surface text-success-surface-foreground",
+                current && "border-primary text-primary",
+                !done && !current && "border-border",
+              )}
+            >
+              {done ? (
+                <Icon name="check" className="size-3" />
+              ) : current ? (
+                <Icon name="loader" className="size-3 motion-safe:animate-spin" />
+              ) : null}
+            </span>
+            <span className={current ? "text-foreground font-medium" : "text-muted-foreground"}>
+              {label}
+              <span className="sr-only">{done ? " (done)" : current ? " (in progress)" : ""}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function DocumentStatus({
   document,
   onRetry,
@@ -126,20 +170,28 @@ function DocumentStatus({
   switch (view) {
     case "scanning":
       return (
-        <div className="flex flex-col gap-2" aria-live="polite">
+        <div
+          className="border-border flex flex-col gap-3 rounded-(--card-radius) border p-4"
+          aria-live="polite"
+        >
           <Spinner label="Running a security scan on your file…" />
           <p className="text-body-sm text-muted-foreground">
             {name} · This usually takes a few seconds.
           </p>
+          <PipelineProgress active={1} />
         </div>
       );
     case "extracting":
       return (
-        <div className="flex flex-col gap-2" aria-live="polite">
+        <div
+          className="border-border flex flex-col gap-3 rounded-(--card-radius) border p-4"
+          aria-live="polite"
+        >
           <Spinner label="Reading your CV…" />
           <p className="text-body-sm text-muted-foreground">
             {name} passed the security scan. Nothing is saved to your profile until you check it.
           </p>
+          <PipelineProgress active={2} />
         </div>
       );
     case "blocked":
@@ -312,13 +364,37 @@ export function CvUploader({
           label={document ? "Upload a different CV" : "Choose your CV"}
           description="PDF or Word (.docx), up to 10 MB. The file stays private and is scanned for security before it is read."
         >
-          <Input
-            id={inputId}
-            type="file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            onChange={(event) => void onFile(event)}
-            className="py-1.5"
-          />
+          {/* The native input covers the whole zone: click, keyboard and dropping a file all
+              reach it, and its label and description stay those of the field. */}
+          <div
+            className={cn(
+              "border-border bg-muted/30 relative flex flex-col items-center gap-2 rounded-(--card-radius) border-2 border-dashed px-4 text-center",
+              "hover:border-primary-300 transition-colors duration-(--duration-fast)",
+              "has-[:focus-visible]:outline-(length:--focus-ring-width) has-[:focus-visible]:outline-(--focus-ring-color) has-[:focus-visible]:outline-offset-(--focus-ring-offset) has-[:focus-visible]:outline-solid",
+              document ? "py-5" : "py-8 sm:py-10",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="bg-card border-border text-muted-foreground flex size-11 items-center justify-center rounded-xl border"
+            >
+              <Icon name="upload" />
+            </span>
+            <span aria-hidden="true" className="text-label-lg text-foreground">
+              Drop your CV here or <span className="text-link">browse files</span>
+            </span>
+            <span aria-hidden="true" className="text-body-sm text-muted-foreground">
+              PDF or DOCX · up to 10 MB
+            </span>
+            <input
+              id={inputId}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              aria-describedby={describedBy(inputId, { description: true })}
+              onChange={(event) => void onFile(event)}
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
+            />
+          </div>
         </Field>
       )}
     </div>

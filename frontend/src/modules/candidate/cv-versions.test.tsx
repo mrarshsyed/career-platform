@@ -29,6 +29,8 @@ const snapshot: CvSnapshot = {
 
 const server = vi.hoisted(() => ({
   preview: null as CvPreview | null,
+  /** When set, preview requests wait on this promise (a reload still in flight). */
+  previewGate: null as Promise<void> | null,
   versions: [] as CvVersion[],
   generateError: null as Error | null,
   generated: [] as string[],
@@ -41,7 +43,10 @@ vi.mock("./documents-api", async (importOriginal) => {
   return {
     ...actual,
     versionsApi: {
-      preview: () => Promise.resolve(server.preview),
+      preview: () =>
+        server.previewGate
+          ? server.previewGate.then(() => server.preview)
+          : Promise.resolve(server.preview),
       list: () => Promise.resolve({ versions: server.versions }),
       generate: (format: "pdf" | "docx", profileRevision: number) => {
         server.revisions.push(profileRevision);
@@ -94,6 +99,7 @@ beforeEach(() => {
       created_at: "2026-01-01T00:00:00Z",
     },
   ];
+  server.previewGate = null;
   server.generateError = null;
   server.generated = [];
   server.revisions = [];
@@ -101,6 +107,31 @@ beforeEach(() => {
 });
 
 describe("CvVersionsPanel", () => {
+  it("waits for the preview of a newly saved profile before generating", async () => {
+    const { rerender } = render(<CvVersionsPanel profileRevision={4} />);
+    const pdf = await screen.findByRole("button", { name: "Generate PDF" });
+    expect(pdf).toBeEnabled();
+
+    // The profile was saved (revision 5); its preview has not arrived yet.
+    let release = () => {};
+    server.previewGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.preview = { ...(server.preview as CvPreview), profile_revision: 5 };
+    rerender(<CvVersionsPanel profileRevision={5} />);
+    expect(screen.getByRole("button", { name: "Generate PDF" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Generate Word document" })).toBeDisabled();
+
+    release();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Generate PDF" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Generate PDF" }));
+    await waitFor(() => {
+      expect(server.revisions).toEqual([5]);
+    });
+  });
+
   it("explains what is missing before a CV can be generated", async () => {
     server.preview = {
       profile_revision: 4,
