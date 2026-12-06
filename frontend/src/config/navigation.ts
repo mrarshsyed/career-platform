@@ -208,6 +208,14 @@ export const employerNavigation: AreaNavigation = {
       label: "Organization",
       items: [
         item(
+          "verification",
+          "Verification",
+          "shield",
+          5,
+          "Ask the platform team to verify your organization so its jobs can be published.",
+          "available", // LP-6
+        ),
+        item(
           "settings",
           "Organization settings",
           "settings",

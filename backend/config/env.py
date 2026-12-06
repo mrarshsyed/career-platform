@@ -43,6 +43,7 @@ class EnvSettings:
     trusted_proxy_count: int
     public_registration_enabled: bool
     public_jobs_enabled: bool
+    public_employer_registration_enabled: bool
     redis_url: str
     s3_bucket: str
     s3_region: str
@@ -177,6 +178,19 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         problems.append("PUBLIC_JOBS_ENABLED must be true or false.")
         public_jobs_enabled = False
 
+    # Employer self-signup (LP-6, docs/launch/EMPLOYER_SIGNUP.md): off by default in
+    # staging and production, like candidate registration, until the owner opens it.
+    employer_raw = env.get("PUBLIC_EMPLOYER_REGISTRATION_ENABLED", "").strip().lower()
+    if employer_raw == "":
+        public_employer_registration_enabled = not deployed
+    elif employer_raw in ("1", "true", "yes", "on"):
+        public_employer_registration_enabled = True
+    elif employer_raw in ("0", "false", "no", "off"):
+        public_employer_registration_enabled = False
+    else:
+        problems.append("PUBLIC_EMPLOYER_REGISTRATION_ENABLED must be true or false.")
+        public_employer_registration_enabled = False
+
     # Celery broker (Package 2B). Required when deployed: emails are delivered by workers.
     redis_url = env.get("REDIS_URL", "").strip()
     if redis_url and urlsplit(redis_url).scheme not in ("redis", "rediss"):
@@ -270,6 +284,7 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         trusted_proxy_count=trusted_proxy_count,
         public_registration_enabled=public_registration_enabled,
         public_jobs_enabled=public_jobs_enabled,
+        public_employer_registration_enabled=public_employer_registration_enabled,
         redis_url=redis_url or "redis://127.0.0.1:6379/0",
         s3_bucket=s3_bucket,
         s3_region=s3_region,

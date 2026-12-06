@@ -24,6 +24,9 @@ FRONTEND_BASE_URL = ENV.frontend_base_url
 # Gates POST /auth/register and the /register page (via GET /auth/registration).
 PUBLIC_REGISTRATION_ENABLED = ENV.public_registration_enabled
 PUBLIC_JOBS_ENABLED = ENV.public_jobs_enabled
+# Gates employer self-signup: POST /auth/employer/register and /auth/employer/activate,
+# and the /employer/register page (via GET /auth/employer/registration).
+PUBLIC_EMPLOYER_REGISTRATION_ENABLED = ENV.public_employer_registration_enabled
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -172,6 +175,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "register_ip": "10/hour",
         "register_email": "3/hour",
+        "employer_register_ip": "10/hour",
+        "employer_register_email": "3/hour",
         "verify_ip": "30/hour",
         "verify_resend_email": "3/hour",
         "login_ip": "30/hour",

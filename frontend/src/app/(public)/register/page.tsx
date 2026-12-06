@@ -23,7 +23,8 @@ export const metadata: Metadata = {
  * Candidate registration. Gated server-side by the backend's registration switch,
  * which is closed by default in staging and production (owner decision): a closed
  * or unreachable backend gives a 404, the same as any route that does not exist.
- * Employer and administrator accounts are provisioned, never registered.
+ * Employers register separately (/employer/register, LP-6, when its switch is open);
+ * administrator accounts are provisioned, never registered.
  */
 export default async function RegisterPage({ searchParams }: SearchParamsPageProps) {
   // Evaluated on every request, never prerendered: the switch is read at runtime.
@@ -36,7 +37,7 @@ export default async function RegisterPage({ searchParams }: SearchParamsPagePro
   return (
     <AuthCard
       title="Create a candidate account"
-      description="Employer and administrator accounts are set up by invitation."
+      description="This creates a candidate account. Employer and administrator accounts are set up separately."
       footer={
         <>
           Already have an account?{" "}

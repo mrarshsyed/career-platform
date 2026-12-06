@@ -46,7 +46,11 @@ export function VerificationNotice({ verified }: { readonly verified: boolean })
   return (
     <Alert tone="warning" title="Your organization is not verified yet">
       You can create and edit drafts. Publishing, and review of any existing applicants, become
-      available once the platform team has verified your organization.
+      available once the platform team has verified your organization.{" "}
+      <Link className="underline" href="/employer/verification">
+        Request verification
+      </Link>
+      .
     </Alert>
   );
 }

@@ -7,6 +7,11 @@
  * Both are audited by the backend. Package 6A: the controls appear only for admins
  * holding the employer-verification permission (`permissions.verify_organizations`);
  * the backend enforces it regardless.
+ *
+ * Employer self-signup (LP-6): organizations' verification requests (website, trade
+ * licence number, business contact) are listed first for review. Verifying approves
+ * the request; declining closes it without verifying, and the organization may send
+ * a new one. Request details reach only admins holding the permission.
  */
 import { useCallback, useEffect, useState } from "react";
 import { AccountStatusBadge, VerificationBadge } from "@/components/jobs/status-badges";
@@ -14,7 +19,9 @@ import { LoadError } from "@/components/states/load-error";
 import { EmptyState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/ui/loading";
 import { StatTiles } from "@/components/ui/stat-tiles";
@@ -29,6 +36,20 @@ import {
 import { api, ApiError } from "@/lib/api/client";
 import { formatDate } from "@/lib/jobs/labels";
 
+export interface VerificationRequestSummary {
+  readonly id: string;
+  readonly state: "pending" | "approved" | "declined";
+  readonly submitted_at: string;
+  /** Present only for admins holding the employer-verification permission. */
+  readonly website?: string;
+  readonly trade_licence_number?: string;
+  readonly contact_name?: string;
+  readonly contact_email?: string;
+  readonly contact_phone?: string;
+}
+
+type Action = "verify" | "revoke" | "decline";
+
 export interface AdminOrganization {
   readonly id: string;
   readonly name: string;
@@ -39,16 +60,18 @@ export interface AdminOrganization {
   readonly verified_at: string | null;
   readonly verified_by: { readonly id: string; readonly full_name: string } | null;
   readonly created_at: string;
+  readonly verification_request: VerificationRequestSummary | null;
 }
 
 export interface AdminOrganizationList {
   readonly organizations: AdminOrganization[];
+  readonly pending_requests: number;
   readonly permissions: { readonly verify_organizations: boolean };
 }
 
 export const adminApi = {
   organizations: () => api.get<AdminOrganizationList>("/admin/organizations"),
-  setVerification: (id: string, action: "verify" | "revoke") =>
+  setVerification: (id: string, action: Action) =>
     api.post<AdminOrganization>(`/admin/organizations/${id}/verification`, { action }),
 };
 
@@ -60,7 +83,40 @@ function message(error: unknown): string {
   return "Something went wrong. Try again later.";
 }
 
-type Pending = { org: AdminOrganization; action: "verify" | "revoke" } | null;
+type Pending = { org: AdminOrganization; action: Action } | null;
+
+const CONFIRM = {
+  verify: {
+    title: (name: string) => `Verify ${name}?`,
+    description:
+      "Confirm that you have checked this organization manually. Its owners and admins will be able to publish jobs. Your name and the time are recorded.",
+    label: "Verify organization",
+  },
+  revoke: {
+    title: (name: string) => `Revoke verification for ${name}?`,
+    description:
+      "Its published jobs stop being visible immediately and its owners and admins can no longer review applicants until it is verified again. Drafts and applications are kept.",
+    label: "Revoke verification",
+  },
+  decline: {
+    title: (name: string) => `Decline the verification request from ${name}?`,
+    description:
+      "The organization stays unverified and cannot publish jobs. Its owners and admins can correct the details and send a new request. Your name and the time are recorded.",
+    label: "Decline request",
+  },
+} as const;
+
+const DONE = {
+  verify: (name: string) => `${name} is verified and can publish jobs.`,
+  revoke: (name: string) =>
+    `Verification revoked for ${name}. Its jobs are no longer visible and its applicant review is paused.`,
+  decline: (name: string) =>
+    `The request from ${name} was declined. It stays unverified and may send a new request.`,
+} as const;
+
+function isPending(org: AdminOrganization): boolean {
+  return org.verification_request?.state === "pending";
+}
 
 export function OrganizationVerification() {
   const [rows, setRows] = useState<AdminOrganization[] | null>(null);
@@ -70,6 +126,7 @@ export function OrganizationVerification() {
     null,
   );
   const [pending, setPending] = useState<Pending>(null);
+  const [waiting, setWaiting] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -77,6 +134,7 @@ export function OrganizationVerification() {
       (body) => {
         setRows(body.organizations);
         setCanVerify(body.permissions.verify_organizations);
+        setWaiting(body.pending_requests);
         setLoadError(null);
       },
       (error: unknown) => {
@@ -86,20 +144,15 @@ export function OrganizationVerification() {
   }, []);
   useEffect(load, [load]);
 
-  const apply = (org: AdminOrganization, action: "verify" | "revoke") => {
+  const apply = (org: AdminOrganization, action: Action) => {
     setBusy(org.id);
     setFeedback(null);
     adminApi.setVerification(org.id, action).then(
       (updated) => {
         setBusy(null);
         setRows((current) => current?.map((r) => (r.id === updated.id ? updated : r)) ?? null);
-        setFeedback({
-          tone: "success",
-          text:
-            action === "verify"
-              ? `${updated.name} is verified and can publish jobs.`
-              : `Verification revoked for ${updated.name}. Its jobs are no longer visible and its applicant review is paused.`,
-        });
+        if (isPending(org) && !isPending(updated)) setWaiting((n) => Math.max(0, n - 1));
+        setFeedback({ tone: "success", text: DONE[action](updated.name) });
       },
       (error: unknown) => {
         setBusy(null);
@@ -126,6 +179,7 @@ export function OrganizationVerification() {
     return <EmptyState title="No organizations" description="No employer is provisioned yet." />;
 
   const verifiedCount = rows.filter((r) => r.verification_status === "verified").length;
+  const requests = rows.filter(isPending);
   return (
     <div className="flex flex-col gap-6">
       <StatTiles
@@ -162,6 +216,33 @@ export function OrganizationVerification() {
           {feedback.text}
         </Alert>
       )}
+      <section aria-labelledby="verification-requests" className="flex flex-col gap-3">
+        <h2 id="verification-requests" className="text-h4 text-foreground">
+          Verification requests awaiting review
+        </h2>
+        {waiting === 0 ? (
+          <p className="text-body-sm text-muted-foreground">No request is waiting for review.</p>
+        ) : !canVerify ? (
+          <p className="text-body-sm text-muted-foreground">
+            {waiting === 1 ? "1 request is" : `${String(waiting)} requests are`} waiting. Their
+            details are shown only to administrators with the employer-verification permission.
+          </p>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2" aria-label="Requests awaiting review">
+            {requests.map((org) => (
+              <li key={org.id}>
+                <RequestCard
+                  org={org}
+                  busy={busy === org.id}
+                  onAction={(action) => {
+                    setPending({ org, action });
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Table caption="Employer organizations" stack>
         <TableHead>
           <TableRow>
@@ -194,7 +275,10 @@ export function OrganizationVerification() {
                   {org.member_count}
                 </TableCell>
                 <TableCell label="Verification">
-                  <VerificationBadge status={org.verification_status} />
+                  <span className="flex flex-col items-start gap-1">
+                    <VerificationBadge status={org.verification_status} />
+                    {isPending(org) && <Badge tone="info">Request waiting</Badge>}
+                  </span>
                 </TableCell>
                 <TableCell label="Verified by">
                   {org.verified_by ? (
@@ -234,18 +318,10 @@ export function OrganizationVerification() {
         onOpenChange={(open) => {
           if (!open) setPending(null);
         }}
-        tone={pending?.action === "revoke" ? "destructive" : "default"}
-        title={
-          pending?.action === "revoke"
-            ? `Revoke verification for ${pending.org.name}?`
-            : `Verify ${pending?.org.name ?? ""}?`
-        }
-        description={
-          pending?.action === "revoke"
-            ? "Its published jobs stop being visible immediately and its owners and admins can no longer review applicants until it is verified again. Drafts and applications are kept."
-            : "Confirm that you have checked this organization manually. Its owners and admins will be able to publish jobs. Your name and the time are recorded."
-        }
-        confirmLabel={pending?.action === "revoke" ? "Revoke verification" : "Verify organization"}
+        tone={pending && pending.action !== "verify" ? "destructive" : "default"}
+        title={CONFIRM[pending?.action ?? "verify"].title(pending?.org.name ?? "")}
+        description={CONFIRM[pending?.action ?? "verify"].description}
+        confirmLabel={CONFIRM[pending?.action ?? "verify"].label}
         onConfirm={() => {
           if (pending) apply(pending.org, pending.action);
         }}
@@ -264,5 +340,69 @@ export function OrganizationVerification() {
         )}
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** One request awaiting review: the details a reviewer checks by hand. */
+function RequestCard({
+  org,
+  busy,
+  onAction,
+}: {
+  readonly org: AdminOrganization;
+  readonly busy: boolean;
+  readonly onAction: (action: "verify" | "decline") => void;
+}) {
+  const request = org.verification_request;
+  if (!request) return null;
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle as="h3">{org.name}</CardTitle>
+        <p className="text-body-sm text-muted-foreground">
+          {org.slug} · requested {formatDate(request.submitted_at)}
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <dl className="text-body-sm grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+          <dt className="text-muted-foreground">Website</dt>
+          {/* Shown as text, not a link: it is unverified input from the applicant. */}
+          <dd className="break-all">{request.website}</dd>
+          <dt className="text-muted-foreground">Trade licence</dt>
+          <dd>{request.trade_licence_number}</dd>
+          <dt className="text-muted-foreground">Contact</dt>
+          <dd>{request.contact_name}</dd>
+          <dt className="text-muted-foreground">Contact email</dt>
+          <dd className="break-all">{request.contact_email}</dd>
+          <dt className="text-muted-foreground">Contact phone</dt>
+          <dd>{request.contact_phone}</dd>
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="primary"
+            leadingIcon="check"
+            disabled={busy}
+            aria-label={`Approve and verify ${org.name}`}
+            onClick={() => {
+              onAction("verify");
+            }}
+          >
+            Approve and verify
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            aria-label={`Decline the request from ${org.name}`}
+            onClick={() => {
+              onAction("decline");
+            }}
+          >
+            Decline
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -18,6 +18,9 @@ class EmailMessage(models.Model):
         ACCOUNT_EXISTS = "account_exists"
         PASSWORD_RESET = "password_reset"  # noqa: S105 (a message kind, not a secret)
         INVITATION = "invitation"
+        # Employer self-signup (LP-6, docs/launch/EMPLOYER_SIGNUP.md).
+        EMPLOYER_ACTIVATION = "employer_activation"
+        EMPLOYER_ACCOUNT_EXISTS = "employer_account_exists"
 
     class State(models.TextChoices):
         PENDING = "pending"

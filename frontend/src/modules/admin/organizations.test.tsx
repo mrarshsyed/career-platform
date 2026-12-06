@@ -5,7 +5,19 @@ const calls = vi.hoisted(() => ({
   requests: [] as { method: string; path: string; body: unknown }[],
   canVerify: true,
   failLoads: 0,
+  withRequest: false,
 }));
+
+const pendingRequest = {
+  id: "r1",
+  state: "pending",
+  submitted_at: "2026-12-04T09:00:00Z",
+  website: "https://acme.example.test",
+  trade_licence_number: "TL-777",
+  contact_name: "Casey Contact",
+  contact_email: "casey@acme.example.test",
+  contact_phone: "+971 4 000 0000",
+};
 
 const unverified = {
   id: "o1",
@@ -17,6 +29,7 @@ const unverified = {
   verified_at: null,
   verified_by: null,
   created_at: "2026-12-01T00:00:00Z",
+  verification_request: null as null | Record<string, unknown>,
 };
 
 vi.mock("@/lib/api/client", async (importOriginal) => {
@@ -32,13 +45,25 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
             new actual.ApiError(503, { code: "server_error", message: "Service unavailable." }),
           );
         }
+        const request = calls.withRequest
+          ? calls.canVerify
+            ? pendingRequest
+            : { id: "r1", state: "pending", submitted_at: pendingRequest.submitted_at }
+          : null;
         return Promise.resolve({
-          organizations: [unverified],
+          organizations: [{ ...unverified, verification_request: request }],
+          pending_requests: calls.withRequest ? 1 : 0,
           permissions: { verify_organizations: calls.canVerify },
         });
       },
       post: (path: string, body: unknown) => {
         calls.requests.push({ method: "POST", path, body });
+        if ((body as { action: string }).action === "decline") {
+          return Promise.resolve({
+            ...unverified,
+            verification_request: { ...pendingRequest, state: "declined" },
+          });
+        }
         return Promise.resolve({
           ...unverified,
           verification_status: "verified",
@@ -56,6 +81,7 @@ beforeEach(() => {
   calls.requests = [];
   calls.canVerify = true;
   calls.failLoads = 0;
+  calls.withRequest = false;
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -113,5 +139,51 @@ describe("OrganizationVerification", () => {
     expect(within(summary).getByText("Organizations shown").nextSibling).toHaveTextContent("1");
     // Below the 200-row cap: no "more may exist" note.
     expect(summary).toHaveAccessibleDescription("Counts of the 1 organization shown.");
+  });
+
+  it("lists a waiting request with its details and declines it after confirmation", async () => {
+    calls.withRequest = true;
+    render(<OrganizationVerification />);
+    const queue = await screen.findByRole("list", { name: "Requests awaiting review" });
+    expect(within(queue).getByText("TL-777")).toBeVisible();
+    expect(within(queue).getByText("https://acme.example.test")).toBeVisible();
+    // Shown as text, never as a link to the applicant's site.
+    expect(within(queue).queryByRole("link")).toBeNull();
+    expect(screen.getByText("Request waiting")).toBeVisible();
+    fireEvent.click(within(queue).getByRole("button", { name: "Decline the request from Acme" }));
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Decline the verification request from Acme?",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Decline request" }));
+    expect(
+      await screen.findByText(
+        "The request from Acme was declined. It stays unverified and may send a new request.",
+      ),
+    ).toBeVisible();
+    expect(calls.requests.at(-1)).toEqual({
+      method: "POST",
+      path: "/admin/organizations/o1/verification",
+      body: { action: "decline" },
+    });
+    expect(screen.getByText("No request is waiting for review.")).toBeVisible();
+  });
+
+  it("approves a waiting request by verifying the organization", async () => {
+    calls.withRequest = true;
+    render(<OrganizationVerification />);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve and verify Acme" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Verify Acme?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Verify organization" }));
+    expect(await screen.findByText("Acme is verified and can publish jobs.")).toBeVisible();
+    expect(calls.requests.at(-1)?.body).toEqual({ action: "verify" });
+  });
+
+  it("shows only a count of waiting requests to administrators without the permission", async () => {
+    calls.withRequest = true;
+    calls.canVerify = false;
+    render(<OrganizationVerification />);
+    expect(await screen.findByText(/1 request is waiting/)).toBeVisible();
+    expect(screen.queryByText("TL-777")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Requests awaiting review" })).toBeNull();
   });
 });

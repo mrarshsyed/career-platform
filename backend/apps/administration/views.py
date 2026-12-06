@@ -5,7 +5,7 @@ the ``verify_employers`` grant (Package 6A, docs/package-6a/README.md)."""
 from __future__ import annotations
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -19,7 +19,8 @@ from apps.identity.access import has_platform_permission
 from apps.identity.models import PlatformPermissionGrant, User
 from apps.identity.permissions import HasPlatformPermission, IsPlatformAdmin, permission_denied
 from apps.identity.serializers import StrictSerializer, validated
-from apps.tenancy.models import Membership, Organization
+from apps.tenancy.models import Membership, Organization, VerificationRequest
+from apps.tenancy.verification import request_body
 
 MAX_ROWS = 200
 VERIFY = PlatformPermissionGrant.Permission.VERIFY_EMPLOYERS
@@ -29,7 +30,31 @@ def _user_ref(user) -> dict | None:
     return {"id": str(user.id), "full_name": user.full_name} if user else None
 
 
-def organization_row(o: Organization, member_count: int) -> dict:
+def _request_summary(r: VerificationRequest | None, detail: bool) -> dict | None:
+    """The latest verification request. Business details only for admins who can act
+    on them (``verify_employers``); others see that a request exists and its state."""
+    if r is None:
+        return None
+    if detail:
+        return request_body(r)
+    return {"id": str(r.id), "state": r.state, "submitted_at": r.submitted_at.isoformat()}
+
+
+def _latest_requests(organization_ids) -> dict:
+    rows = (
+        VerificationRequest.objects.filter(organization_id__in=organization_ids)
+        .order_by("organization_id", "-submitted_at")
+        .distinct("organization_id")
+    )
+    return {r.organization_id: r for r in rows}
+
+
+def organization_row(
+    o: Organization,
+    member_count: int,
+    latest: VerificationRequest | None = None,
+    detail: bool = False,
+) -> dict:
     return {
         "id": str(o.id),
         "name": o.name,
@@ -40,6 +65,7 @@ def organization_row(o: Organization, member_count: int) -> dict:
         "verified_at": o.verified_at.isoformat() if o.verified_at else None,
         "verified_by": _user_ref(o.verified_by),
         "created_at": o.created_at.isoformat(),
+        "verification_request": _request_summary(latest, detail),
     }
 
 
@@ -53,12 +79,27 @@ class OrganizationListView(APIView):
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
 
     def get(self, request):
-        organizations = _with_member_count(Organization.objects.all()).order_by("-created_at")
+        pending = VerificationRequest.objects.filter(
+            organization=OuterRef("pk"), state=VerificationRequest.State.PENDING
+        )
+        # Organizations waiting for review come first, so the 200-row cap never hides
+        # a pending request behind newer organizations (LP-6).
+        organizations = list(
+            _with_member_count(Organization.objects.all())
+            .annotate(has_pending=Exists(pending))
+            .order_by("-has_pending", "-created_at")[:MAX_ROWS]
+        )
+        latest = _latest_requests([o.id for o in organizations])
+        detail = has_platform_permission(request.user, VERIFY)
         return Response(
             {
                 "organizations": [
-                    organization_row(o, o.member_count) for o in organizations[:MAX_ROWS]
+                    organization_row(o, o.member_count, latest.get(o.id), detail)
+                    for o in organizations
                 ],
+                "pending_requests": VerificationRequest.objects.filter(
+                    state=VerificationRequest.State.PENDING
+                ).count(),
                 # The screen shows verify and revoke only when this is true (6A); the
                 # verification route enforces it regardless.
                 "permissions": {
@@ -69,7 +110,9 @@ class OrganizationListView(APIView):
 
 
 class VerificationInput(StrictSerializer):
-    action = serializers.ChoiceField(choices=["verify", "revoke"])
+    # ``decline`` closes a pending verification request without changing the
+    # organization (LP-6); the organization may then submit a new request.
+    action = serializers.ChoiceField(choices=["verify", "revoke", "decline"])
 
 
 class OrganizationVerificationView(APIView):
@@ -106,7 +149,7 @@ class OrganizationVerificationView(APIView):
 
     def post(self, request, organization_id):
         data = validated(VerificationInput, request)
-        verify = data["action"] == "verify"
+        action = data["action"]
         with transaction.atomic():
             # Same lock as the operator grant commands; held until commit.
             actor = User.objects.select_for_update().filter(pk=request.user.pk).first()
@@ -117,7 +160,7 @@ class OrganizationVerificationView(APIView):
                 and PlatformPermissionGrant.objects.filter(user=actor, permission=VERIFY).exists()
             )
             if granted:
-                organization = self._apply(request, organization_id, verify)
+                organization = self._apply(request, organization_id, action)
         if not granted:
             # The grant (or the role) was removed and committed before this attempt
             # acquired the lock: nothing changed; audit the refusal outside the
@@ -125,13 +168,22 @@ class OrganizationVerificationView(APIView):
             self.permission_refused(request)
             raise permission_denied()
         row = _with_member_count(Organization.objects.filter(id=organization.id)).get()
-        return Response(organization_row(row, row.member_count))
+        latest = _latest_requests([row.id]).get(row.id)
+        return Response(organization_row(row, row.member_count, latest, detail=True))
 
-    def _apply(self, request, organization_id, verify: bool) -> Organization:
+    def _apply(self, request, organization_id, action: str) -> Organization:
         """The verification change; runs inside ``post``'s transaction, under the lock."""
         organization = Organization.objects.select_for_update().filter(id=organization_id).first()
         if organization is None:
             raise Http404
+        pending = (
+            VerificationRequest.objects.select_for_update()
+            .filter(organization=organization, state=VerificationRequest.State.PENDING)
+            .first()
+        )
+        if action == "decline":
+            return self._decline(request, organization, pending)
+        verify = action == "verify"
         if organization.is_verified == verify:
             raise ApiError(
                 "invalid_transition",
@@ -150,6 +202,11 @@ class OrganizationVerificationView(APIView):
             organization.verified_at = None
             organization.verified_by = None
         organization.save(update_fields=["verification_status", "verified_at", "verified_by"])
+        metadata = {}
+        if verify and pending is not None:
+            # Verifying approves the request it answers (LP-6).
+            self._close(request, pending, VerificationRequest.State.APPROVED)
+            metadata["request_id"] = str(pending.id)
         record(
             "organization.verified" if verify else "organization.verification_revoked",
             "success",
@@ -159,6 +216,33 @@ class OrganizationVerificationView(APIView):
                 "from_status": previous,
                 "to_status": organization.verification_status,
                 "changes": {"verification_status": [previous, organization.verification_status]},
+                **metadata,
             },
+        )
+        return organization
+
+    @staticmethod
+    def _close(request, pending: VerificationRequest, state: str) -> None:
+        pending.state = state
+        pending.reviewed_by = request.user
+        pending.reviewed_at = timezone.now()
+        pending.save(update_fields=["state", "reviewed_by", "reviewed_at"])
+
+    def _decline(self, request, organization, pending) -> Organization:
+        """Close a pending request without verifying. The organization stays unverified
+        and cannot publish; it may submit a new request."""
+        if pending is None:
+            raise ApiError(
+                "invalid_transition",
+                "There is no verification request waiting for review.",
+                status.HTTP_409_CONFLICT,
+            )
+        self._close(request, pending, VerificationRequest.State.DECLINED)
+        record(
+            "organization.verification_request_declined",
+            "success",
+            actor=request.user,
+            organization=organization,
+            metadata={"request_id": str(pending.id), "to_status": pending.state},
         )
         return organization

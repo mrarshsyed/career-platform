@@ -65,7 +65,17 @@ class InvitationTokens(_TimedTokenGenerator):
     timeout_setting = "INVITATION_TIMEOUT"
 
 
+class EmployerActivationTokens(EmailVerificationTokenGenerator):
+    """Employer self-signup activation links (LP-6). Same signed state as email
+    verification, so completing either sets the password and verification time and
+    retires both; a separate salt keeps the two kinds of link from being swapped."""
+
+    key_salt = "career_platform.tenancy.employer_activation"
+    timeout_setting = "EMAIL_VERIFICATION_TIMEOUT"
+
+
 email_verification_tokens = EmailVerificationTokenGenerator()
+employer_activation_tokens = EmployerActivationTokens()
 password_reset_tokens = PasswordResetTokens()
 invitation_tokens = InvitationTokens()
 
