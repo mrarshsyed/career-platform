@@ -7,6 +7,8 @@ This branch replaces the invite-only plan. It is the first increment of the publ
 | [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) | Every launch item by journey; remaining Package 6 work classified; CV and AI readiness; Package 7 and production checklists; open decisions |
 | [FIGMA_PARITY.md](FIGMA_PARITY.md) | Each launch-critical Figma screen mapped to its route and state; differences and deliberate deviations |
 | [PUBLIC_JOURNEYS.md](PUBLIC_JOURNEYS.md) | Anonymous job browsing and keeping the job through registration (implemented); acceptance tests |
+| [ONBOARDING_PROFILE_PARITY.md](ONBOARDING_PROFILE_PARITY.md) | Onboarding and Career Profile parity checkpoint |
+| [EMPLOYER_ADMIN_PARITY.md](EMPLOYER_ADMIN_PARITY.md) | Employer jobs and applicants, Super Admin verification and moderation parity checkpoint; missing behaviour E1, M-E1 to M-E5 |
 | [PROPOSALS.md](PROPOSALS.md) | LP-1 to LP-8: entitlements, notifications, retention, abuse reports, operations reporting, employer signup, job requirements, Arabic PDF. Each awaits a decision |
 
 Screenshots: `../screenshots/launch/` (`figma-`, `before-` and `after-` prefixes; desktop 1440×900 and mobile 390×844).

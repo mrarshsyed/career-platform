@@ -2,17 +2,18 @@
 
 | | |
 |---|---|
-| Current task | **Public launch preparation, onboarding and profile checkpoint:** Figma parity for candidate onboarding and the Career Profile |
-| Status | **Implemented; in review.** Not merged, not deployed. Frontend only: no API, migration or permission changes. Public registration and public job browsing stay closed in deployed environments. |
-| Branch / base | `claude/onboarding-profile-parity` from `main` at `0240155` (launch preparation increment 1 merge, PR #21) |
+| Current task | **Public launch preparation, employer and Super Admin checkpoint:** Figma parity for employer jobs and applicants, employer verification and job moderation |
+| Status | **Implemented; in review.** Not merged, not deployed. Frontend only: no API, migration, permission or business-rule changes. Public registration and public job browsing stay closed in deployed environments. |
+| Branch / base | `claude/employer-admin-polish` from `main` at `f27bcc2` (onboarding and profile checkpoint merge, PR #22) |
 | Date | 2026-12-06 |
-| Next | Owner review of this PR and of decisions DEC-L-15 to DEC-L-18 (missing Figma behaviour, `docs/launch/ONBOARDING_PROFILE_PARITY.md`), plus the open DEC-L-1 to DEC-L-14. Remaining parity: Career Home lower half, employer and admin screens. |
+| Next | Owner review of this PR and of decisions DEC-L-19 to DEC-L-21 (missing Figma behaviour, `docs/launch/EMPLOYER_ADMIN_PARITY.md`). Employer self-signup (E1, DEC-L-8, LP-6) needs its own launch checkpoint. Open: DEC-L-1 to DEC-L-18. Remaining parity: Career Home lower half, app type scale (DEC-L-14). |
 
 | Package | Status |
 |---|---|
 | 0–6D | ✅ Merged (6D: PR #20, `8b79453`) |
 | Launch preparation, increment 1 | ✅ Merged (PR #21, `0240155`) |
-| Launch preparation, onboarding and profile checkpoint | **Implemented; in review** |
+| Launch preparation, onboarding and profile checkpoint | ✅ Merged (PR #22, `f27bcc2`) |
+| Launch preparation, employer and Super Admin checkpoint | **Implemented; in review** |
 | 6 (rest: entitlements, notifications, privacy operations, abuse reports, operations reporting) | Proposals ready (`docs/launch/PROPOSALS.md`); not started |
 | 7 | Not started |
 

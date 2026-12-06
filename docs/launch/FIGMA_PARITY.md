@@ -36,17 +36,17 @@ Screenshots are in `docs/screenshots/launch/`. File names are `<figma|before|aft
 | Figma route | Product route | Status | Notes |
 |---|---|---|---|
 | *(missing in Figma)* employer sign-up | none | **Missing.** Organizations are created only by the operator command `provision_organization`. | Required before public employer launch. Scope proposal in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) §3, item E1. |
-| `/jobs` | `/employer/jobs` | Functional only (Package 5A) | Table and status badges; no stats row or filters |
-| `/jobs/create` (12 steps) | `/employer/jobs` (create) and `/employer/jobs/<id>` (edit) | Functional only | Single form. The reference's AI Blueprint, screening, workflow, matching and documents steps are not built (P1). Structured requirements await approval (see the job requirements proposal in [PROPOSALS.md](PROPOSALS.md)). |
-| `/jobs/:id` → Applicants | `/employer/jobs/<id>/applicants` | Functional only (Package 5C) | List and detail with snapshot, status actions and notes; no Kanban |
+| `/jobs` | `/employer/jobs` | **Aligned in structure** (employer and admin checkpoint) | Stats row from loaded data, shared status labels, stacked rows on phones; no tabs, search or filters (M-E2). See [EMPLOYER_ADMIN_PARITY.md](EMPLOYER_ADMIN_PARITY.md) |
+| `/jobs/create` (12 steps) | `/employer/jobs` (create) and `/employer/jobs/<id>` (edit) | Functional, restyled (employer and admin checkpoint): form plus a *Publishing* panel | Single form (DEC-L-19). The reference's AI Blueprint, screening, workflow, matching and documents steps are not built (P1). Structured requirements await approval (see the job requirements proposal in [PROPOSALS.md](PROPOSALS.md)). |
+| `/jobs/:id` → Applicants | `/employer/jobs/<id>/applicants` | **Aligned** (employer and admin checkpoint) | Counts by status, candidate cells, stacked rows on phones; detail in two columns; no search, filters or Kanban (M-E2, M-E4) |
 
 ## Admin journey
 
 | Figma route | Product route | Status | Notes |
 |---|---|---|---|
 | `/dashboard` | `/admin` | Placeholder (*not yet available*) | No KPIs. Basic operational reporting is proposed in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) §3, item O1. |
-| `/organizations`, `/organizations/:id` | `/admin/organizations` | Functional only (6A) | Verify and revoke with `verify_employers` and MFA; no detail tabs |
-| *(none)* | `/admin/jobs` | Functional only (6D) | Moderation holds |
+| `/organizations`, `/organizations/:id` | `/admin/organizations` | **Aligned in intent** (employer and admin checkpoint) | Verify and revoke with `verify_employers` and MFA; table, not cards; no detail tabs, search or billing figures (M-E3) |
+| *(none)* | `/admin/jobs` | Restyled (employer and admin checkpoint) | Moderation holds; two-column detail with history timeline |
 | *(none)* | `/admin/master-data`, `/admin/catalogue/*` | Functional only (6B) | |
 | *(none)* | `/admin/ai` | Functional only (6C) | |
 | `/users`, `/roles`, `/activity` | `/admin/users`, `/admin/roles`, `/admin/security` | Placeholder | Grants are operator commands only (6A–6D) |
@@ -64,6 +64,6 @@ Screenshots are in `docs/screenshots/launch/`. File names are `<figma|before|aft
 
 1. ~~Onboarding wizard~~ and ~~profile~~: done in the onboarding checkpoint ([ONBOARDING_PROFILE_PARITY.md](ONBOARDING_PROFILE_PARITY.md)). Missing Figma behaviour M-1 to M-9 awaits decisions DEC-L-15 to DEC-L-18.
 3. Career Home lower half: link styling and a compact applications summary.
-4. Employer job list and editor, applicant review.
-5. Admin verification and moderation screens.
+4. ~~Employer job list and editor, applicant review~~ and
+5. ~~admin verification and moderation screens~~: done in the employer and admin checkpoint ([EMPLOYER_ADMIN_PARITY.md](EMPLOYER_ADMIN_PARITY.md)). Missing behaviour E1 and M-E1 to M-E5 awaits decisions (DEC-L-8, DEC-L-19 to DEC-L-21).
 6. Token-level type scale for app screens (14 px body), with baseline re-render.
