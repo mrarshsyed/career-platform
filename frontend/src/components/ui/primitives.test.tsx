@@ -176,6 +176,8 @@ describe("Display components", () => {
   it("derives initials", () => {
     expect(initialsFrom("alex")).toBe("A");
     expect(initialsFrom("  Alex  Middle  Example ")).toBe("AE");
+    expect(initialsFrom("Northwind Analytics (synthetic)")).toBe("NS");
+    expect(initialsFrom("(Acme)")).toBe("A");
     expect(initialsFrom("")).toBe("");
   });
 

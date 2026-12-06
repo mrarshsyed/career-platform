@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { ApiError, api } from "@/lib/api/client";
+import { safeNextPath } from "@/lib/auth/access";
 import { FieldErrors, FormError, SubmitButton, TextField, useFormAction, value } from "./form-kit";
 
 /**
@@ -12,7 +13,18 @@ import { FieldErrors, FormError, SubmitButton, TextField, useFormAction, value }
  * that opens the link does not use the single-use token. Without a link, offers to
  * resend one.
  */
-export function VerifyEmailForm({ uid, token }: { uid: string | null; token: string | null }) {
+export function VerifyEmailForm({
+  uid,
+  token,
+  next = null,
+}: {
+  uid: string | null;
+  token: string | null;
+  /** Where to continue after signing in (the job a visitor was viewing). */
+  next?: string | null;
+}) {
+  const safeNext = safeNextPath(next);
+  const signInHref = safeNext ? `/sign-in?next=${encodeURIComponent(safeNext)}` : "/sign-in";
   const [result, setResult] = useState<"verified" | "invalid" | "resent" | null>(null);
   const confirm = useFormAction(async (data) => {
     const password = value(data, "password");
@@ -39,8 +51,8 @@ export function VerifyEmailForm({ uid, token }: { uid: string | null; token: str
     return (
       <Alert tone="success" live="status" title="Email verified">
         Your password is set and your account is ready.{" "}
-        <Link className="underline" href="/sign-in">
-          Sign in
+        <Link className="underline" href={signInHref}>
+          {safeNext ? "Sign in and continue to the job" : "Sign in"}
         </Link>
         .
       </Alert>

@@ -37,6 +37,9 @@ class RegisterSerializer(StrictSerializer):
 
     email = serializers.EmailField(max_length=254)
     full_name = serializers.CharField(min_length=1, max_length=150)
+    # Launch preparation: the job a visitor was viewing, carried through verification
+    # (docs/launch/PUBLIC_JOURNEYS.md). Optional; ignored unless the job is visible.
+    job = serializers.UUIDField(required=False)
 
     def validate(self, attrs):
         from .models import normalize_email

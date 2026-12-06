@@ -23,6 +23,7 @@ ALLOWED_HOSTS = list(ENV.allowed_hosts)
 FRONTEND_BASE_URL = ENV.frontend_base_url
 # Gates POST /auth/register and the /register page (via GET /auth/registration).
 PUBLIC_REGISTRATION_ENABLED = ENV.public_registration_enabled
+PUBLIC_JOBS_ENABLED = ENV.public_jobs_enabled
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -188,6 +189,8 @@ REST_FRAMEWORK = {
         "career_agent": "20/hour",
         # Package 5A: candidate job reads (anti-harvesting).
         "jobs_read": "600/hour",
+        # Launch preparation: anonymous job reads, per client IP (anti-harvesting).
+        "jobs_read_anon": "300/hour",
         # Package 5B: application submit and withdraw.
         "application_write": "30/hour",
         # Package 5C: employer status changes and internal notes.

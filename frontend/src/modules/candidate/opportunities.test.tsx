@@ -123,4 +123,45 @@ describe("Opportunities", () => {
       "/career/opportunities",
     );
   });
+
+  it("shows visitors the job without a comparison, and applying through sign-in", async () => {
+    const publicJob: Record<string, unknown> = { ...job };
+    delete publicJob.comparison;
+    delete publicJob.application;
+    server.jobs = [publicJob as unknown as CandidateJob];
+    server.detail = publicJob as unknown as CandidateJob;
+    const list = render(<OpportunityList audience="public" />);
+    expect(await screen.findByRole("link", { name: "Synthetic Data Analyst" })).toHaveAttribute(
+      "href",
+      `/jobs/${job.id}`,
+    );
+    expect(screen.queryByRole("list", { name: "Compared with your profile" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in?next=/career/opportunities",
+    );
+    list.unmount();
+
+    render(<OpportunityDetail jobId={job.id} audience="public" />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Synthetic Data Analyst" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Compared with your profile")).toBeNull();
+    expect(screen.getByRole("link", { name: "Sign in to apply" })).toHaveAttribute(
+      "href",
+      `/sign-in?next=${encodeURIComponent(`/career/opportunities/${job.id}/apply`)}`,
+    );
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+      "href",
+      `/register?job=${job.id}`,
+    );
+    expect(screen.queryByRole("link", { name: "Review and apply" })).toBeNull();
+  });
+
+  it("labels every application status on the job list", async () => {
+    server.jobs = [{ ...job, application: { id: APPLICATION_ID, status: "shortlisted" } }];
+    render(<OpportunityList />);
+    expect(await screen.findByText("Shortlisted")).toBeInTheDocument();
+    expect(screen.queryByText(/withdrawn/i)).toBeNull();
+  });
 });

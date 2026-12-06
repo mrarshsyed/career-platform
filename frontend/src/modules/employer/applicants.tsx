@@ -13,7 +13,6 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { SharedProfileView } from "@/components/applications/shared-profile";
 import { EmptyState, NotFoundState } from "@/components/states/status-state";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -29,7 +28,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/api/client";
-import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_TONE } from "@/lib/applications/labels";
+import { ApplicationStatusBadge } from "@/components/applications/status-badge";
+import { APPLICATION_STATUS_LABEL } from "@/lib/applications/labels";
 import type { ApplicationStatus } from "@/lib/applications/types";
 import { formatDate } from "@/lib/jobs/labels";
 import {
@@ -67,9 +67,7 @@ function message(error: unknown): string {
   return messageFor(error);
 }
 
-export function ApplicationStatusBadge({ status }: { readonly status: ApplicationStatus }) {
-  return <Badge tone={APPLICATION_STATUS_TONE[status]}>{APPLICATION_STATUS_LABEL[status]}</Badge>;
-}
+export { ApplicationStatusBadge };
 
 type Gate =
   | { kind: "loading" }

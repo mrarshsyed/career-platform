@@ -112,22 +112,37 @@ export function MissingInformation({ comparison }: { readonly comparison: Compar
   );
 }
 
-/** Compact form for list rows: one badge per compared aspect, no aggregate. */
+/**
+ * Compact form for list rows: one chip per compared aspect, no aggregate. Aspects with
+ * nothing saved to compare are named together on one line, so the card stays short.
+ */
 export function ComparisonSummary({ comparison }: { readonly comparison: Comparison }) {
   const compared = comparison.aspects.filter((a) => a.aspect !== "requirements");
+  const shown = compared.filter((a) => outcomeFor(a.status).tone !== "neutral");
+  const unsaved = compared.filter((a) => outcomeFor(a.status).tone === "neutral");
   return (
-    <ul className="flex flex-col gap-1 text-body-sm" aria-label="Compared with your profile">
-      {compared.map((aspect) => {
-        const outcome = outcomeFor(aspect.status);
-        return (
-          <li key={aspect.aspect} className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground">
-              {ASPECT_LABEL[aspect.aspect] ?? aspect.aspect}:
-            </span>
-            <Badge tone={outcome.tone}>{outcome.label}</Badge>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex flex-col gap-2">
+      {shown.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Compared with your profile">
+          {shown.map((aspect) => {
+            const outcome = outcomeFor(aspect.status);
+            return (
+              <li key={aspect.aspect}>
+                <Badge tone={outcome.tone}>
+                  <span className="sr-only">{ASPECT_LABEL[aspect.aspect] ?? aspect.aspect}: </span>
+                  {outcome.label}
+                </Badge>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {unsaved.length > 0 && (
+        <p className="text-body-xs text-muted-foreground">
+          Nothing saved to compare:{" "}
+          {unsaved.map((a) => (ASPECT_LABEL[a.aspect] ?? a.aspect).toLowerCase()).join(", ")}.
+        </p>
+      )}
+    </div>
   );
 }

@@ -13,6 +13,7 @@ message delayed past a change of account state is never sent.
 from __future__ import annotations
 
 import hashlib
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 from urllib.parse import urlencode
@@ -49,8 +50,25 @@ def _enqueue_link(kind: str, user, generator, context: str = "") -> None:
     )
 
 
-def send_verification(user) -> None:
-    _enqueue_link(Kind.VERIFICATION, user, email_verification_tokens)
+# Context marker for the job a visitor was viewing (docs/launch/PUBLIC_JOURNEYS.md).
+RETURN_JOB_PREFIX = "return-job:"
+
+
+def send_verification(user, return_job=None) -> None:
+    context = f"{RETURN_JOB_PREFIX}{return_job}" if return_job else ""
+    _enqueue_link(Kind.VERIFICATION, user, email_verification_tokens, context=context)
+
+
+def _return_path(message) -> str | None:
+    """The candidate job page to continue from, rebuilt from a stored UUID only, so the
+    link can never carry an arbitrary destination."""
+    if not message.context.startswith(RETURN_JOB_PREFIX):
+        return None
+    try:
+        job_id = uuid.UUID(message.context.removeprefix(RETURN_JOB_PREFIX))
+    except ValueError:
+        return None
+    return f"/career/opportunities/{job_id}"
 
 
 def send_account_exists(user) -> None:
@@ -101,7 +119,7 @@ def _current_user(message):
     return user
 
 
-def _link(message, user) -> str:
+def _link(message, user, next_path: str | None = None) -> str:
     spec = _LINKS[message.kind]
     if not spec.rule(user):
         raise registry.Skip(State.SUPERSEDED, "recipient_rule")
@@ -111,7 +129,10 @@ def _link(message, user) -> str:
     token = generator._make_token_with_timestamp(user, message.token_timestamp, generator.secret)
     if _digest(token) != message.token_digest:
         raise registry.Skip(State.SUPERSEDED, "state_changed")
-    query = urlencode({"uid": encode_uid(user), "token": token})
+    params = {"uid": encode_uid(user), "token": token}
+    if next_path:
+        params["next"] = next_path
+    query = urlencode(params)
     return f"{settings.FRONTEND_BASE_URL}{spec.path}?{query}"
 
 
@@ -121,7 +142,7 @@ def _subject(text: str) -> str:
 
 def render_verification(message) -> registry.Rendered:
     user = _current_user(message)
-    link = _link(message, user)
+    link = _link(message, user, _return_path(message))
     return registry.Rendered(
         _subject("verify your email address"),
         f"Hello {user.full_name},\n\nConfirm your email address to finish creating your "

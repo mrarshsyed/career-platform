@@ -42,6 +42,7 @@ class EnvSettings:
     email_file_path: str
     trusted_proxy_count: int
     public_registration_enabled: bool
+    public_jobs_enabled: bool
     redis_url: str
     s3_bucket: str
     s3_region: str
@@ -163,6 +164,19 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         problems.append("PUBLIC_REGISTRATION_ENABLED must be true or false.")
         public_registration_enabled = False
 
+    # Anonymous job browsing (launch preparation, docs/launch/PUBLIC_JOURNEYS.md): off by
+    # default in staging and production, like registration, until the owner opens it.
+    public_jobs_raw = env.get("PUBLIC_JOBS_ENABLED", "").strip().lower()
+    if public_jobs_raw == "":
+        public_jobs_enabled = not deployed
+    elif public_jobs_raw in ("1", "true", "yes", "on"):
+        public_jobs_enabled = True
+    elif public_jobs_raw in ("0", "false", "no", "off"):
+        public_jobs_enabled = False
+    else:
+        problems.append("PUBLIC_JOBS_ENABLED must be true or false.")
+        public_jobs_enabled = False
+
     # Celery broker (Package 2B). Required when deployed: emails are delivered by workers.
     redis_url = env.get("REDIS_URL", "").strip()
     if redis_url and urlsplit(redis_url).scheme not in ("redis", "rediss"):
@@ -255,6 +269,7 @@ def load_settings(env: Mapping[str, str]) -> EnvSettings:
         email_file_path=env.get("EMAIL_FILE_PATH", ""),
         trusted_proxy_count=trusted_proxy_count,
         public_registration_enabled=public_registration_enabled,
+        public_jobs_enabled=public_jobs_enabled,
         redis_url=redis_url or "redis://127.0.0.1:6379/0",
         s3_bucket=s3_bucket,
         s3_region=s3_region,

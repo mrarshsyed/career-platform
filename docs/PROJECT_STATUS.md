@@ -2,31 +2,42 @@
 
 | | |
 |---|---|
-| Current task | **Package 6D: Job Moderation** |
-| Status | **Implemented; review fix 1 (stale lift) applied (docs/package-6d/REVIEW_FIXES.md); awaiting re-review.** Not merged, not deployed. |
-| Branch / base | `milestone/6d-job-moderation` from `main` at `8a5f347` (Package 6C merge, PR #19) |
+| Current task | **Public launch preparation, increment 1:** launch checklist, Figma parity, candidate polish, public job browsing |
+| Status | **Implemented; in review.** Not merged, not deployed. Public registration and public job browsing stay closed in deployed environments (D-062, `PUBLIC_JOBS_ENABLED`). |
+| Branch / base | `claude/career-platform-public-launch-9ntjkm` from `main` at `8b79453` (Package 6D merge, PR #20) |
 | Date | 2026-12-05 |
-| Next | Independent review of the Package 6D PR. After merge, an operator must grant `moderate_jobs` before anyone can use `/admin/jobs` (`docs/package-6d/PROVISIONING.md`). Notifications, appeals, entitlements and deployment: **not started; each requires explicit approval.** |
+| Next | Owner review of this PR and of the decisions DEC-L-1 to DEC-L-14 (`docs/launch/LAUNCH_CHECKLIST.md` §7). Continue Figma parity (onboarding, profile, employer, admin) without new decisions. Package 6 items LP-1 to LP-6 start after their decisions. |
 
 | Package | Status |
 |---|---|
-| 0 Blueprint consolidation | ✅ Approved and merged (PR #6, `32a47e5`) |
-| 1 Shared application foundation | ✅ Approved and merged (PR #7, `8dc4a4f`) |
-| 2A Identity and tenant isolation | ✅ Approved and merged (PR #8, `053786d`) |
-| 2B Background jobs, private storage, AI gateway | ✅ Approved and merged (PR #9, `322bafe`) |
-| 3 Candidate onboarding, CV and Digital Twin | ✅ Approved and merged (PR #10, `4a25747`) |
-| Staging stack (infrastructure) | ✅ Approved and merged (PR #11, `d53a22b`); not deployed |
-| 4 Career Intelligence | ✅ Approved and merged (PR #12, `8ab0002`) |
-| 5A Employer verification and jobs | ✅ Approved and merged (PR #13, `c7be8f1`) |
-| 5B Candidate job discovery and applications | ✅ Approved and merged (PR #14, `3ff48ed`) |
-| 5C Employer applicant pipeline | ✅ Merged (PR #15, `ae39d70`) |
-| 6A Admin permissions and employer verification | ✅ Merged (PR #16, `c92e984`) |
-| 6B Occupation and skills master data | ✅ Merged (PR #17, `7253845`) |
-| 6C AI controls and usage | ✅ Merged (PR #19, `8a5f347`); required CI passed on the final head `ee3fcf2` (run 47561731843) |
-| 6D Job moderation | **Implemented; in review** |
-| 6 (rest), 7 | Not started |
+| 0–6D | ✅ Merged (6D: PR #20, `8b79453`) |
+| Launch preparation, increment 1 | **Implemented; in review** |
+| 6 (rest: entitlements, notifications, privacy operations, abuse reports, operations reporting) | Proposals ready (`docs/launch/PROPOSALS.md`); not started |
+| 7 | Not started |
 
-## Package 6D summary
+## Launch preparation increment 1 summary
+
+| Area | Status |
+|---|---|
+| Launch checklist | **Documented:** `docs/launch/LAUNCH_CHECKLIST.md` (journeys, Package 6 classification, CV and AI readiness, Package 7 and production checklists, decisions) |
+| Figma parity | **Documented:** `docs/launch/FIGMA_PARITY.md`; screenshots in `docs/screenshots/launch/` (Figma, before and after, desktop and mobile) |
+| Candidate polish | **Implemented:** authentication split layout, Career Home hero and strength ring, Opportunities card grid, two-column job detail, applications stage tracker, shared status badge |
+| Defect | **Fixed:** job list and detail showed in-review, shortlisted and not-selected applications as withdrawn (IMP-109) |
+| Public job browsing | **Implemented:** `/jobs` pages and anonymous `/api/v1/jobs` behind `PUBLIC_JOBS_ENABLED` (off when deployed); public fields only; per-IP throttle (`docs/launch/PUBLIC_JOURNEYS.md`) |
+| Return to job | **Implemented:** sign-in `next`, and `job` on registration rebuilt server-side into the verification link |
+| Migrations | None |
+| Simulated | Nothing; synthetic data in development and tests only |
+| Not done | Employer signup, entitlements, notifications, privacy operations, abuse reports, operations dashboard, live providers, Package 7 (each listed with its decision) |
+
+Register: IMP-108 to IMP-114.
+
+---
+
+The following is the earlier status (Package 6D), kept as history, not current authorization:
+
+## Package 6D summary (history)
+
+_Superseded: Package 6D was later merged (PR #20, `8b79453`)._
 
 | Area | Status |
 |---|---|

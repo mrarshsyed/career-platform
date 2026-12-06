@@ -13,13 +13,18 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false, fo
 
 export default async function SignInPage({ searchParams }: SearchParamsPageProps) {
   const next = param(await searchParams, "next");
+  // Coming from a job: registering keeps that job (launch preparation).
+  const job = /^\/career\/opportunities\/([0-9a-f-]{36})(?:\/apply)?$/i.exec(next ?? "")?.[1];
   return (
     <AuthCard
       title="Sign in"
       footer={
         <>
           New candidate?{" "}
-          <Link className="text-primary underline" href="/register">
+          <Link
+            className="text-primary underline"
+            href={job ? `/register?job=${job}` : "/register"}
+          >
             Create an account
           </Link>
         </>

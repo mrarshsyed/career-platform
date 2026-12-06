@@ -5,6 +5,7 @@
  * (docs/package-5b/API_V1.md).
  */
 import { api } from "@/lib/api/client";
+import type { ApplicationStatus } from "@/lib/applications/types";
 
 export interface PublicJob {
   readonly id: string;
@@ -53,7 +54,8 @@ export interface Comparison {
 
 export interface ApplicationRef {
   readonly id: string;
-  readonly status: "submitted" | "withdrawn";
+  /** Any application status (Package 5C added the employer's review steps). */
+  readonly status: ApplicationStatus;
 }
 
 /** A visible job as a signed-in candidate receives it. */

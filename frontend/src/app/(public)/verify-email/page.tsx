@@ -18,7 +18,11 @@ export default async function VerifyEmailPage({ searchParams }: SearchParamsPage
   const params = await searchParams;
   return (
     <AuthCard title="Verify your email">
-      <VerifyEmailForm uid={param(params, "uid")} token={param(params, "token")} />
+      <VerifyEmailForm
+        uid={param(params, "uid")}
+        token={param(params, "token")}
+        next={param(params, "next")}
+      />
     </AuthCard>
   );
 }

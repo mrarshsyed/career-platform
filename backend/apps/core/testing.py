@@ -105,7 +105,7 @@ def delivered(send, *args):
 
 
 def link_params(message) -> dict:
-    match = re.search(r"\?uid=([^&\s]+)&token=([^\s]+)", message.body)
+    match = re.search(r"\?uid=([^&\s]+)&token=([^&\s]+)", message.body)
     assert match, "no link in email"
     return {"uid": match.group(1), "token": match.group(2)}
 

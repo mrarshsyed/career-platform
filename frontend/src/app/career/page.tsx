@@ -22,7 +22,7 @@ export default async function CareerHomePage() {
   return (
     <>
       <PageHeader title={home?.label ?? "Career Home"} description={home?.summary} />
-      <GettingStartedPanel />
+      <GettingStartedPanel name={gate.me.full_name} />
       <CareerOverview />
     </>
   );

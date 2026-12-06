@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import re
 
+from django.conf import settings
 from django.http import Http404
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -16,7 +17,7 @@ from apps.candidates import codes
 from apps.candidates import services as profiles
 from apps.candidates.views import IsCareerCandidate
 from apps.core.errors import ApiError
-from apps.core.throttles import UserThrottle, scoped
+from apps.core.throttles import IpThrottle, UserThrottle, scoped
 from apps.identity.serializers import validated
 from apps.tenancy.context import organization_body
 from apps.tenancy.permissions import HasActiveOrganization, IsEmployer
@@ -156,8 +157,12 @@ class EmployerJobCloseView(EmployerJobsView):
 
 def _with_comparison(user, jobs) -> list[dict]:
     """Public job bodies plus, for the caller only, the comparison with their own saved
-    profile (Package 5B, ``comparison-v1``) and their application to each job."""
+    profile (Package 5B, ``comparison-v1``) and their application to each job. An
+    anonymous visitor gets the public body alone: no comparison, no application."""
     from apps.applications.models import Application
+
+    if not user.is_authenticated:
+        return [public_body(job) for job in jobs]
 
     profile = profiles.get_profile(user)
     countries = codes.countries()
@@ -180,11 +185,34 @@ def _with_comparison(user, jobs) -> list[dict]:
     return out
 
 
+class CanReadPublicJobs(BasePermission):
+    """Signed-in candidates as before (Package 5A). Anonymous visitors only while
+    ``PUBLIC_JOBS_ENABLED`` is on (off by default when deployed); otherwise ``401``.
+    Other signed-in accounts keep ``403 not_candidate``."""
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return settings.PUBLIC_JOBS_ENABLED
+        return IsCareerCandidate().has_permission(request, view)
+
+
+class PublicJobsStatusView(APIView):
+    """Lets the frontend gate the public job pages with the same server-side switch
+    (like ``auth/registration``). Anonymous, no data."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"open": bool(settings.PUBLIC_JOBS_ENABLED)})
+
+
 class PublicJobsView(APIView):
-    permission_classes = [IsCareerCandidate]
+    permission_classes = [CanReadPublicJobs]
 
     def get_throttles(self):
-        return [scoped(UserThrottle, "jobs_read")()]
+        if self.request.user.is_authenticated:
+            return [scoped(UserThrottle, "jobs_read")()]
+        return [scoped(IpThrottle, "jobs_read_anon")()]
 
 
 # ASCII digits only: str.isdigit() also accepts characters such as "²" that int()

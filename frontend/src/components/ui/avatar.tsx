@@ -11,7 +11,12 @@ const sizes: Record<AvatarSize, string> = {
 
 /** Up to two initials from a display name. */
 export function initialsFrom(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  // Words that start with a letter only, so "Acme (Dubai)" gives "AD", not "A(".
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.replace(/^[^\p{L}]+/u, ""))
+    .filter(Boolean);
   const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
   return letters
     .map((part) => part?.[0] ?? "")
