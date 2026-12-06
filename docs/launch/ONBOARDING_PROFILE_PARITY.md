@@ -76,6 +76,7 @@ None of these is shown as working in the product.
 - A quick click sent the previous preview revision. The server correctly refused it with *Your profile was changed on another device or tab*, which was misleading.
 - The buttons now wait until the preview of the saved profile has arrived.
 - Covered by a unit test that fails without the fix. The full-stack F2 flow hit this in a local run.
+- **Review follow-up: refresh failure.** If the preview refresh after a save fails, generation stays disabled. The panel shows *The CV preview could not be refreshed* with a **Retry preview** action. A successful retry clears the error and enables generation with the refreshed revision. The same retry is offered when the CVs cannot be loaded at all. A regression test covers save → refresh failure → retry → generation with the new revision; it fails on the earlier code.
 
 **Test timing (full-stack F2).** The test read the profile through the API right after clicking *Save and continue*, before the save had completed. It now waits for the next step's heading. No assertion was removed or loosened.
 
@@ -96,7 +97,7 @@ None of these is shown as working in the product.
 | Check | Result |
 |---|---|
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | pass |
-| `pnpm test` | 38 files, 422 tests passed (new: `profile-parity.test.tsx`, 6 tests; the preview-race test in `cv-versions.test.tsx`) |
+| `pnpm test` | 38 files, 424 tests passed (new: `profile-parity.test.tsx`, 6 tests; the preview-race and refresh-failure tests in `cv-versions.test.tsx`) |
 | `pnpm test:e2e` desktop-chromium and mobile-chromium (without `@visual`) | 244 passed, 6 skipped |
 | Full-stack suite (staging build, Django, PostgreSQL 16) | 25 passed, including onboarding F1–F4 (F2 against the local clamd stand-in) and `applications`, `career`, `candidate` |
 | Staging build + `verify:studio-excluded` | OK |

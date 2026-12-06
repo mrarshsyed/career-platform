@@ -202,6 +202,11 @@ export function CvVersionsPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<CvFormat | null>(null);
   const [pdfRefused, setPdfRefused] = useState<number | null>(null);
+  // Loading the preview is separate from generating: a failed refresh blocks generation
+  // until a retry succeeds, so a CV is never built from a preview the candidate has not seen.
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -210,14 +215,35 @@ export function CvVersionsPanel({
         if (!active) return;
         setPreview(freshPreview);
         setVersions(list.versions);
+        setPreviewError(null);
       })
       .catch((caught: unknown) => {
-        if (active) setError(messageFor(caught));
+        if (active) setPreviewError(messageFor(caught));
+      })
+      .finally(() => {
+        if (active) setRefreshing(false);
       });
     return () => {
       active = false;
     };
-  }, [profileRevision]);
+  }, [profileRevision, attempt]);
+
+  function retryPreview() {
+    setRefreshing(true);
+    setAttempt((n) => n + 1);
+  }
+
+  const retryButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      className="mt-3"
+      onClick={retryPreview}
+      disabled={refreshing}
+    >
+      {refreshing ? "Retrying…" : "Retry preview"}
+    </Button>
+  );
 
   async function generate(format: CvFormat) {
     if (!preview) return;
@@ -261,9 +287,10 @@ export function CvVersionsPanel({
   }
 
   if (!preview || !versions) {
-    return error ? (
-      <Alert tone="error" title="Your CVs could not be loaded">
-        {error}
+    return previewError ? (
+      <Alert tone="error" title="Your CVs could not be loaded" live="alert">
+        <p>{previewError}</p>
+        {retryButton}
       </Alert>
     ) : (
       <Spinner label="Loading your CVs" />
@@ -273,13 +300,23 @@ export function CvVersionsPanel({
   const pdfBlocked = pdfRefused === profileRevision;
   // After a profile save the preview reloads; generating before it arrives would send the
   // older revision and be refused, so wait for the preview of the saved profile.
-  const previewLoading = preview.profile_revision < profileRevision;
+  // A failed refresh keeps generation blocked until a retry brings the current preview.
+  const previewLoading = preview.profile_revision < profileRevision || previewError !== null;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-body-md text-muted-foreground">
         A basic CV built only from the details you confirmed. Phone and email are not included.
         Earlier versions are kept unchanged.
       </p>
+      {previewError && (
+        <Alert tone="error" title="The CV preview could not be refreshed" live="alert">
+          <p>
+            {previewError} You can generate a CV again once the preview of your saved profile has
+            loaded.
+          </p>
+          {retryButton}
+        </Alert>
+      )}
       {error && (
         <Alert tone="error" live="alert">
           {error}

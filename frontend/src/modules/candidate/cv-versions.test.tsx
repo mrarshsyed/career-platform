@@ -31,6 +31,8 @@ const server = vi.hoisted(() => ({
   preview: null as CvPreview | null,
   /** When set, preview requests wait on this promise (a reload still in flight). */
   previewGate: null as Promise<void> | null,
+  /** Preview requests to fail before one succeeds (a refresh that errors). */
+  previewFailures: 0,
   versions: [] as CvVersion[],
   generateError: null as Error | null,
   generated: [] as string[],
@@ -43,10 +45,17 @@ vi.mock("./documents-api", async (importOriginal) => {
   return {
     ...actual,
     versionsApi: {
-      preview: () =>
-        server.previewGate
+      preview: () => {
+        if (server.previewFailures > 0) {
+          server.previewFailures -= 1;
+          return Promise.reject(
+            new ApiError(503, { code: "service_unavailable", message: "Preview unavailable." }),
+          );
+        }
+        return server.previewGate
           ? server.previewGate.then(() => server.preview)
-          : Promise.resolve(server.preview),
+          : Promise.resolve(server.preview);
+      },
       list: () => Promise.resolve({ versions: server.versions }),
       generate: (format: "pdf" | "docx", profileRevision: number) => {
         server.revisions.push(profileRevision);
@@ -100,6 +109,7 @@ beforeEach(() => {
     },
   ];
   server.previewGate = null;
+  server.previewFailures = 0;
   server.generateError = null;
   server.generated = [];
   server.revisions = [];
@@ -107,6 +117,42 @@ beforeEach(() => {
 });
 
 describe("CvVersionsPanel", () => {
+  it("keeps generation blocked after a failed preview refresh until a retry succeeds", async () => {
+    const { rerender } = render(<CvVersionsPanel profileRevision={4} />);
+    expect(await screen.findByRole("button", { name: "Generate PDF" })).toBeEnabled();
+
+    // Save: the profile is now revision 5, and the first refresh of its preview fails.
+    server.preview = { ...(server.preview as CvPreview), profile_revision: 5 };
+    server.previewFailures = 1;
+    rerender(<CvVersionsPanel profileRevision={5} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The CV preview could not be refreshed");
+    expect(screen.getByRole("button", { name: "Generate PDF" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Generate Word document" })).toBeDisabled();
+
+    // Retry succeeds: the error clears and generation uses the refreshed revision.
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry preview" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Generate PDF" })).toBeEnabled();
+    });
+    expect(screen.queryByText("The CV preview could not be refreshed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate Word document" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Generate Word document" }));
+    await waitFor(() => {
+      expect(server.revisions).toEqual([5]);
+    });
+    expect(server.generated).toEqual(["docx"]);
+  });
+
+  it("offers a retry when the CVs cannot be loaded at all", async () => {
+    server.previewFailures = 1;
+    render(<CvVersionsPanel profileRevision={4} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Your CVs could not be loaded");
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry preview" }));
+    expect(await screen.findByRole("button", { name: "Generate PDF" })).toBeEnabled();
+  });
+
   it("waits for the preview of a newly saved profile before generating", async () => {
     const { rerender } = render(<CvVersionsPanel profileRevision={4} />);
     const pdf = await screen.findByRole("button", { name: "Generate PDF" });
