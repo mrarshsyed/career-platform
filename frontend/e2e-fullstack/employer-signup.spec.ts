@@ -6,6 +6,7 @@ import {
   linkFromMail,
   manage,
   PASSWORD,
+  resetSignInLimit,
   setPasswordFromLink,
   signIn,
   uniqueEmail,
@@ -69,6 +70,9 @@ test("signup, activation and MFA, draft, verification request, admin approval, p
   await expect(page.getByText("This link cannot be used")).toBeVisible();
 
   // 3. Activation, sign-in and mandatory MFA, landing on the verification page.
+  // This journey signs in twice (owner and administrator). The suite shares one per-IP
+  // sign-in budget, so restore it here rather than spend the later specs' share.
+  resetSignInLimit();
   await page.goto(second);
   await expectAccessible(page, testInfo, "employer-activate");
   await page.getByLabel(/^Choose a password/).fill(PASSWORD);

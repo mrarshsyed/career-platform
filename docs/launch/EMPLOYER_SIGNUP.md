@@ -117,10 +117,10 @@ Both are additive. Existing organizations, memberships, accounts and emails are 
 | Frontend format, lint, typecheck | pass |
 | Frontend unit tests | 42 files, 457 tests. New: employer signup forms, the verification page, the admin request queue (decline, approve, view only), `proxy` |
 | Mocked e2e, desktop and mobile Chromium, without `@visual` | 244 passed, 6 skipped |
-| Full-stack (staging build, Django, PostgreSQL 16, Celery with beat) | `employer-signup` (new: retry supersedes, activation, MFA, draft refused, request, unauthorized review, approval, publish; axe on 4 pages), `jobs`, `job-moderation`, `applications`, `privileged` ×2, `staging-build` |
+| Full-stack (staging build, Django, PostgreSQL 16, Celery with beat) | The whole suite in one run: 26 passed. `employer-signup` is new: retry supersedes, activation, MFA, draft refused, request, unauthorized review, approval, publish, and axe on 4 pages. |
 | Staging build and `verify:studio-excluded` | OK |
 
-Not run locally: Firefox, WebKit and visual baselines (CI); the rest of the full-stack suite (CI). No screenshots were taken for this checkpoint.
+Not run locally: Firefox, WebKit and visual baselines (CI). No screenshots were taken for this checkpoint.
 
 ## Unresolved decisions (owner)
 
@@ -133,6 +133,8 @@ Not run locally: Firefox, WebKit and visual baselines (CI); the rest of the full
 | DEC-L-26 | Retention of signups and accounts never activated | Kept; no purge job (LP-3, IMP-063). |
 | DEC-L-27 | Should the verification request be editable or withdrawable while pending? | No: one pending request. It is replaced only through a decline. |
 | DEC-L-28 | Opening the switch in staging or production | Off. Needs separate owner approval with the public employer launch, together with live email (D-061) and the proxy client-IP setting (IMP-083). |
+
+**Shared sign-in limit in the full-stack suite.** The whole suite signs in from one address, so all specs share the per-IP sign-in limit (`login_ip`, 30 an hour). The first CI run of this branch went over it: `privileged` and `public-journey` got `429` on `/auth/login`. `employer-signup` needs two sign-ins (owner and administrator), so it now clears only the sign-in counters first, with `resetSignInLimit()` in `e2e-fullstack/support.ts`. Throttling is unchanged in the product, and backend tests still cover it.
 
 ## Limitations
 
