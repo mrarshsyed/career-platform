@@ -3,6 +3,9 @@
 import {
   createContext,
   useContext,
+  useEffect,
+  useRef,
+  useState,
   type HTMLAttributes,
   type ReactNode,
   type TdHTMLAttributes,
@@ -37,9 +40,39 @@ export function Table({
   className?: string;
   children: ReactNode;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLTableCaptionElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  const [regionName, setRegionName] = useState<string>();
+  // A wrapper that scrolls must be reachable by keyboard (WCAG 2.1.1). Only then does
+  // it become a focusable region, named after the caption, so tables that fit add
+  // no extra tab stop.
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      setScrolls(element.scrollWidth > element.clientWidth + 1);
+      setRegionName(captionRef.current?.textContent ?? undefined);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    const table = element.firstElementChild;
+    if (table) observer.observe(table);
+    measure();
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
   return (
     <StackContext.Provider value={stack}>
       <div
+        ref={scroller}
+        // The rule cannot see the conditional role: tabIndex is set only together with
+        // role="region" and a name, the pattern WCAG gives for a scrollable region.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={scrolls ? 0 : undefined}
+        role={scrolls ? "region" : undefined}
+        aria-label={scrolls ? regionName : undefined}
         className={cn(
           "border-border bg-card w-full overflow-x-auto rounded-(--card-radius) border",
           className,
@@ -50,6 +83,7 @@ export function Table({
           className={cn("text-body-sm w-full border-collapse text-start", stack && "max-sm:block")}
         >
           <caption
+            ref={captionRef}
             className={
               captionHidden
                 ? "sr-only"
@@ -114,7 +148,7 @@ export function TableHeaderCell({
       scope={scope}
       role={stack ? "columnheader" : undefined}
       className={cn(
-        "text-label-sm px-3 py-2.5 text-start font-semibold tracking-wide whitespace-nowrap uppercase",
+        "text-label-sm px-3 py-2.5 text-start font-semibold tracking-wide uppercase",
         className,
       )}
       {...rest}

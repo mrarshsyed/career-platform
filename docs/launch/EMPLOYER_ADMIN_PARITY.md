@@ -45,7 +45,7 @@ Screenshots are in `docs/screenshots/employer-admin/`, named `<figma|before|afte
 
 | Change | Used by |
 |---|---|
-| **Table**: uppercase column headings and row hover, as in Figma. A new opt-in `stack` mode turns each row into a labelled card below the `sm` breakpoint, instead of scrolling sideways. Stacked tables carry explicit ARIA table roles, so changing the CSS display does not remove table semantics. The repeated column names are `aria-hidden`, because the column headers already name each cell. | Employer jobs, applicants, organizations, moderation |
+| **Table**: uppercase column headings and row hover, as in Figma. Headings may wrap. A table whose wrapper scrolls sideways becomes a keyboard-focusable region named after its caption, and only while it scrolls (axe `scrollable-region-focusable`, WCAG 2.1.1). A new opt-in `stack` mode turns each row into a labelled card below the `sm` breakpoint, instead of scrolling sideways. Stacked tables carry explicit ARIA table roles, so changing the CSS display does not remove table semantics. The repeated column names are `aria-hidden`, because the column headers already name each cell. | Employer jobs, applicants, organizations, moderation |
 | **Status labels**: one module (`components/jobs/status-badges.tsx`) provides one wording and tone per state, with a decorative dot. The text always carries the meaning. Unknown values read *Status unavailable*.<br>Labels: job status (*Draft*, *Published*, *Expired*, *Closed*); candidate visibility (*Visible to candidates*, *Not visible*, *On hold by moderation*); verification (*Verified*, *Not verified*); account (*Active*, *Suspended*).<br>The employer list's *Yes* / *No* column is now a visibility label. | Employer and Super Admin |
 | **Confirmation dialogs**: a tone icon, and an optional body naming what the action applies to (organization, candidate and job). On phones the buttons are full width and stacked. *Cancel* still receives initial focus, and destructive dialogs still ignore backdrop clicks. | All `ConfirmDialog` uses, candidate withdrawal included |
 | **Page header**: an optional icon tile before the title (Figma header). | Employer and Super Admin pages |
@@ -87,6 +87,7 @@ None of these is shown as working in the product.
 - **Recruiter on applicants:** the page showed a red *could not be loaded* error with no page heading. It now shows a permission-denied state with a heading and *Back to jobs*. The backend refusal is unchanged.
 - **Load errors** on the job editor and applicant pages had no page heading and no way to retry. They now have a heading and *Try again*.
 - **Narrow screens:** employer and admin tables scrolled sideways at 390 px, which hid the status and action columns. They now stack.
+- **Scrollable tables (found by CI on this PR):** the uppercase, no-wrap headings made the Super Admin AI-controls budget table wider than its card. Its wrapper then scrolled without being reachable by keyboard. Headings may now wrap, and any table that still scrolls is focusable (see Shared layer). The wrapper's `tabIndex` carries a one-line, commented `jsx-a11y/no-noninteractive-tabindex` suppression: the rule cannot see that the region role is set together with it, as already done in `tabs.tsx`.
 - **Moderation list on phones:** job titles were indented, because the link-style button kept its padding. They are now plain link buttons.
 
 ## Behaviour preserved
@@ -105,9 +106,10 @@ None of these is shown as working in the product.
 | Check | Result |
 |---|---|
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | pass |
-| `pnpm test` | 39 files, 435 tests passed. New: `components/ui/employer-admin-shared.test.tsx` (stacked table roles, status labels, retry, stat tiles, dialog summary). Added to the job list, organizations and moderation tests: summary counts, retry and empty state. |
+| `pnpm test` | 39 files, 436 tests passed (after the scrollable-table fix). New: `components/ui/employer-admin-shared.test.tsx` (stacked table roles, status labels, retry, stat tiles, dialog summary). Added to the job list, organizations and moderation tests: summary counts, retry and empty state. |
 | `pnpm test:e2e`, desktop-chromium and mobile-chromium, without `@visual` | 244 passed, 6 skipped |
-| Full-stack (staging build, Django, PostgreSQL 16, Celery with beat) | 6 passed: `jobs`, `pipeline`, `job-moderation`, `applications`, both `privileged` (MFA) flows. Their axe checks include `admin-jobs` and `employer-applicants`. |
+| Full-stack after the scrollable-table fix | 4 passed: `ai-controls` (axe on `admin-ai-disabled` and `admin-ai-controls`), `jobs`, `job-moderation`, `pipeline` |
+| Full-stack (staging build, Django, PostgreSQL 16, Celery with beat), before that fix | 6 passed: `jobs`, `pipeline`, `job-moderation`, `applications`, both `privileged` (MFA) flows. Their axe checks include `admin-jobs` and `employer-applicants`. |
 | Staging build + `verify:studio-excluded` | OK |
 
 Tests changed because the UI wording changed, with no assertion loosened:

@@ -70,6 +70,28 @@ describe("Table", () => {
     expect(table).not.toHaveAttribute("role");
     expect(within(table).getAllByText("Status")).toHaveLength(1);
   });
+  it("makes the wrapper a focusable named region only when the table overflows", () => {
+    const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
+    const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { unmount } = sample(false);
+    const region = screen.getByRole("region", { name: "Synthetic jobs" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    unmount();
+    widths.mockReturnValue(400);
+    sample(false);
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("table").parentElement).not.toHaveAttribute("tabindex");
+    widths.mockRestore();
+    client.mockRestore();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("status badges", () => {
